@@ -17,8 +17,8 @@ const REACH = new URLSearchParams(location.search).get('shot') === 'reach';
 const BEATS = REACH ? REACH_BEATS : SHOT_BEATS;
 
 const query = new URLSearchParams(location.search);
-const $ = <E extends HTMLElement>(id: string) =>
-  document.getElementById(id) as E;
+const $ = <E = HTMLElement>(id: string) =>
+  document.getElementById(id) as unknown as E;
 const stage = $<HTMLCanvasElement>('stage');
 const inspect = $<HTMLCanvasElement>('inspect');
 const sctx = stage.getContext('2d') as CanvasRenderingContext2D;

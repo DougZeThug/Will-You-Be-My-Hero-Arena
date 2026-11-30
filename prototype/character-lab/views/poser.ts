@@ -72,7 +72,7 @@ export async function loadCharacterRigs(base: string, id: string): Promise<Chara
   const json = async (name: string) => {
     const response = await fetch(`${base}/${id}/${name}`);
     if (!response.ok) throw new Error(`${id}/${name}: HTTP ${response.status}`);
-    return response.json();
+    return (await response.json()) as any; // eslint-disable-line
   };
   const [proportions, info] = await Promise.all([json('proportions.json'), json('views.json')]),
     rigs: Partial<Record<ViewKind, Rig>> = {};

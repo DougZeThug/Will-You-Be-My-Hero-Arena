@@ -31,8 +31,8 @@ const STYLES: Record<string, MotionStyle> = { doug: dougStyle, dan: danStyle };
 const query = new URLSearchParams(location.search);
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-const $ = <T extends HTMLElement>(id: string) =>
-  document.getElementById(id) as T;
+const $ = <T = HTMLElement>(id: string) =>
+  document.getElementById(id) as unknown as T;
 
 let cam: Camera = makeCamera(
   ((Number(query.get('cam')) || 0) * Math.PI) / 180,
