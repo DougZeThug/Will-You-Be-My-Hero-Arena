@@ -234,7 +234,20 @@ function makeField(trunk, trunkBlend, limbs) {
   return field;
 }
 
+/** Smooth union of a primitive list (for the weights: whose surface is a point nearer to?). */
+const unionOf = (prims, blend) => (p) => {
+  let d = Infinity;
+  for (const q of prims) d = smin(d, q.d(p), q.k ?? blend);
+  return d;
+};
+const notShoulder = (list) => list.filter((spec) => !/^shoulder/.test(spec.at ?? spec.a));
+const OWN = {};
+
 // ---- body
+OWN.body = {
+  trunk: unionOf(trunkPrims(notShoulder(C.body.trunk)), C.body.trunkBlend),
+  arm: Object.fromEntries(SIDES.map((s) => [s, unionOf([...C.body.arm.prims.map((q) => prim(q, s)), ...handPrims(s)], 0.02)])),
+};
 const bodyField = makeField(trunkPrims(C.body.trunk), C.body.trunkBlend, [
   ...SIDES.map((s) => ({ blend: C.body.arm.blend, prims: [...C.body.arm.prims.map((q) => prim(q, s)), ...handPrims(s)] })),
   ...SIDES.map((s) => ({ blend: C.body.leg.blend, prims: C.body.leg.prims.map((q) => prim(q, s)) })),
@@ -253,6 +266,10 @@ function tube(from, dir, length, r, cavity, depth, blend) {
     cavity: (p) => sdRoundCone(p, cavA, cavB, cavity, cavity),
   };
 }
+OWN.shirt = {
+  trunk: unionOf(trunkPrims(notShoulder(C.shirt.trunk)), C.shirt.trunkBlend),
+  arm: Object.fromEntries(SIDES.map((s) => [s, (p) => sdRoundCone(p, J[`shoulder${s}`], add(J[`shoulder${s}`], mul(upperDir(s), P.upperArm)), C.shirt.sleeve.r[0], C.shirt.sleeve.r[1])])),
+};
 const SH = C.shirt,
   hemY = J.pelvis[1] + SH.hemUp,
   sleeves = SIDES.map((s) => tube(J[`shoulder${s}`], upperDir(s), P.upperArm * SH.sleeve.hemT, SH.sleeve.r, SH.sleeve.cavity, SH.sleeve.cavityDepth, SH.sleeve.blend)),
@@ -410,7 +427,7 @@ for (const s of SIDES) {
   for (let k = 0; k < TW.arm; k++) BONES.push(`fore${s}${k}`);
   BONES.push(`hand${s}`, `fingA${s}`, `fingB${s}`, `thumb${s}`);
   for (let k = 0; k < TW.thigh; k++) BONES.push(`thigh${s}${k}`);
-  BONES.push(`shin${s}`, `foot${s}`);
+  BONES.push(`shin${s}`, `foot${s}`, `toe${s}`);
 }
 const BONE = Object.fromEntries(BONES.map((name, i) => [name, i]));
 function distanceToSegment(p, a, b) {
@@ -440,7 +457,10 @@ function weightsAt(p, layer, w) {
         tip = add(wr, mul(dirF, P.hand)),
         tU = dot(sub(p, sh), dirU),
         rho = Math.min(distanceToSegment(p, sh, el), distanceToSegment(p, el, wr), distanceToSegment(p, wr, tip)),
-        m = S(tU, armBand[0], armBand[1]) * (1 - S(rho, armRadius[0], armRadius[1]));
+        // Whose surface is this point on? The flank under the arm is the trunk's even though it
+        // is within the arm's radius; the sleeve is the arm's even where it touches the chest.
+        own = S(OWN[layer].trunk(p) - OWN[layer].arm[s](p), -W.armOwn, W.armOwn),
+        m = S(tU, armBand[0], armBand[1]) * (1 - S(rho, armRadius[0], armRadius[1])) * own;
       if (m > 0) {
         limbs += m;
         const e = S(dot(sub(p, el), norm(add(dirU, dirF))), -W.elbowBand, W.elbowBand),
@@ -479,7 +499,8 @@ function weightsAt(p, layer, w) {
         dirT = thighDir(s),
         dirS = norm(sub(ankle, knee)),
         tT = dot(sub(p, hip), dirT),
-        m = S(tT, W.leg[0], W.leg[1]) * S(p[2] * g, -0.012, 0.02);
+        rhoL = Math.min(distanceToSegment(p, hip, knee), distanceToSegment(p, knee, ankle), distanceToSegment(p, ankle, J[`toe${s}`])),
+        m = S(tT, W.leg[0], W.leg[1]) * S(p[2] * g, -0.012, 0.02) * (1 - S(rhoL, W.legRadius[0], W.legRadius[1]));
       if (m > 0) {
         limbs += m;
         const k = S(dot(sub(p, knee), norm(add(dirT, dirS))), -W.kneeBand, W.kneeBand),
@@ -489,7 +510,11 @@ function weightsAt(p, layer, w) {
         w[BONE[`thigh${s}${i}`]] += m * (1 - k) * (1 - (x - i));
         w[BONE[`thigh${s}${i + 1}`]] += m * (1 - k) * (x - i);
         w[BONE[`shin${s}`]] += m * k * (1 - f);
-        w[BONE[`foot${s}`]] += m * k * f;
+        // Toes: ahead of the ball of the foot (70% of the sole from the heel).
+        const ballX = J[`heel${s}`][0] + 0.7 * P.footLen,
+          toes = S(p[0], ballX + W.toeBand[0], ballX + W.toeBand[1]);
+        w[BONE[`foot${s}`]] += m * k * f * (1 - toes);
+        w[BONE[`toe${s}`]] += m * k * f * toes;
       }
     }
   }
@@ -757,8 +782,21 @@ for (const name of ['sock', 'watch']) {
 }
 palette.sole = { light: MS.sole, shade: MS.sole.map((v) => Math.round(v * 0.8)) };
 // Leopard: the drawn shirt cloth, tiled by mirrored repeat at its drawn size.
+// The crop is `margin` px larger than the tile; the overhang is cross-faded onto the opposite
+// edge so the tile repeats without a seam.
 const leopardSource = readPng(resolve(repository, SH.leopard.source)),
-  leopard = crop(leopardSource, SH.leopard.rect);
+  patch = crop(leopardSource, SH.leopard.rect),
+  margin = SH.leopard.margin,
+  leopard = { width: patch.width - margin, height: patch.height - margin, rgba: new Uint8Array((patch.width - margin) * (patch.height - margin) * 4) };
+{
+  const tw = leopard.width,
+    th = leopard.height,
+    at = (x, y, c) => patch.rgba[(y * patch.width + x) * 4 + c],
+    across = (x, y, c) => (x < margin ? at(x + tw, y, c) + (at(x, y, c) - at(x + tw, y, c)) * (x / margin) : at(x, y, c));
+  for (let y = 0; y < th; y++)
+    for (let x = 0; x < tw; x++)
+      for (let c = 0; c < 4; c++) leopard.rgba[(y * tw + x) * 4 + c] = c === 3 ? 255 : Math.round(y < margin ? across(x, y + th, c) + (across(x, y, c) - across(x, y + th, c)) * (y / margin) : across(x, y, c));
+}
 writePng(resolve(out, 'leopard.png'), leopard.width, leopard.height, leopard.rgba);
 // Tee print: the drawn print, the plain tee cloth around it made transparent.
 const decalSource = readPng(resolve(repository, SH.decal.source)),

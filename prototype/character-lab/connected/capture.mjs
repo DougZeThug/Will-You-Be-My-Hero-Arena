@@ -75,23 +75,27 @@ try {
     for (const size of sizes === 'both' ? ['game', 'inspect'] : [sizes])
       for (const cam of CAMERAS) {
         const dir = resolve(out, `frames/cam${cam}-${size}`);
-        rmSync(dir, { recursive: true, force: true });
+        if (!process.env.CAPTURE_ONLY) rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir, { recursive: true });
         await page.evaluate(([c, z]) => {
           window.__CON__.zoom(z);
           window.__CON__.setCamYaw(c);
         }, [rad(cam), size === 'inspect']);
         const feet = [];
+        const only = process.env.CAPTURE_ONLY?.split(',').map(Number);
         for (let i = 0; i < count; i++) {
+          if (only && !only.includes(i)) continue;
           feet.push((await page.evaluate((n) => window.__CON__.seek(n), i)).feet);
           writeFileSync(resolve(dir, `${String(i).padStart(3, '0')}.png`), png(await pair(page)));
         }
+        if (only) continue;
         if (size === 'game') log.feet[`cam${cam}`] = feet;
         // One take, 60 fps, normal speed, the size it was rendered at.
         execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '60', '-i', resolve(dir, '%03d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '14', '-r', '60', resolve(out, `reach-cam${cam}-${size}.mp4`)]);
         console.log(`cam ${cam} ${size}: ${count} frames`);
       }
     // Planted feet: the spread of every heel/toe screen position over the take, per camera.
+    if (process.env.CAPTURE_ONLY) process.exit(0);
     const spread = {};
     for (const [cam, feet] of Object.entries(log.feet))
       spread[cam] = Object.fromEntries(

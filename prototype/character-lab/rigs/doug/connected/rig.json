@@ -30,6 +30,7 @@
   "thighR2",
   "shinR",
   "footR",
+  "toeR",
   "girdleL",
   "upperL0",
   "upperL1",
@@ -47,7 +48,8 @@
   "thighL1",
   "thighL2",
   "shinL",
-  "footL"
+  "footL",
+  "toeL"
  ],
  "twist": {
   "arm": 4,
@@ -118,18 +120,18 @@
   ],
   "elbowR": [
    -0.02295,
-   1.0041,
-   0.35583
+   1.03944,
+   0.41351
   ],
   "wristR": [
    0.0104,
-   0.85551,
-   0.42511
+   0.91025,
+   0.51444
   ],
   "handR": [
    0.0274,
-   0.7798,
-   0.46042
+   0.84443,
+   0.56587
   ],
   "hipL": [
    0,
@@ -163,73 +165,73 @@
   ],
   "elbowL": [
    -0.02295,
-   1.0041,
-   -0.35583
+   1.03944,
+   -0.41351
   ],
   "wristL": [
    0.0104,
-   0.85551,
-   -0.42511
+   0.91025,
+   -0.51444
   ],
   "handL": [
    0.0274,
-   0.7798,
-   -0.46042
+   0.84443,
+   -0.56587
   ]
  },
  "hands": {
   "R": {
    "knuckleA": [
-    0.02914,
-    0.77203,
-    0.46404
+    0.02994,
+    0.83458,
+    0.57357
    ],
    "knuckleB": [
-    0.03731,
-    0.73562,
-    0.48102
+    0.03871,
+    0.8006,
+    0.60011
    ],
    "thumbBase": [
-    0.05187,
-    0.83514,
-    0.4339
+    0.05571,
+    0.89475,
+    0.52935
    ],
    "thumbDir": [
-    0.97572,
-    0.21903,
+    0.96825,
+    0.24999,
     0
    ],
    "palmNormal": [
-    0.09071,
-    -0.40408,
-    -0.91022
+    0.15082,
+    -0.58415,
+    -0.79751
    ]
   },
   "L": {
    "knuckleA": [
-    0.02914,
-    0.77203,
-    -0.46404
+    0.02994,
+    0.83458,
+    -0.57357
    ],
    "knuckleB": [
-    0.03731,
-    0.73562,
-    -0.48102
+    0.03871,
+    0.8006,
+    -0.60011
    ],
    "thumbBase": [
-    0.05187,
-    0.83514,
-    -0.4339
+    0.05571,
+    0.89475,
+    -0.52935
    ],
    "thumbDir": [
-    0.97572,
-    0.21903,
+    0.96825,
+    0.24999,
     0
    ],
    "palmNormal": [
-    0.09071,
-    -0.40408,
-    0.91022
+    0.15082,
+    -0.58415,
+    0.79751
    ]
   }
  },
@@ -240,44 +242,44 @@
  },
  "mesh": {
   "file": "mesh.bin",
-  "bytes": 13452288
+  "bytes": 14543436
  },
  "parts": [
   {
    "name": "body",
-   "vertexCount": 101520,
-   "indexCount": 608982,
-   "visibleCount": 331725,
+   "vertexCount": 109809,
+   "indexCount": 658596,
+   "visibleCount": 374562,
    "positions": 0,
-   "normals": 1218240,
-   "weights": 2436480,
-   "bones": 4060800,
-   "materials": 4466880,
-   "indices": 4568400
+   "normals": 1317708,
+   "weights": 2635416,
+   "bones": 4392360,
+   "materials": 4831596,
+   "indices": 4941408
   },
   {
    "name": "shirt",
-   "vertexCount": 63152,
-   "indexCount": 378924,
-   "visibleCount": 378924,
-   "positions": 7004328,
-   "normals": 7762152,
-   "weights": 8519976,
-   "bones": 9530408,
-   "materials": 9783016,
-   "indices": 9846168
+   "vertexCount": 68124,
+   "indexCount": 408876,
+   "visibleCount": 408876,
+   "positions": 7575792,
+   "normals": 8393280,
+   "weights": 9210768,
+   "bones": 10300752,
+   "materials": 10573248,
+   "indices": 10641372
   },
   {
    "name": "shorts",
-   "vertexCount": 30296,
-   "indexCount": 181776,
-   "visibleCount": 181251,
-   "positions": 11361864,
-   "normals": 11725416,
-   "weights": 12088968,
-   "bones": 12573704,
-   "materials": 12694888,
-   "indices": 12725184
+   "vertexCount": 32848,
+   "indexCount": 197100,
+   "visibleCount": 189591,
+   "positions": 12276876,
+   "normals": 12671052,
+   "weights": 13065228,
+   "bones": 13590796,
+   "materials": 13722188,
+   "indices": 13755036
   }
  ],
  "materialIds": {
@@ -376,17 +378,17 @@
  },
  "inside": 0.45,
  "sockTop": 0.142,
- "soleTop": 0.02,
+ "soleTop": 0.026,
  "watch": {
   "origin": [
    -0.02295,
-   1.0041,
-   -0.35583
+   1.03944,
+   -0.41351
   ],
   "dir": [
    0.19937,
-   -0.88811,
-   -0.41413
+   -0.77219,
+   -0.6033
   ],
   "from": 0.11711,
   "to": 0.15559,
@@ -418,16 +420,16 @@
  "leopard": {
   "file": "leopard.png",
   "size": [
-   96,
-   224
+   192,
+   192
   ],
-  "pxPerMetre": 1052.6,
-  "source": "prototype/character-lab/source-art/doug-three-quarter.png",
+  "pxPerMetre": 1028.9,
+  "source": "prototype/character-lab/source-art/doug-back.png",
   "rect": [
-   228,
-   650,
-   96,
-   224
+   300,
+   520,
+   216,
+   216
   ]
  },
  "ink": [
@@ -458,6 +460,7 @@
    }
   ],
   "keepAbove": -0.02,
-  "headShare": 0.5
+  "headShare": 0.02,
+  "slant": 0.3
  }
 }

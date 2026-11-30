@@ -39,6 +39,7 @@ uniform sampler2D leopard;
 uniform sampler2D decal;
 uniform sampler2D atlas;
 uniform float headId;      // > 0: this is the head volume (drawn art), id = headId
+uniform vec4 headPlane;    // the head volume is kept above this plane of ITS bind space
 uniform vec3 sun;
 uniform float sockTop, soleTop, inside;
 uniform vec3 watchO, watchD; uniform vec3 watchR; // from, to, side
@@ -53,6 +54,7 @@ void main() {
   float d = clamp(vDepth * 0.125 + 0.5, 0.0, 1.0) * 65535.0;
   float hi = floor(d / 256.0);
   if (headId > 0.5) {
+    if (dot(vBP, headPlane.xyz) < headPlane.w) discard;
     colour = vec4(texture(atlas, vUv).rgb, 1.0);
     info = vec4(hi / 255.0, (d - hi * 256.0) / 255.0, headId / 255.0, 1.0);
     return;
@@ -80,7 +82,7 @@ void main() {
   else { tone = 6; id = 21.0; dim = inside; }
   vec3 c = mix(shade[tone], light[tone], lit);
   if (pattern && flat_ < 0.5) {
-    vec3 w = abs(normalize(vBN)); w = w * w; w /= (w.x + w.y + w.z);
+    vec3 w = abs(normalize(vBN)); w = w * w * w * w; w /= (w.x + w.y + w.z);
     vec3 t = texture(leopard, vBP.zy * leopardScale).rgb * w.x + texture(leopard, vBP.xy * leopardScale).rgb * w.z + texture(leopard, vBP.xz * leopardScale).rgb * w.y;
     c = t * mix(0.8, 1.0, lit);
   }
@@ -115,12 +117,15 @@ void main() {
         vec4 there = texture(info, vUv + offset);
         if (there.a < 0.5) { ink = 1.0; continue; }
         vec4 back = texture(info, vUv - offset);
-        float slope = back.a > 0.5 ? clamp(depthOf(back) - d0, 0.0, 0.03) : 0.0;
+        // A surface that is simply turning away is not an edge: allow for its slope (read
+        // from the opposite side), up to a wall seen almost edge-on.
+        float slope = back.a > 0.5 ? clamp(depthOf(back) - d0, 0.0, 0.08) : 0.0;
         bool other = abs(there.b - here.b) > 0.002;
         float gap = d0 - depthOf(there);
         if (gap > (other ? stepOther : stepSame) + 1.5 * slope) ink = 1.0;
         // A material change on one continuous surface: the higher id draws the line.
-        else if (other && ring == 1 && here.b > there.b && abs(gap) <= stepOther + 1.5 * slope) ink = 1.0;
+        // (not where the body's neck enters the drawn head: skin meets skin there)
+        else if (other && ring == 1 && here.b > there.b && here.b < 0.15 && abs(gap) <= stepOther + 1.5 * slope) ink = 1.0;
       }
     }
     result = vec4(mix(texture(colour, vUv).rgb, inkColour, ink * inkOn), 1.0);
@@ -186,6 +191,7 @@ interface HeadVolume {
   position: WebGLBuffer;
   atlas: WebGLTexture;
   count: number;
+  plane: number[];
 }
 const apart = (a: number, b: number) => {
   const d = Math.abs(a - b) % 360;
@@ -247,7 +253,7 @@ export class ConnectedView {
       return { vao, position, normal, world: new Float32Array(n), worldN: new Float32Array(n), projected: new Float32Array(n), viewN: new Float32Array(n) };
     });
     gl.bindVertexArray(null);
-    this.leopard = this.texture(rig.leopard, gl.MIRRORED_REPEAT);
+    this.leopard = this.texture(rig.leopard, gl.REPEAT);
     this.decal = this.texture(rig.decal, gl.CLAMP_TO_EDGE);
   }
 
@@ -268,9 +274,11 @@ export class ConnectedView {
 
   /**
    * The head stays its own piece so it can lead: the existing inflated head volumes built
-   * from the owner's drawings. Only their HEAD triangles are used (weight to the head bone
-   * above `headShare` and above `keepAbove` metres from the head joint): the drawn neck and
-   * collar are left out, because the neck and the collar belong to the body here.
+   * from the owner's drawings. Only the HEAD is used: triangles weighted to the head bone
+   * above `headShare`, cut per pixel by a plane through the head joint (`keepAbove` metres up,
+   * tipped by `slant` so the chin and beard stay and the nape is cut higher). The drawn neck
+   * and collar are left out, because the neck and the collar belong to the body here. The
+   * source volumes are not modified: this is a derived selection at draw time.
    */
   async loadHeads(base: string, reference: VolumePose): Promise<void> {
     const gl = this.gl,
@@ -279,7 +287,10 @@ export class ConnectedView {
       const rig = await loadVolumeRig(`${base}/${entry.dir}`),
         part = rig.parts.find((p) => p.name === 'trunk')!,
         headBone = rig.data.bones.indexOf('head'),
-        floor = rig.bind.head.y + spec.keepAbove,
+        yaw = (rig.data.view.yawDeg * Math.PI) / 180,
+        nl = Math.hypot(1, spec.slant),
+        normal = [(Math.cos(yaw) * spec.slant) / nl, 1 / nl, (-Math.sin(yaw) * spec.slant) / nl],
+        plane = [...normal, rig.bind.head.x * normal[0] + rig.bind.head.y * normal[1] + rig.bind.head.z * normal[2] + spec.keepAbove],
         share = (v: number) => {
           let sum = 0;
           for (let k = 0; k < 4; k++) if (part.bones[v * 4 + k] === headBone) sum += part.weights[v * 4 + k];
@@ -288,7 +299,7 @@ export class ConnectedView {
         keep: number[] = [];
       for (let i = 0; i < part.indexCount; i += 3) {
         const tri = [part.indices[i], part.indices[i + 1], part.indices[i + 2]];
-        if (tri.every((v) => share(v) > spec.headShare && part.positions[v * 3 + 1] > floor)) keep.push(...tri);
+        if (tri.some((v) => share(v) > spec.headShare)) keep.push(...tri);
       }
       const vao = gl.createVertexArray()!,
         position = gl.createBuffer()!;
@@ -300,11 +311,18 @@ export class ConnectedView {
       gl.bufferData(gl.ARRAY_BUFFER, part.uvs, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(5);
       gl.vertexAttribPointer(5, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, part.positions, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, part.uvs, gl.STATIC_DRAW);
+      gl.vertexAttribPointer(5, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from(keep), gl.STATIC_DRAW);
       gl.bindVertexArray(null);
       const single = { ...rig, parts: [part] };
-      this.heads.push({ name: entry.dir, rig: single, angle: rig.data.view.angleDeg, solver: createSolver(rig, reference), world: new Float32Array(part.vertexCount * 3), projected: new Float32Array(part.vertexCount * 3), vao, position, atlas: this.texture(rig.atlas, gl.CLAMP_TO_EDGE), count: keep.length });
+      this.heads.push({ name: entry.dir, rig: single, angle: rig.data.view.angleDeg, solver: createSolver(rig, reference), world: new Float32Array(part.vertexCount * 3), projected: new Float32Array(part.vertexCount * 3), vao, position, atlas: this.texture(rig.atlas, gl.CLAMP_TO_EDGE), count: keep.length, plane });
     }
   }
 
@@ -444,6 +462,7 @@ export class ConnectedView {
       skinPart(head.rig.parts[0], solved.matrices, head.world);
       toScreen(head.world, head.projected, head.rig.parts[0].vertexCount);
       gl.uniform1f(U('headId'), 40);
+      gl.uniform4fv(U('headPlane'), head.plane);
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, head.atlas);
       gl.bindVertexArray(head.vao);

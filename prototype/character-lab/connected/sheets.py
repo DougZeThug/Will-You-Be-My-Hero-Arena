@@ -1,5 +1,7 @@
 # Review sheets from connected/capture.mjs frames (work/qa/character-lab/connected/frames).
 #   python3 prototype/character-lab/connected/sheets.py strips        -> reach-strip-cam<deg>.png (every 2nd frame, both rows)
+#   python3 prototype/character-lab/connected/sheets.py closeups      -> closeups.png (inspection size: entry, peak, exit, recovery x both cameras)
+#   python3 prototype/character-lab/connected/sheets.py worst         -> worst-frames.png (captioned; the list is WORST below)
 #   python3 prototype/character-lab/connected/sheets.py crops <name> <size> <cam> <x,y,w,h in the NEW panel> <frames...> [scale]
 import sys, os
 from PIL import Image, ImageDraw
@@ -35,8 +37,38 @@ def crops(name, size, cam, rect, frames, scale=1.0, both=False):
     for t in tiles:
         sheet.paste(t, (x0, 0)); x0 += t.width
     sheet.save(f'{OUT}/{name}.png'); print(name, sheet.size)
+PHASES = [('entry', 37), ('peak', 44), ('exit', 58), ('recovery', 70)]
+def closeups(upper=(190, 70, 790, 430), feet=(230, 590, 630, 740)):
+    uw, uh = upper[2] - upper[0], upper[3] - upper[1]; fh = int((feet[3] - feet[1]) * uw / (feet[2] - feet[0]))
+    rowh = uh * 2 + fh + 20
+    sheet = Image.new('RGB', (uw * len(PHASES), rowh * 2), (38, 38, 43)); d = ImageDraw.Draw(sheet)
+    for r, cam in enumerate((0, 20)):
+        for c, (phase, i) in enumerate(PHASES):
+            f = frame(cam, 'inspect', i); x0, y0 = c * uw, r * rowh
+            d.text((x0 + 4, y0 + 4), f'{phase}: frame {i}, {i/60:.2f} s, camera {cam} deg   top: BASELINE   middle: NEW   bottom: NEW feet', fill=(235, 235, 235))
+            sheet.paste(f.crop(upper), (x0, y0 + 20))
+            sheet.paste(f.crop((upper[0] + W + GAP, upper[1], upper[2] + W + GAP, upper[3])), (x0, y0 + 20 + uh))
+            sheet.paste(f.crop((feet[0] + W + GAP, feet[1], feet[2] + W + GAP, feet[3])).resize((uw, fh), Image.LANCZOS), (x0, y0 + 20 + uh * 2))
+    sheet.save(f'{OUT}/closeups.png'); print(sheet.size)
+# (frame, camera, crop in the NEW inspection panel, what is wrong)
+WORST = []
+def worst():
+    cw, ch = 480, 400
+    sheet = Image.new('RGB', (cw * len(WORST), ch + 64), (38, 38, 43)); d = ImageDraw.Draw(sheet)
+    for k, (i, cam, (x, y), text) in enumerate(WORST):
+        f = frame(cam, 'inspect', i)
+        sheet.paste(f.crop((x + W + GAP, y, x + W + GAP + cw, y + ch)), (k * cw, 64))
+        d.text((k * cw + 6, 4), f'frame {i}  {i/60:.2f} s  camera {cam} deg', fill=(255, 220, 120))
+        words = text.split(' '); lines = ['']
+        for w_ in words:
+            if len(lines[-1]) + len(w_) > 74: lines.append('')
+            lines[-1] += w_ + ' '
+        for n, line in enumerate(lines[:4]): d.text((k * cw + 6, 18 + n * 11), line, fill=(235, 235, 235))
+    sheet.save(f'{OUT}/worst-frames.png'); print(sheet.size)
 if __name__ == '__main__':
     if sys.argv[1] == 'strips': strips()
+    elif sys.argv[1] == 'closeups': closeups()
+    elif sys.argv[1] == 'worst': worst()
     else:
         name, size, cam, rect = sys.argv[2], sys.argv[3], int(sys.argv[4]), [int(v) for v in sys.argv[5].split(',')]
         rest = sys.argv[6:]; scale = 1.0; both = False

@@ -1221,7 +1221,7 @@
   "proportions": "prototype/character-lab/rigs/doug/volume/proportions.json",
   "grid": 0.005,
   "bind": {
-   "armOutDeg": 25,
+   "armOutDeg": 38,
    "elbowBendDeg": 11.5,
    "stance": 0.035,
    "pelvisDrop": 0.006
@@ -1284,8 +1284,8 @@
       0
      ],
      "r": [
-      0.095,
-      0.085,
+      0.1,
+      0.09,
       0.215
      ]
     },
@@ -1299,9 +1299,9 @@
       0
      ],
      "r": [
-      0.07,
-      0.07,
-      0.07
+      0.078,
+      0.078,
+      0.078
      ]
     },
     {
@@ -1320,8 +1320,8 @@
       0
      ],
      "r": [
-      0.064,
-      0.058
+      0.084,
+      0.078
      ],
      "k": 0.03
     }
@@ -1335,8 +1335,8 @@
       "a": "shoulderS",
       "b": "elbowS",
       "r": [
-       0.06,
-       0.05
+       0.068,
+       0.057
       ],
       "k": 0.02
      },
@@ -1346,8 +1346,8 @@
       "a": "elbowS",
       "b": "wristS",
       "r": [
-       0.052,
-       0.034
+       0.059,
+       0.038
       ],
       "k": 0.02
      }
@@ -1367,8 +1367,8 @@
       ],
       "b": "kneeS",
       "r": [
-       0.09,
-       0.064
+       0.098,
+       0.07
       ],
       "k": 0.02
      },
@@ -1378,8 +1378,8 @@
       "a": "kneeS",
       "b": "ankleS",
       "r": [
-       0.06,
-       0.04
+       0.066,
+       0.043
       ],
       "k": 0.02
      },
@@ -1393,9 +1393,9 @@
        0
       ],
       "r": [
-       0.06,
-       0.11,
-       0.058
+       0.068,
+       0.12,
+       0.065
       ],
       "k": 0.03
      },
@@ -1414,7 +1414,7 @@
        0.045,
        0.054
       ],
-      "round": 0.032,
+      "round": 0.022,
       "k": 0.012,
       "m": "shoe"
      },
@@ -1442,62 +1442,62 @@
     "blend": 0.012,
     "palm": {
      "c": [
-      0.058,
+      0.06,
       0,
       0
      ],
      "h": [
-      0.042,
-      0.043,
-      0.015
+      0.046,
+      0.047,
+      0.017
      ],
-     "round": 0.013
+     "round": 0.015
     },
     "fingA": {
      "c": [
-      0.116,
+      0.122,
       -0.003,
       0
      ],
      "h": [
-      0.024,
-      0.039,
-      0.0115
+      0.026,
+      0.043,
+      0.013
      ],
-     "round": 0.01
+     "round": 0.011
     },
     "fingB": {
      "c": [
-      0.152,
+      0.16,
       -0.003,
       0
      ],
      "h": [
-      0.019,
-      0.036,
-      0.0095
+      0.02,
+      0.039,
+      0.0105
      ],
-     "round": 0.009
+     "round": 0.0095
     },
     "thumb": {
      "a": [
       0.03,
-      0.036,
+      0.04,
       0.004
      ],
      "b": [
-      0.088,
-      0.07,
+      0.092,
+      0.078,
       0.012
      ],
      "r": [
-      0.0135,
-      0.0105
+      0.015,
+      0.012
      ]
     },
     "knuckles": [
-     0.094,
-     0.135
+     0.098,
+     0.142
     ],
     "curl": {
      "fingA": 1.35,
@@ -1564,9 +1564,9 @@
       0
      ],
      "r": [
-      0.108,
-      0.096,
-      0.233
+      0.113,
+      0.1,
+      0.235
      ]
     },
     {
@@ -1579,21 +1579,21 @@
       0
      ],
      "r": [
-      0.084,
-      0.084,
-      0.084
+      0.082,
+      0.082,
+      0.082
      ]
     }
    ],
    "hemUp": 0.03,
    "sleeve": {
     "blend": 0.03,
-    "hemT": 0.62,
+    "hemT": 0.66,
     "r": [
-     0.08,
-     0.071
+     0.084,
+     0.079
     ],
-    "cavity": 0.059,
+    "cavity": 0.068,
     "cavityDepth": 0.05
    },
    "neckCut": {
@@ -1610,8 +1610,8 @@
      0
     ],
     "r": [
-     0.076,
-     0.09
+     0.095,
+     0.106
     ]
    },
    "bottomCavity": {
@@ -1634,8 +1634,8 @@
      0.062,
      0
     ],
-    "major": 0.083,
-    "minor": 0.016,
+    "major": 0.101,
+    "minor": 0.017,
     "flat": 0.8,
     "tiltDeg": 16,
     "k": 0.012
@@ -1660,14 +1660,16 @@
     "whiteSaturation": 40
    },
    "leopard": {
-    "source": "prototype/character-lab/source-art/doug-three-quarter.png",
+    "source": "prototype/character-lab/source-art/doug-back.png",
     "rect": [
-     228,
-     650,
-     96,
-     224
+     300,
+     520,
+     216,
+     216
     ],
-    "pxPerMetre": 1052.6
+    "margin": 24,
+    "pxPerMetre": 1028.9,
+    "note": "the three-quarter drawing's visible shirt cloth is narrow and creased; the same cloth is drawn flat on the back drawing"
    }
   },
   "shorts": {
@@ -1694,10 +1696,10 @@
     "blend": 0.035,
     "hemT": 0.72,
     "r": [
-     0.104,
-     0.09
+     0.112,
+     0.1
     ],
-    "cavity": 0.079,
+    "cavity": 0.088,
     "cavityDepth": 0.05
    }
   },
@@ -1708,8 +1710,8 @@
     0.06
    ],
    "armRadius": [
-    0.078,
-    0.118
+    0.085,
+    0.125
    ],
    "elbowBand": 0.035,
    "wristBand": [
@@ -1756,8 +1758,8 @@
      0.09
     ],
     "armRadius": [
-     0.1,
-     0.14
+     0.11,
+     0.15
     ],
     "pelvisShare": 0.5
    },
@@ -1766,7 +1768,17 @@
     "thigh": 3
    },
    "girdleFollow": 0.3,
-   "neckShare": 0.5
+   "neckShare": 0.5,
+   "legRadius": [
+    0.17,
+    0.24
+   ],
+   "toeBand": [
+    -0.025,
+    0.02
+   ],
+   "armOwn": 0.02,
+   "note": "armOwn: half-width (m) of the band in which a point passes from the trunk to the arm, measured as (distance to the trunk surface) - (distance to the arm surface)"
   },
   "materials": {
    "sample": {
@@ -1816,7 +1828,7 @@
    ],
    "inside": 0.45,
    "sockTop": 0.142,
-   "soleTop": 0.02,
+   "soleTop": 0.026,
    "watch": {
     "side": "L",
     "from": 0.7,
@@ -1851,7 +1863,8 @@
     }
    ],
    "keepAbove": -0.02,
-   "headShare": 0.5
+   "headShare": 0.02,
+   "slant": 0.3
   }
  }
 }

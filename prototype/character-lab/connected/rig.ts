@@ -3,7 +3,7 @@
 // The bind bases are the frame source's OWN convention: shot/shot.ts segmentBases() applied to
 // the bind joints, so a frame equal to the bind pose is the identity and no limb can twist.
 // Bones never scale: a limb's length on screen changes only by projection.
-import { add, cross, dot, len, mul, norm, rotate, sub } from '../core/math';
+import { add, cross, dot, len, mkBasis, mul, norm, rotate, sub } from '../core/math';
 import type { Basis, Frame, JointName, Proportions, SegmentName, Side, Vec3 } from '../core/types';
 import { segmentBases } from '../shot/shot';
 
@@ -46,7 +46,7 @@ export interface ConnectedRigData {
   sticker: number[];
   inkWidth: number;
   stickerWidth: number;
-  head: { volumes: { dir: string; whole: boolean }[]; keepAbove: number; headShare: number };
+  head: { volumes: { dir: string; whole: boolean }[]; keepAbove: number; slant: number; headShare: number };
 }
 export interface ConnectedPart extends ConnectedPartData {
   bindPositions: Float32Array;
@@ -183,6 +183,13 @@ export function createConnectedSolver(rig: ConnectedRig, P: Proportions) {
       chain(`thigh${s}`, `thigh${s}`, `hip${s}`, pelvis, frame, data.twist.thigh);
       put(`shin${s}`, D(`shin${s}`), bind[`knee${s}`], frame.joints[`knee${s}`]);
       put(`foot${s}`, D(`foot${s}`), bind[`ankle${s}`], frame.joints[`ankle${s}`]);
+      // Toes: from the ball of the foot (70% of the sole from the heel, as segmentBases has it)
+      // to the toe joint, so a lifted heel leaves the planted toes where they are.
+      const ball = (heel: Vec3, foot: Basis) => add(heel, mul(foot.x, 0.7 * P.footLen)),
+        ballBind = ball(bind[`heel${s}`], bindBasis[`foot${s}`]),
+        ballNow = ball(frame.joints[`heel${s}`], frame.basis[`foot${s}`]),
+        UP = { x: 0, y: 1, z: 0 };
+      put(`toe${s}`, delta(mkBasis(sub(frame.joints[`toe${s}`], ballNow), UP), mkBasis(sub(bind[`toe${s}`], ballBind), UP)), ballBind, ballNow);
     }
     return matrices;
   }

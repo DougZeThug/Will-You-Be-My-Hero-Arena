@@ -227,7 +227,7 @@ async function main(): Promise<void> {
     // Planted-foot log: the frame's joints, and the same points carried by the foot BONE of the mesh.
     const m = connected.solver.solve(frame),
       bind = connected.rig.bind,
-      feet = Object.fromEntries((['heelL', 'toeL', 'heelR', 'toeR'] as const).map((name) => [name, { joint: screen(frame.joints[name], at), mesh: screen(connected.bonePoint(`foot${name.slice(-1)}`, bind[name], m), at) }]));
+      feet = Object.fromEntries((['heelL', 'toeL', 'heelR', 'toeR'] as const).map((name) => [name, { joint: screen(frame.joints[name], at), mesh: screen(connected.bonePoint(`${name.startsWith('toe') ? 'toe' : 'foot'}${name.slice(-1)}`, bind[name], m), at) }]));
     return { frame: now, phase: frame.phase, corrective: left.amount, head: connected.lastHead, feet };
   }
 
