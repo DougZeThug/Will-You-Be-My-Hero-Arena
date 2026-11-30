@@ -51,7 +51,13 @@ def closeups(upper=(190, 70, 790, 430), feet=(230, 590, 630, 740)):
             sheet.paste(f.crop((feet[0] + W + GAP, feet[1], feet[2] + W + GAP, feet[3])).resize((uw, fh), Image.LANCZOS), (x0, y0 + 20 + uh * 2))
     sheet.save(f'{OUT}/closeups.png'); print(sheet.size)
 # (frame, camera, crop in the NEW inspection panel, what is wrong)
-WORST = []
+WORST = [
+    (40, 0, (230, 40), 'HEAD POP: the head drawing hard-switches three-quarter -> profile between frames 39 and 40 (also at 26, 30 and 70 on this camera). The head is its own piece by design; the body under it does not jump.'),
+    (44, 0, (260, 110), 'PEAK: shirt pattern smears on the flank under the raised sleeve (cloth stretched by skinning); the forearm is stubby (0.167 m in the frame proportions vs 0.299 m upper arm) and the mitten hand reads small.'),
+    (37, 0, (150, 60), 'ENTRY: stray ink ticks at the nape where the rim of the three-quarter head volume pokes out of the body neck; the neck itself is a plain thick column.'),
+    (58, 20, (270, 50), 'EXIT: under the profile head the neck reads as a long bare column (the drawn beard/neck below the jaw is trimmed); sleeve caps look puffed on both shoulders.'),
+    (48, 20, (270, 50), 'HEAD POP on the 20 deg camera: three-quarter -> profile between frames 47 and 48, back again between 64 and 65.'),
+]
 def worst():
     cw, ch = 480, 400
     sheet = Image.new('RGB', (cw * len(WORST), ch + 64), (38, 38, 43)); d = ImageDraw.Draw(sheet)

@@ -130,7 +130,7 @@ async function main(): Promise<void> {
       bind = connected.solver.bindFrame(),
       n = query.get('n'),
       frame: PoseFrame = n === null ? bind : frames[Number(n)],
-      cell = { width: 250, height: 500, scale: Number(query.get('s') ?? 250) },
+      cell = { width: 310, height: 500, scale: Number(query.get('s') ?? 250) },
       angles = Array.from({ length: 12 }, (_, k) => k * 30),
       rows = ['dressed', 'skin'] as const;
     document.getElementById('stages')!.style.display = 'none';
