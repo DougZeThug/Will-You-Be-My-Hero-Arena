@@ -1016,6 +1016,7 @@ await (
   await import('./puppet-tests.mjs')
 ).testPuppets({ check, setup, m, s, a, testPack, packs });
 await (await import('./live-tests.mjs')).testLive({ check });
+await (await import('./live-throw-tests.mjs')).testLiveThrow({ check });
 await (
   await import('./engine-tests.mjs')
 ).testEngine({ check, setup, m, s, a });

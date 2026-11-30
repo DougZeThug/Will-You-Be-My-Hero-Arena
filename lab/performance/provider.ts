@@ -1,6 +1,8 @@
 import type { CharacterRigProvider } from '../../lib/arena/engine/characters/CharacterRig';
 import { CharacterPerformanceController } from '../../lib/arena/engine/performance/CharacterPerformanceController';
 import { performanceProfiles } from '../../lib/arena/engine/performance/PerformanceProfiles';
+import { underhandMechanics } from '../../lib/arena/engine/performance/BodyMechanics';
+import { takeSwing } from '../../lib/arena/engine/performance/LiveThrowClock';
 import { boardDepthScale } from '../../lib/arena/equipment-geometry';
 import { LoongBonesAdapter } from './LoongBonesAdapter';
 import { performanceDefinitions } from './definitions';
@@ -67,6 +69,7 @@ export async function performanceMatchProvider(): Promise<CharacterRigProvider> 
         laneDepthApplied: true,
         performance,
         heldObjectLayer: runtime.heldObjectLayer,
+        live: { throwSwing: takeSwing(underhandMechanics(profile)) },
         apply() {
           throw Error('Performance rig requires semantic action playback');
         },

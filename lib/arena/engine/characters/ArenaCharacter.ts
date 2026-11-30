@@ -53,6 +53,14 @@ export class ArenaCharacter implements ControllableEntity {
   /** Result of this character's latest precision throw. Rules record it; only
    * presentation reads it, so it never affects results. */
   lastThrow?: { contact: ThrowContact };
+  /** A presentation that times its own live throw (the cornhole performance
+   * rig) plans the release here. Called once at the release action, it
+   * returns the whole fixed steps until the drawn hand lets go, counting the
+   * character's next update as 1. Rules only count those steps to fire the
+   * throw; power, landing and scoring never read them. Absent or undefined
+   * (puppet rigs, headless sessions): the throw clip's `release` marker fires
+   * the throw. */
+  planThrowRelease?: () => number | undefined;
   constructor(
     readonly id: string,
     readonly profile: CharacterProfile,

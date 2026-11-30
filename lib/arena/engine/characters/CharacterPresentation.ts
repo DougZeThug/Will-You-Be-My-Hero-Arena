@@ -4,11 +4,12 @@ import type { LoadedCharacter } from '../scenes/CharacterAssetLoader';
 import { createCharacterRig } from './createCharacterRig';
 import type { CharacterRig } from './CharacterRig';
 import type { CharacterRigProvider } from './CharacterRig';
-import { clamp, clamp01, smoothstep } from '../../math';
+import { clamp, smoothstep } from '../../math';
 import { mixPuppet } from '../../puppet-motion';
 import { squashOffset, squashScale } from '../motion/SquashStretch';
 import { presentedTime } from './PresentationClock';
 import { PERFORMANCE_CLIPS } from '../performance/ClipNames';
+import { LIVE_THROW, LiveThrowClock } from '../performance/LiveThrowClock';
 import {
   chooseView,
   viewWidths,
@@ -35,11 +36,11 @@ export class CharacterPresentation {
   private card: Phaser.GameObjects.Container;
   private glow: Phaser.GameObjects.Graphics;
   private shadow: Phaser.GameObjects.Ellipse;
-  private timelineRevision = -1;
   private performanceAction: number | null = null;
   private resultReported = false;
-  private liveRelease: number | null = null;
-  private rate = 1;
+  /** Times the live cornhole throw; built on first use (null: the rig's
+   * throw clip lacks the take markers, so the clip marker fires the throw). */
+  private throwClock?: LiveThrowClock | null;
   private facing?: number;
   private flipFrom = 1;
   private flipAt = -Infinity;
@@ -68,11 +69,15 @@ export class CharacterPresentation {
     if (this.rig.performance) {
       this.setReduced(this.reduced);
       character.setPresentedHand(() => this.hand());
+      character.planThrowRelease = () => this.planRelease();
       character.attach({
         can: () => false,
         perform: () => false,
         update: (dt) => this.updatePerformance(dt),
-        cleanup: () => character.setPresentedHand(),
+        cleanup: () => {
+          character.setPresentedHand();
+          character.planThrowRelease = undefined;
+        },
       });
     }
     if (this.rig.drive) {
@@ -282,105 +287,128 @@ export class CharacterPresentation {
       .setAlpha(0.8);
     this.entranceGlow(clamp((time - this.index * 0.2) / 1.05));
   }
+  /** The live throw clock for this rig's underhand take. */
+  private liveClock() {
+    if (this.throwClock !== undefined) return this.throwClock;
+    const clip = this.rig.performance?.runtime.clips.get(
+        PERFORMANCE_CLIPS.underhand,
+      ),
+      at = (name: string) => clip?.markers.find((m) => m.name === name)?.at,
+      windup = at('windup'),
+      windupPeak = at('windupPeak'),
+      equipmentRelease = at('equipmentRelease'),
+      finish = at('finish');
+    this.throwClock = null;
+    if (
+      clip &&
+      windup !== undefined &&
+      windupPeak !== undefined &&
+      equipmentRelease !== undefined &&
+      finish !== undefined
+    )
+      try {
+        this.throwClock = new LiveThrowClock(
+          {
+            windup,
+            windupPeak,
+            equipmentRelease,
+            finish,
+            duration: clip.duration,
+          },
+          this.rig.live?.throwSwing,
+        );
+      } catch {
+        // Markers out of order: keep the marker-fired throw.
+      }
+    return this.throwClock;
+  }
+  private startThrow() {
+    const performance = this.rig.performance!,
+      clock = this.liveClock();
+    // The previous throw's recovery, reaction or celebration is
+    // interruptible; a one-player game starts the next throw within 1.2 s
+    // of a hole-in, so cut it rather than lose the new throw's performance.
+    if (
+      ['recover', 'reactPositive', 'reactNegative', 'celebrate'].includes(
+        performance.state,
+      )
+    )
+      performance.cancel();
+    const id = performance.perform(
+      'liveCornholeThrow',
+      { objectId: 'held', queue: false },
+      clock?.entry,
+    );
+    // A refused throw must not drop the reference to the running action.
+    if (id === null) return;
+    this.performanceAction = id;
+    this.resultReported = false;
+    clock?.press();
+  }
+  /** The rules ask at the release action (ArenaCharacter.planThrowRelease):
+   * fixed steps until the drawn hand lets go, counting this character's next
+   * update as 1. Undefined leaves the throw to the clip marker. */
+  private planRelease() {
+    const performance = this.rig.performance,
+      clock = this.liveClock();
+    if (!performance || !clock) return undefined;
+    // A release in the same step as its charge: the swing has not started.
+    if (
+      !clock.charging &&
+      (this.performanceAction === null || performance.released)
+    )
+      this.startThrow();
+    return clock.release() || LIVE_THROW.releaseStepsMin;
+  }
   /**
-   * Live cornhole clock. The charge plays the take's settle and backswing at
-   * authored speed and eases into a hold at the top of the backswing. The
-   * release input then plays the drive so the take's release marker lands on
-   * the live release step: at authored speed after a normal charge (holding
-   * any spare time at the top), faster only when the player skips the charge.
-   * The playback rate is smoothed so the swing never changes speed in a step.
-   * (It used to play the whole pre-release take at ~3x, then snap to 1x.)
+   * Live cornhole clock (LiveThrowClock). The charge press enters the take at
+   * its windup, so the arm travels from the first step, and creeps through
+   * the hang at the top. The release input plans a drive whose release marker
+   * lands on the counted step the rules launch the bag on (planRelease); the
+   * playback rate is continuous throughout. An early release turns the
+   * backswing round on the drive side instead of cramming the whole swing.
    */
   private updatePerformance(dt: number) {
     const performance = this.rig.performance;
     if (!performance) return;
     const c = this.character,
-      timeline = c.animation.timeline;
-    const underhand = performance.runtime.clips.get(
-      PERFORMANCE_CLIPS.underhand,
-    );
-    const marker = (name: string) =>
-      underhand?.markers.find((m) => m.name === name)?.at;
-    const releaseAt = marker('equipmentRelease') ?? 0,
-      peakAt = marker('windupPeak') ?? releaseAt;
-    const start = () => {
-      // The previous throw's recovery, reaction or celebration is
-      // interruptible; a one-player game starts the next throw within 1.2 s
-      // of a hole-in, so cut it rather than lose the new throw's performance.
-      if (
-        ['recover', 'reactPositive', 'reactNegative', 'celebrate'].includes(
-          performance.state,
-        )
-      )
-        performance.cancel();
-      const id = performance.perform('liveCornholeThrow', {
-        objectId: 'held',
-        queue: false,
-      });
-      // A refused throw must not drop the reference to the running action.
-      if (id === null) return;
-      this.performanceAction = id;
-      this.resultReported = false;
-      this.liveRelease = null;
-      this.rate = 1;
-    };
-    if (c.substate === 'charging' && this.performanceAction === null) start();
+      clock = this.liveClock();
+    // A new charge starts a new throw; the previous throw's action may still
+    // be watching, reacting or recovering (started again each step until the
+    // controller accepts it).
     if (
-      timeline.revision !== this.timelineRevision &&
-      timeline.clip.startsWith('throw.')
-    ) {
-      this.timelineRevision = timeline.revision;
-      if (this.performanceAction === null || performance.released) start();
-      const liveMarker = c.animation
-        .resolve(timeline.clip)
-        .markers.find((m) => m.name === 'release')?.at;
-      this.liveRelease =
-        liveMarker === undefined ? null : liveMarker * timeline.duration;
-    }
+      c.substate === 'charging' &&
+      (this.performanceAction === null || performance.released)
+    )
+      this.startThrow();
+    // Rules that release without asking (a forced state) still get a drive.
+    if (c.substate === 'throwing' && clock?.charging) clock.release();
     // An abandoned charge (pause, blur) lets go of the unreleased swing.
     if (
       this.performanceAction !== null &&
-      this.liveRelease === null &&
       !performance.released &&
-      c.substate !== 'charging'
+      (clock
+        ? clock.charging && c.substate !== 'charging'
+        : c.substate === 'aiming' || c.substate === 'waiting')
     ) {
       performance.cancel(this.performanceAction);
       this.performanceAction = null;
+      clock?.reset();
     }
-    let target = 1;
     if (
+      clock?.active &&
       this.performanceAction !== null &&
-      !performance.released &&
       performance.segmentClip === PERFORMANCE_CLIPS.underhand
     ) {
-      const t = performance.segmentTime;
-      if (this.liveRelease === null)
-        // Charging: ease into a held top of the backswing.
-        target = clamp01((peakAt + 0.05 - t) / 0.2);
-      else {
-        const remaining = releaseAt - t,
-          left = this.liveRelease - timeline.time;
-        // Hold spare time at the top, then drive at authored speed; compress
-        // only when the charge was skipped. The last step lands exactly.
-        target =
-          left <= dt
-            ? remaining / dt
-            : remaining >= left
-              ? remaining / left
-              : t < peakAt
-                ? 1
-                : left - remaining > dt
-                  ? 0
-                  : remaining / left;
-        target = Math.max(0, Math.min(6, target));
-      }
+      for (const op of clock.step(performance.segmentTime).ops)
+        if ('enter' in op)
+          performance.reenter(this.performanceAction, op.enter, op.fade);
+        else performance.advance(op.advance);
+    } else {
+      // The take plays on at its own speed (and every other clip always).
+      if (clock?.active) clock.reset();
+      performance.advance(dt);
     }
-    const exact =
-      this.liveRelease !== null &&
-      !performance.released &&
-      this.liveRelease - timeline.time <= dt;
-    this.rate = exact ? target : this.rate + (target - this.rate) * 0.35;
-    performance.advance(dt * this.rate);
     if (
       this.performanceAction &&
       !this.resultReported &&
@@ -395,10 +423,8 @@ export class CharacterPresentation {
         contact === 'hole',
       );
     }
-    if (this.performanceAction && performance.segmentClip === null) {
+    if (this.performanceAction && performance.segmentClip === null)
       this.performanceAction = null;
-      this.liveRelease = null;
-    }
     if (!this.performanceAction)
       performance.observe({
         mode: c.substate === 'waiting' ? 'prepare' : 'rest',

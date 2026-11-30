@@ -82,6 +82,9 @@ export class PrecisionEvent implements PlayableArenaEvent {
   private releaseWindow = 0;
   /** The AI's seeded timing error for the throw in progress (drawn once per throw). */
   private aiError?: { throw: number; value: number };
+  /** Fixed steps until a counted throw fires (a character whose presentation
+   * times its own release); undefined while the clip marker fires it. */
+  private launchIn?: number;
   private serial = 0;
   initialize(context: EventContext) {
     this.ctx = context;
@@ -153,6 +156,13 @@ export class PrecisionEvent implements PlayableArenaEvent {
       this.state = c.substate = 'throwing';
       this.throwAt = this.ctx.time();
       c.startAction(SHOTS[this.shot].clip);
+      // WHEN the bag leaves only: a rig that times its own swing reports the
+      // step its hand lets go; power and the landing are already decided.
+      const steps = c.planThrowRelease?.();
+      this.launchIn =
+        steps === undefined || !Number.isFinite(steps)
+          ? undefined
+          : Math.max(1, Math.round(steps));
       this.message = this.perfect
         ? 'Perfect release'
         : this.releasePower < this.ideal()
@@ -192,7 +202,8 @@ export class PrecisionEvent implements PlayableArenaEvent {
   private power() {
     return clamp((this.ctx.time() - this.chargeAt) / 1.5, 0, 1.2);
   }
-  /** Fire the throw (from the `release` marker or the THROW_TIMEOUT watchdog). */
+  /** Fire the throw (from the `release` marker, the counted release step of a
+   * rig that times its own swing, or the THROW_TIMEOUT watchdog). */
   private releaseBag(c: ArenaCharacter) {
     const target = precisionTarget(),
       error = this.releasePower - this.ideal(),
@@ -256,13 +267,16 @@ export class PrecisionEvent implements PlayableArenaEvent {
       spin: SHOTS[this.shot].spin,
     };
     this.state = c.substate = 'flight';
+    this.launchIn = undefined;
     this.ctx.emit({ kind: 'audio', name: 'release', player: c.id });
   }
   onCharacterEvent(c: ArenaCharacter, m: ClipMarker) {
     if (
       m.name !== 'release' ||
       c !== this.active() ||
-      this.state !== 'throwing'
+      this.state !== 'throwing' ||
+      // A counted throw fires on its step, not on the clip marker.
+      this.launchIn !== undefined
     )
       return;
     this.releaseBag(c);
@@ -272,8 +286,15 @@ export class PrecisionEvent implements PlayableArenaEvent {
       time = this.ctx.time();
     if (this.state === 'entrance' && time - this.phaseAt > 1.45)
       this.nextPlayer();
-    // Watchdog for a markerless throw clip; see THROW_TIMEOUT.
-    if (this.state === 'throwing' && time - this.throwAt > THROW_TIMEOUT)
+    // A counted throw fires on its step: this runs after the characters'
+    // update, so the rig has just reached its release pose. Otherwise the
+    // watchdog covers a markerless throw clip; see THROW_TIMEOUT.
+    if (
+      this.state === 'throwing' &&
+      (this.launchIn !== undefined
+        ? --this.launchIn <= 0
+        : time - this.throwAt > THROW_TIMEOUT)
+    )
       this.releaseBag(c);
     if (['aiming', 'charging'].includes(this.state)) {
       c.body.x = clamp(c.body.x + c.moveIntent.x * dt * 35, 165, 350);

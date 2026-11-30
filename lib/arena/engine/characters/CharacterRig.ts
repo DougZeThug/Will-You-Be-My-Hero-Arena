@@ -41,6 +41,13 @@ export interface RigDriveFrame {
   /** Presentation-only whole-figure squash (volume-preserving scales). */
   squash: { x: number; y: number };
 }
+/** What a performance rig offers live Play beyond recorded playback. The
+ * host implements it; Watch never calls it. */
+export interface LiveRigSeam {
+  /** World upper-arm swing of the rig's throw take at a clip time (degrees,
+   * + = back), for the live throw clock's early-release re-entry. */
+  readonly throwSwing?: (clipTime: number) => number;
+}
 export interface CharacterRig {
   readonly root: Phaser.GameObjects.Container;
   drive?(frame: RigDriveFrame): void;
@@ -58,6 +65,7 @@ export interface CharacterRig {
    * sockets), so the controller must not scale its root by it again. */
   readonly laneDepthApplied?: boolean;
   readonly performance?: CharacterPerformanceController;
+  readonly live?: LiveRigSeam;
   readonly heldObjectLayer?: Phaser.GameObjects.Container;
   debugInfo?(): Record<string, unknown>;
   /** The rig draws its own ground shadow; hides it when the presentation
