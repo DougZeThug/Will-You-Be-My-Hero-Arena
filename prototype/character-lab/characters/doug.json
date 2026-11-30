@@ -1215,5 +1215,643 @@
     "ramp": 4
    }
   }
+ },
+ "connected": {
+  "note": "ONE connected skinned body (prototype/character-lab/connected). Every number here was typed by hand: radii/widths in METRES read off the drawings (three-quarter 1052.6 px/m, back 1028.9 px/m, profile sheet 688.4 px/m, sticker border and ink subtracted), offsets are [forward, up, toward-own-side] from the named joint. 'S' in a joint name = each side.",
+  "proportions": "prototype/character-lab/rigs/doug/volume/proportions.json",
+  "grid": 0.005,
+  "bind": {
+   "armOutDeg": 25,
+   "elbowBendDeg": 11.5,
+   "stance": 0.035,
+   "pelvisDrop": 0.006
+  },
+  "body": {
+   "trunkBlend": 0.06,
+   "trunk": [
+    {
+     "n": "pelvis",
+     "t": "ell",
+     "at": "pelvis",
+     "o": [
+      -0.005,
+      0,
+      0
+     ],
+     "r": [
+      0.118,
+      0.115,
+      0.165
+     ]
+    },
+    {
+     "n": "belly",
+     "t": "ell",
+     "at": "spine",
+     "o": [
+      0.012,
+      -0.03,
+      0
+     ],
+     "r": [
+      0.128,
+      0.16,
+      0.172
+     ]
+    },
+    {
+     "n": "ribcage",
+     "t": "ell",
+     "at": "spine",
+     "o": [
+      0,
+      0.17,
+      0
+     ],
+     "r": [
+      0.125,
+      0.17,
+      0.185
+     ]
+    },
+    {
+     "n": "yoke",
+     "t": "ell",
+     "at": "chest",
+     "o": [
+      -0.01,
+      -0.012,
+      0
+     ],
+     "r": [
+      0.095,
+      0.085,
+      0.215
+     ]
+    },
+    {
+     "n": "deltoid",
+     "t": "ell",
+     "at": "shoulderS",
+     "o": [
+      0,
+      -0.012,
+      0
+     ],
+     "r": [
+      0.07,
+      0.07,
+      0.07
+     ]
+    },
+    {
+     "n": "neck",
+     "t": "cone",
+     "a": "chest",
+     "ao": [
+      -0.005,
+      0,
+      0
+     ],
+     "b": "head",
+     "bo": [
+      0,
+      0.07,
+      0
+     ],
+     "r": [
+      0.064,
+      0.058
+     ],
+     "k": 0.03
+    }
+   ],
+   "arm": {
+    "blend": 0.035,
+    "prims": [
+     {
+      "n": "upperArm",
+      "t": "cone",
+      "a": "shoulderS",
+      "b": "elbowS",
+      "r": [
+       0.06,
+       0.05
+      ],
+      "k": 0.02
+     },
+     {
+      "n": "forearm",
+      "t": "cone",
+      "a": "elbowS",
+      "b": "wristS",
+      "r": [
+       0.052,
+       0.034
+      ],
+      "k": 0.02
+     }
+    ]
+   },
+   "leg": {
+    "blend": 0.04,
+    "prims": [
+     {
+      "n": "thigh",
+      "t": "cone",
+      "a": "hipS",
+      "ao": [
+       0,
+       -0.02,
+       0
+      ],
+      "b": "kneeS",
+      "r": [
+       0.09,
+       0.064
+      ],
+      "k": 0.02
+     },
+     {
+      "n": "shin",
+      "t": "cone",
+      "a": "kneeS",
+      "b": "ankleS",
+      "r": [
+       0.06,
+       0.04
+      ],
+      "k": 0.02
+     },
+     {
+      "n": "calf",
+      "t": "ell",
+      "at": "kneeS",
+      "o": [
+       -0.022,
+       -0.13,
+       0
+      ],
+      "r": [
+       0.06,
+       0.11,
+       0.058
+      ],
+      "k": 0.03
+     },
+     {
+      "n": "shoe",
+      "t": "box",
+      "at": "ankleS",
+      "ground": true,
+      "o": [
+       0.076,
+       0.045,
+       0
+      ],
+      "h": [
+       0.148,
+       0.045,
+       0.054
+      ],
+      "round": 0.032,
+      "k": 0.012,
+      "m": "shoe"
+     },
+     {
+      "n": "shoeCollar",
+      "t": "ell",
+      "at": "ankleS",
+      "o": [
+       -0.012,
+       -0.035,
+       0
+      ],
+      "r": [
+       0.058,
+       0.05,
+       0.052
+      ],
+      "k": 0.02,
+      "m": "shoe"
+     }
+    ]
+   },
+   "hand": {
+    "note": "hand-local metres: [toward fingers from the wrist, toward the thumb, out of the palm]",
+    "blend": 0.012,
+    "palm": {
+     "c": [
+      0.058,
+      0,
+      0
+     ],
+     "h": [
+      0.042,
+      0.043,
+      0.015
+     ],
+     "round": 0.013
+    },
+    "fingA": {
+     "c": [
+      0.116,
+      -0.003,
+      0
+     ],
+     "h": [
+      0.024,
+      0.039,
+      0.0115
+     ],
+     "round": 0.01
+    },
+    "fingB": {
+     "c": [
+      0.152,
+      -0.003,
+      0
+     ],
+     "h": [
+      0.019,
+      0.036,
+      0.0095
+     ],
+     "round": 0.009
+    },
+    "thumb": {
+     "a": [
+      0.03,
+      0.036,
+      0.004
+     ],
+     "b": [
+      0.088,
+      0.07,
+      0.012
+     ],
+     "r": [
+      0.0135,
+      0.0105
+     ]
+    },
+    "knuckles": [
+     0.094,
+     0.135
+    ],
+    "curl": {
+     "fingA": 1.35,
+     "fingB": 1.5,
+     "thumb": 0.8
+    }
+   }
+  },
+  "shirt": {
+   "trunkBlend": 0.06,
+   "trunk": [
+    {
+     "n": "hang",
+     "t": "ell",
+     "at": "pelvis",
+     "o": [
+      0.005,
+      0.07,
+      0
+     ],
+     "r": [
+      0.15,
+      0.15,
+      0.212
+     ]
+    },
+    {
+     "n": "belly",
+     "t": "ell",
+     "at": "spine",
+     "o": [
+      0.012,
+      -0.05,
+      0
+     ],
+     "r": [
+      0.147,
+      0.2,
+      0.2
+     ]
+    },
+    {
+     "n": "ribcage",
+     "t": "ell",
+     "at": "spine",
+     "o": [
+      0,
+      0.17,
+      0
+     ],
+     "r": [
+      0.141,
+      0.18,
+      0.203
+     ]
+    },
+    {
+     "n": "yoke",
+     "t": "ell",
+     "at": "chest",
+     "o": [
+      -0.01,
+      -0.012,
+      0
+     ],
+     "r": [
+      0.108,
+      0.096,
+      0.233
+     ]
+    },
+    {
+     "n": "cap",
+     "t": "ell",
+     "at": "shoulderS",
+     "o": [
+      0,
+      -0.012,
+      0
+     ],
+     "r": [
+      0.084,
+      0.084,
+      0.084
+     ]
+    }
+   ],
+   "hemUp": 0.03,
+   "sleeve": {
+    "blend": 0.03,
+    "hemT": 0.62,
+    "r": [
+     0.08,
+     0.071
+    ],
+    "cavity": 0.059,
+    "cavityDepth": 0.05
+   },
+   "neckCut": {
+    "a": "chest",
+    "ao": [
+     0.02,
+     0.03,
+     0
+    ],
+    "b": "head",
+    "bo": [
+     0,
+     0.1,
+     0
+    ],
+    "r": [
+     0.076,
+     0.09
+    ]
+   },
+   "bottomCavity": {
+    "at": "pelvis",
+    "o": [
+     0,
+     0,
+     0
+    ],
+    "r": [
+     0.137,
+     0.14,
+     0.197
+    ]
+   },
+   "collar": {
+    "at": "chest",
+    "o": [
+     -0.002,
+     0.062,
+     0
+    ],
+    "major": 0.083,
+    "minor": 0.016,
+    "flat": 0.8,
+    "tiltDeg": 16,
+    "k": 0.012
+   },
+   "tee": {
+    "halfTop": 0.07,
+    "halfBottom": 0.09,
+    "front": 0.2
+   },
+   "decal": {
+    "source": "prototype/character-lab/source-art/doug-three-quarter.png",
+    "rect": [
+     388,
+     468,
+     198,
+     345
+    ],
+    "centreUp": -0.165,
+    "width": 0.19,
+    "height": 0.33,
+    "whiteLuminance": 188,
+    "whiteSaturation": 40
+   },
+   "leopard": {
+    "source": "prototype/character-lab/source-art/doug-three-quarter.png",
+    "rect": [
+     228,
+     650,
+     96,
+     224
+    ],
+    "pxPerMetre": 1052.6
+   }
+  },
+  "shorts": {
+   "trunkBlend": 0.05,
+   "trunk": [
+    {
+     "n": "seat",
+     "t": "ell",
+     "at": "pelvis",
+     "o": [
+      -0.003,
+      0.012,
+      0
+     ],
+     "r": [
+      0.131,
+      0.13,
+      0.18
+     ]
+    }
+   ],
+   "waistUp": 0.1,
+   "leg": {
+    "blend": 0.035,
+    "hemT": 0.72,
+    "r": [
+     0.104,
+     0.09
+    ],
+    "cavity": 0.079,
+    "cavityDepth": 0.05
+   }
+  },
+  "weights": {
+   "smooth": 6,
+   "arm": [
+    -0.035,
+    0.06
+   ],
+   "armRadius": [
+    0.078,
+    0.118
+   ],
+   "elbowBand": 0.035,
+   "wristBand": [
+    -0.022,
+    0.012
+   ],
+   "girdle": {
+    "outer": 0.17,
+    "inner": 0.06,
+    "share": 0.8
+   },
+   "leg": [
+    -0.01,
+    0.09
+   ],
+   "kneeBand": 0.04,
+   "ankleBand": [
+    0.03,
+    -0.015
+   ],
+   "neck": [
+    0.03,
+    0.085
+   ],
+   "neckHead": [
+    -0.045,
+    0
+   ],
+   "neckRadius": [
+    0.075,
+    0.12
+   ],
+   "chest": [
+    0.06,
+    -0.05
+   ],
+   "pelvis": [
+    0,
+    0.03
+   ],
+   "shirt": {
+    "arm": [
+     -0.05,
+     0.09
+    ],
+    "armRadius": [
+     0.1,
+     0.14
+    ],
+    "pelvisShare": 0.5
+   },
+   "twist": {
+    "arm": 4,
+    "thigh": 3
+   },
+   "girdleFollow": 0.3,
+   "neckShare": 0.5
+  },
+  "materials": {
+   "sample": {
+    "source": "prototype/character-lab/source-art/doug-three-quarter.png",
+    "skin": [
+     100,
+     790,
+     90,
+     110
+    ],
+    "shorts": [
+     260,
+     1000,
+     250,
+     180
+    ],
+    "shoe": [
+     420,
+     1700,
+     200,
+     60
+    ],
+    "sock": [
+     440,
+     1620,
+     70,
+     30
+    ],
+    "tee": [
+     420,
+     830,
+     150,
+     70
+    ],
+    "watch": [
+     650,
+     895,
+     50,
+     30
+    ],
+    "inkLuminance": 70
+   },
+   "sole": [
+    78,
+    72,
+    74
+   ],
+   "inside": 0.45,
+   "sockTop": 0.142,
+   "soleTop": 0.02,
+   "watch": {
+    "side": "L",
+    "from": 0.7,
+    "to": 0.93
+   },
+   "ink": [
+    26,
+    22,
+    24
+   ],
+   "sticker": [
+    251,
+    247,
+    236
+   ],
+   "inkWidth": 0.0076,
+   "stickerWidth": 0.01235
+  },
+  "head": {
+   "volumes": [
+    {
+     "dir": "volume",
+     "whole": true
+    },
+    {
+     "dir": "volumeSideHead",
+     "whole": false
+    },
+    {
+     "dir": "volumeBack",
+     "whole": true
+    }
+   ],
+   "keepAbove": -0.02,
+   "headShare": 0.5
+  }
  }
 }

@@ -1,0 +1,463 @@
+{
+ "generator": "prototype/character-lab/connected/build.mjs@1",
+ "id": "doug",
+ "derived": true,
+ "note": "Generated body: an implicit surface along the skeleton, polygonised and skinned. No drawing is cut, warped or wrapped; the drawings supply typed radii, sampled colours, the cloth pattern and the tee print.",
+ "proportions": "prototype/character-lab/rigs/doug/volume/proportions.json",
+ "space": "bind: x forward, y up, z his right (facing yaw 0); metres",
+ "grid": 0.005,
+ "bones": [
+  "pelvis",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "girdleR",
+  "upperR0",
+  "upperR1",
+  "upperR2",
+  "upperR3",
+  "foreR0",
+  "foreR1",
+  "foreR2",
+  "foreR3",
+  "handR",
+  "fingAR",
+  "fingBR",
+  "thumbR",
+  "thighR0",
+  "thighR1",
+  "thighR2",
+  "shinR",
+  "footR",
+  "girdleL",
+  "upperL0",
+  "upperL1",
+  "upperL2",
+  "upperL3",
+  "foreL0",
+  "foreL1",
+  "foreL2",
+  "foreL3",
+  "handL",
+  "fingAL",
+  "fingBL",
+  "thumbL",
+  "thighL0",
+  "thighL1",
+  "thighL2",
+  "shinL",
+  "footL"
+ ],
+ "twist": {
+  "arm": 4,
+  "thigh": 3
+ },
+ "girdleFollow": 0.3,
+ "neckShare": 0.5,
+ "bindJoints": {
+  "pelvis": [
+   0,
+   0.7483,
+   0
+  ],
+  "spine": [
+   0,
+   0.9977,
+   0
+  ],
+  "chest": [
+   0,
+   1.2749,
+   0
+  ],
+  "neck": [
+   0,
+   1.33209,
+   0
+  ],
+  "head": [
+   0,
+   1.4383,
+   0
+  ],
+  "headTop": [
+   0,
+   1.7239,
+   0
+  ],
+  "hipR": [
+   0,
+   0.7483,
+   0.10465
+  ],
+  "kneeR": [
+   0.03998,
+   0.47533,
+   0.11979
+  ],
+  "ankleR": [
+   0,
+   0.1173,
+   0.13965
+  ],
+  "heelR": [
+   -0.07497,
+   0,
+   0.13965
+  ],
+  "toeR": [
+   0.22492,
+   0,
+   0.13965
+  ],
+  "shoulderR": [
+   -0.02295,
+   1.2749,
+   0.22955
+  ],
+  "elbowR": [
+   -0.02295,
+   1.0041,
+   0.35583
+  ],
+  "wristR": [
+   0.0104,
+   0.85551,
+   0.42511
+  ],
+  "handR": [
+   0.0274,
+   0.7798,
+   0.46042
+  ],
+  "hipL": [
+   0,
+   0.7483,
+   -0.10465
+  ],
+  "kneeL": [
+   0.03998,
+   0.47533,
+   -0.11979
+  ],
+  "ankleL": [
+   0,
+   0.1173,
+   -0.13965
+  ],
+  "heelL": [
+   -0.07497,
+   0,
+   -0.13965
+  ],
+  "toeL": [
+   0.22492,
+   0,
+   -0.13965
+  ],
+  "shoulderL": [
+   -0.02295,
+   1.2749,
+   -0.22955
+  ],
+  "elbowL": [
+   -0.02295,
+   1.0041,
+   -0.35583
+  ],
+  "wristL": [
+   0.0104,
+   0.85551,
+   -0.42511
+  ],
+  "handL": [
+   0.0274,
+   0.7798,
+   -0.46042
+  ]
+ },
+ "hands": {
+  "R": {
+   "knuckleA": [
+    0.02914,
+    0.77203,
+    0.46404
+   ],
+   "knuckleB": [
+    0.03731,
+    0.73562,
+    0.48102
+   ],
+   "thumbBase": [
+    0.05187,
+    0.83514,
+    0.4339
+   ],
+   "thumbDir": [
+    0.97572,
+    0.21903,
+    0
+   ],
+   "palmNormal": [
+    0.09071,
+    -0.40408,
+    -0.91022
+   ]
+  },
+  "L": {
+   "knuckleA": [
+    0.02914,
+    0.77203,
+    -0.46404
+   ],
+   "knuckleB": [
+    0.03731,
+    0.73562,
+    -0.48102
+   ],
+   "thumbBase": [
+    0.05187,
+    0.83514,
+    -0.4339
+   ],
+   "thumbDir": [
+    0.97572,
+    0.21903,
+    0
+   ],
+   "palmNormal": [
+    0.09071,
+    -0.40408,
+    0.91022
+   ]
+  }
+ },
+ "curl": {
+  "fingA": 1.35,
+  "fingB": 1.5,
+  "thumb": 0.8
+ },
+ "mesh": {
+  "file": "mesh.bin",
+  "bytes": 13452288
+ },
+ "parts": [
+  {
+   "name": "body",
+   "vertexCount": 101520,
+   "indexCount": 608982,
+   "visibleCount": 331725,
+   "positions": 0,
+   "normals": 1218240,
+   "weights": 2436480,
+   "bones": 4060800,
+   "materials": 4466880,
+   "indices": 4568400
+  },
+  {
+   "name": "shirt",
+   "vertexCount": 63152,
+   "indexCount": 378924,
+   "visibleCount": 378924,
+   "positions": 7004328,
+   "normals": 7762152,
+   "weights": 8519976,
+   "bones": 9530408,
+   "materials": 9783016,
+   "indices": 9846168
+  },
+  {
+   "name": "shorts",
+   "vertexCount": 30296,
+   "indexCount": 181776,
+   "visibleCount": 181251,
+   "positions": 11361864,
+   "normals": 11725416,
+   "weights": 12088968,
+   "bones": 12573704,
+   "materials": 12694888,
+   "indices": 12725184
+  }
+ ],
+ "materialIds": {
+  "skin": 1,
+  "shoe": 4,
+  "shirt": 10,
+  "shirtInside": 12,
+  "shorts": 20,
+  "shortsInside": 21
+ },
+ "palette": {
+  "skin": {
+   "light": [
+    251,
+    163,
+    108
+   ],
+   "shade": [
+    218,
+    129,
+    79
+   ]
+  },
+  "shorts": {
+   "light": [
+    113,
+    100,
+    97
+   ],
+   "shade": [
+    90,
+    80,
+    78
+   ]
+  },
+  "shoe": {
+   "light": [
+    247,
+    232,
+    217
+   ],
+   "shade": [
+    178,
+    164,
+    158
+   ]
+  },
+  "tee": {
+   "light": [
+    252,
+    238,
+    220
+   ],
+   "shade": [
+    194,
+    178,
+    171
+   ]
+  },
+  "sock": {
+   "light": [
+    52,
+    50,
+    50
+   ],
+   "shade": [
+    34,
+    32,
+    32
+   ]
+  },
+  "watch": {
+   "light": [
+    77,
+    74,
+    73
+   ],
+   "shade": [
+    59,
+    56,
+    55
+   ]
+  },
+  "sole": {
+   "light": [
+    78,
+    72,
+    74
+   ],
+   "shade": [
+    62,
+    58,
+    59
+   ]
+  }
+ },
+ "inside": 0.45,
+ "sockTop": 0.142,
+ "soleTop": 0.02,
+ "watch": {
+  "origin": [
+   -0.02295,
+   1.0041,
+   -0.35583
+  ],
+  "dir": [
+   0.19937,
+   -0.88811,
+   -0.41413
+  ],
+  "from": 0.11711,
+  "to": 0.15559,
+  "side": -1
+ },
+ "tee": {
+  "halfTop": 0.07,
+  "halfBottom": 0.09,
+  "front": 0.2,
+  "top": 1.3549,
+  "bottom": 0.7783
+ },
+ "decal": {
+  "file": "decal.png",
+  "centre": [
+   0,
+   1.1099
+  ],
+  "width": 0.19,
+  "height": 0.33,
+  "source": "prototype/character-lab/source-art/doug-three-quarter.png",
+  "rect": [
+   388,
+   468,
+   198,
+   345
+  ]
+ },
+ "leopard": {
+  "file": "leopard.png",
+  "size": [
+   96,
+   224
+  ],
+  "pxPerMetre": 1052.6,
+  "source": "prototype/character-lab/source-art/doug-three-quarter.png",
+  "rect": [
+   228,
+   650,
+   96,
+   224
+  ]
+ },
+ "ink": [
+  26,
+  22,
+  24
+ ],
+ "sticker": [
+  251,
+  247,
+  236
+ ],
+ "inkWidth": 0.0076,
+ "stickerWidth": 0.01235,
+ "head": {
+  "volumes": [
+   {
+    "dir": "volume",
+    "whole": true
+   },
+   {
+    "dir": "volumeSideHead",
+    "whole": false
+   },
+   {
+    "dir": "volumeBack",
+    "whole": true
+   }
+  ],
+  "keepAbove": -0.02,
+  "headShare": 0.5
+ }
+}
