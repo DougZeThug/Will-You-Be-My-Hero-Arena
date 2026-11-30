@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const repository = fileURLToPath(new URL('../../', import.meta.url));
 const page = (name: string) =>
   fileURLToPath(new URL(`./${name}`, import.meta.url));
-const pages = ['index.html', 'stick.html', 'viewtest.html', 'shot.html', 'compare.html'].filter(
+const pages = ['index.html', 'stick.html', 'viewtest.html', 'shot.html', 'compare.html', 'connected.html'].filter(
   (name) => existsSync(page(name)),
 );
 

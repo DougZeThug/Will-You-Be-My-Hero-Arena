@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Character Lab: connected reach and recovery</title>
+    <style>
+      body { margin: 10px; background: #26262b; color: #e8e8ea; font: 13px/1.4 system-ui, sans-serif; }
+      #stages { display: flex; flex-wrap: wrap; gap: 8px; }
+      figure { margin: 0; }
+      canvas { display: block; background: #cfc6b4; }
+      #controls { margin: 8px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      #scrub { flex: 1 1 320px; }
+      button { background: #3a3b44; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 3px 10px; font: inherit; }
+      button.on { background: #7a5a1e; }
+      #info { font-variant-numeric: tabular-nums; min-width: 26em; }
+      pre { white-space: pre-wrap; color: #f88; }
+    </style>
+  </head>
+  <body>
+    <div id="controls">
+      <button id="play">Play</button>
+      <button id="back">&lt; frame</button>
+      <button id="forward">frame &gt;</button>
+      <button id="slow">0.25x</button>
+      <button id="zoom">Inspect zoom</button>
+      <span>camera yaw</span>
+      <button id="yaw0">0</button>
+      <button id="yaw20">20</button>
+      <input id="yaw" type="range" min="-180" max="180" value="0" />
+      <span id="yawValue">0 deg</span>
+      <input id="scrub" type="range" min="0" max="0" value="0" />
+      <span id="info"></span>
+    </div>
+    <div id="stages">
+      <figure><canvas id="stageA"></canvas></figure>
+      <figure><canvas id="stageB"></canvas></figure>
+    </div>
+    <canvas id="sheet" style="display: none"></canvas>
+    <pre id="log"></pre>
+    <script type="module" src="./connected/page.ts"></script>
+  </body>
+</html>
