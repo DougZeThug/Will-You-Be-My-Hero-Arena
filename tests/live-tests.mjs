@@ -294,6 +294,66 @@ export async function testLive({ check }) {
   check(() => assert.ok(free.characters[0].body.x > 250));
   free.destroy();
 
+  // A keyboard player who lets go of the on-screen stick stops: the released
+  // stick's zero vector reaches the character even though the keyboard itself
+  // holds no direction. A direction key still held keeps winning.
+  const stickConfig = config('fighting', false);
+  stickConfig.players[0].device = 'keyboard';
+  const stick = new ArenaSession(stickConfig);
+  let keys = {};
+  stick.assign('p0', {
+    id: 'synthetic-keyboard',
+    family: 'keyboard',
+    poll: () => ({ values: { ...keys }, family: 'keyboard', connected: true }),
+    clear() {},
+    destroy() {},
+  });
+  advance(stick, 1.6);
+  stick.inject('p0', 'move', { x: 1, y: 0 });
+  advance(stick, 0.3);
+  check(() => assert.equal(stick.characters[0].moveIntent.x, 1));
+  stick.inject('p0', 'move', { x: 0, y: 0 });
+  advance(stick, 0.1);
+  check(() =>
+    assert.deepEqual(
+      stick.characters[0].moveIntent,
+      { x: 0, y: 0 },
+      'Releasing the on-screen stick stops a keyboard player',
+    ),
+  );
+  const stoppedAt = stick.characters[0].body.x;
+  advance(stick, 0.5);
+  check(() =>
+    assert.ok(
+      Math.abs(stick.characters[0].body.x - stoppedAt) < 1,
+      'The character stays where the stick was released',
+    ),
+  );
+  keys = { move: { x: -1, y: 0 } };
+  advance(stick, 0.1);
+  check(() =>
+    assert.equal(
+      stick.characters[0].moveIntent.x,
+      -1,
+      'A held direction key wins over the released stick',
+    ),
+  );
+  stick.inject('p0', 'move', { x: 1, y: 0 });
+  advance(stick, 0.1);
+  stick.inject('p0', 'move', { x: 0, y: 0 });
+  advance(stick, 0.1);
+  check(() =>
+    assert.equal(
+      stick.characters[0].moveIntent.x,
+      -1,
+      'The key is still in force after the stick is released',
+    ),
+  );
+  keys = {};
+  advance(stick, 0.1);
+  check(() => assert.equal(stick.characters[0].moveIntent.x, 0));
+  stick.destroy();
+
   const { PlayerController } =
     await import('../.test-build/engine/controllers/PlayerController.mjs');
   let entityMode = 'positioning';
