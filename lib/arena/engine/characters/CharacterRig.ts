@@ -57,6 +57,9 @@ export interface LiveRigSeam {
     feet: Record<'L' | 'R', { x: number; lift: number }> | null,
     present?: boolean,
   ) => void;
+  /** Turn the rig's recorded-playback swoosh ribbon behind the throwing hand
+   * on or off. */
+  readonly setSwoosh?: (on: boolean) => void;
 }
 export interface CharacterRig {
   readonly root: Phaser.GameObjects.Container;

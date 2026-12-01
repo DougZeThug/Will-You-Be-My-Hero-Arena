@@ -242,6 +242,7 @@ export async function testLiveCornholePresentation({ check }) {
     );
     for (const a of actors) {
       check(() => assert.equal(a.log.released.length, 4));
+      check(() => assert.deepEqual(a.log.swoosh, [false]));
       // Each throw passes through the body states in order (no skipped or
       // repeated state, no forced cancel).
       const throws = a.log.states.join(' ').split('anticipate').slice(1);

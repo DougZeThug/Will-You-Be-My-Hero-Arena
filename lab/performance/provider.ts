@@ -73,6 +73,7 @@ export async function performanceMatchProvider(): Promise<CharacterRigProvider> 
           throwSwing: takeSwing(underhandMechanics(profile)),
           stance: runtime.footStance,
           setFeet: (feet, present) => runtime.setLiveFeet(feet, present),
+          setSwoosh: (on) => runtime.setSwoosh(on),
         },
         apply() {
           throw Error('Performance rig requires semantic action playback');

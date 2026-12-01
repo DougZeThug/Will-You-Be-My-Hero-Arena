@@ -79,6 +79,14 @@ export class LoongBonesAdapter implements CharacterAnimationRuntime {
   setReducedMotion(reduced: boolean) {
     this.reducedMotion = reduced;
   }
+  /** The swoosh ribbon behind the throwing hand (drawSmear). Live Play turns
+   * it off: there the wide cream wedge, drawn behind the body, reads as a
+   * sheet of paper flashing at the hip and under the arm around the release.
+   * Recorded playback keeps it. */
+  private swoosh = true;
+  setSwoosh(on: boolean) {
+    this.swoosh = on;
+  }
   /** Live footwork (Play only): each ankle IK target's displacement from its
    * bind, in armature units. Rewritten every evaluation like every other
    * procedural offset; Watch never sets it. */
@@ -671,6 +679,7 @@ export class LoongBonesAdapter implements CharacterAnimationRuntime {
       peak === undefined ||
       finish === undefined ||
       this.reducedMotion ||
+      !this.swoosh ||
       action.time < peak ||
       action.time > finish + 0.12
     ) {

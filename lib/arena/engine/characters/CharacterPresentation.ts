@@ -71,6 +71,9 @@ export class CharacterPresentation {
       }) ?? createCharacterRig(scene, loaded, character.profile, true);
     if (this.rig.performance) {
       this.setReduced(this.reduced);
+      // Live Play: no swoosh ribbon (behind the body it reads as a sheet of
+      // paper flashing at the hand around the release).
+      this.rig.live?.setSwoosh?.(false);
       character.setPresentedHand(() => this.hand());
       character.planThrowRelease = () => this.planRelease();
       character.attach({
