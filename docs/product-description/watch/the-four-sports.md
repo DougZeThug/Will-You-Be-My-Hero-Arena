@@ -90,7 +90,7 @@ The object flies the arc stored in the recording:
 - **Beer pong:** the ball drops toward one of the thrower's remaining cups.
 - **Basketball:** the ball rises and descends on the hoop. Near contact, the front of the net is drawn over it.
 
-At contact the status reads **LANDING**. The narration reads "{first name} waits for the bag to settle." in cornhole, and "{first name} watches the result." otherwise. This line lasts only 0.16 s at 1×. Unless effects are calmed, a ring bursts at the contact point, yellow if the attempt scored and orange if not. With Reduced motion or Lower graphics quality on, the ring (and a hole's star) is shown instead as one still, unanimated mark for the same brief moment. The camera also punches in slightly toward it; see [presentation settings](#modifiers).
+At contact the status reads **LANDING**. The narration reads "{first name} waits for the bag to settle." in cornhole, and "{first name} watches the result." otherwise. This line lasts only 0.16 s at 1×. Unless effects are calmed, a ring bursts at the contact point, yellow if the attempt scored and orange if not. With Reduced motion or Lower graphics quality on, the ring (and a hole's star) is shown instead as one still, unanimated mark for the same brief moment. The camera stays still for an ordinary landing. Only each sport's top result earns one quick punch-in toward the target: a bag dropping into the hole, a football bullseye, a made cup and a made basket; see [presentation settings](#modifiers).
 
 ### Scoring and reaction
 
@@ -129,7 +129,7 @@ So a single bag can change the score by more than 3, or by less than its own val
 
 The narration names each shot on release: "a flat hole-runner", "an airmail", "a roll bag", "a slide", "a blocker", "a push shot", "a cut shot", "a high arc", "a soft-touch bag" or "a fast bag". A standard bag or a collect is called "the bag".
 
-**Extras.** A bag dropping into the hole gets a second, bigger camera punch. For Dan and Doug it also gets a star burst, which follows their side-view throw. A bag that lands on the board raises a small dust puff. With Watch sound on, every bag's landing plays a low thud, whether it lands on the board or not.
+**Extras.** A bag dropping into the hole gets the camera punch as it drops, not when it first touches the board; a bag that stays on the board gets none. For Dan and Doug it also gets a star burst, which follows their side-view throw. A bag that lands on the board raises a small dust puff. With Watch sound on, every bag's landing plays a low thud, whether it lands on the board or not.
 
 ### Football
 

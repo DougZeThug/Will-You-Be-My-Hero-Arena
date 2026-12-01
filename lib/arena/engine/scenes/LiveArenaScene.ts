@@ -1,6 +1,11 @@
 import * as Phaser from 'phaser';
 import { objectKey, type ArenaSession } from '../core/ArenaSession';
-import type { LiveOptions, LiveView, VisualObject } from '../core/LiveTypes';
+import type {
+  ArenaCue,
+  LiveOptions,
+  LiveView,
+  VisualObject,
+} from '../core/LiveTypes';
 import type { LoadedCharacter } from './CharacterAssetLoader';
 import { CharacterBootScene } from './BootScene';
 import { addBackdrop, tagCharacterRuntime } from './stage';
@@ -18,7 +23,21 @@ import {
 import { equipmentSprite } from '../objects/EquipmentSprite';
 import { ArenaHud } from '../presentation/ArenaHud';
 import { ArenaEnvironment } from '../presentation/ArenaEnvironment';
-import type { ArenaEventStyle } from '../presentation/ArenaTheme';
+import {
+  CONTACT_CALLOUT,
+  type ArenaEventStyle,
+} from '../presentation/ArenaTheme';
+import { ScoreCallout } from '../presentation/ScoreCallout';
+import {
+  SCORE_CALLOUT_SECONDS,
+  scorePulse,
+  type ScoreMoment,
+} from '../presentation/score-moments';
+/** Landing cues that can score, and the callout words Watch uses for them. */
+const LANDING_CALLOUT: Record<string, string | undefined> = {
+  hole: CONTACT_CALLOUT.hole,
+  impact: CONTACT_CALLOUT.board,
+};
 export class LiveBootScene extends CharacterBootScene {
   constructor(
     private session: ArenaSession,
@@ -42,6 +61,14 @@ export class LiveArenaScene extends Phaser.Scene {
   private lastReport = 0;
   private hud!: ArenaHud;
   private environment!: ArenaEnvironment;
+  private callout!: ScoreCallout;
+  /** The latest scoring landing, shown as Watch's stamped callout. It is
+   * presentation only: it reads the scores the rules already set. */
+  private moment: ScoreMoment | null = null;
+  /** Whose nameplate score pulses with it. */
+  private momentPlayer = -1;
+  /** Each character's score at the end of the previous frame. */
+  private shownScores: number[] = [];
   private unsubscribe?: () => void;
   constructor(
     private session: ArenaSession,
@@ -94,8 +121,11 @@ export class LiveArenaScene extends Phaser.Scene {
           .find((revision) => typeof revision === 'string'),
         this.actors.map((actor) => actor.backend),
       );
+      this.callout = new ScoreCallout(this);
+      this.shownScores = this.session.characters.map((c) => c.score);
       this.unsubscribe = this.session.onCue((cue) => {
         this.effects.cue(cue);
+        this.landed(cue);
         if (cue.kind === 'camera' && !this.options.reduced)
           this.cameraRig.cue(cue.intensity);
       });
@@ -105,6 +135,7 @@ export class LiveArenaScene extends Phaser.Scene {
         this.unsubscribe?.();
         this.actors.forEach((a) => a.destroy());
         this.effects.destroy();
+        this.callout.destroy();
         this.hud.destroy();
         this.environment.destroy();
       });
@@ -125,6 +156,26 @@ export class LiveArenaScene extends Phaser.Scene {
     rendered.setLayer?.(layer);
     rendered.setVisible(true);
     rendered.update(o);
+  }
+  /** A landing cue that raised a score becomes the callout over the contact
+   * ("+1 ON THE BOARD"), worded from the points the rules just awarded. */
+  private landed(cue: ArenaCue) {
+    const label = cue.kind === 'effect' ? LANDING_CALLOUT[cue.name] : undefined;
+    if (!label || cue.x === undefined || cue.y === undefined) return;
+    const gains = this.session.characters.map(
+        (c, i) => c.score - (this.shownScores[i] ?? 0),
+      ),
+      delta = Math.max(...gains);
+    if (!(delta > 0)) return;
+    this.momentPlayer = gains.indexOf(delta);
+    this.moment = {
+      actor: (this.momentPlayer % 2) as 0 | 1,
+      delta,
+      text: `+${delta} ${label}`,
+      age: 0,
+      x: cue.x,
+      y: cue.y,
+    };
   }
   /** The sign's line under the title. Turn-based events name the turn's phase
    * (AIMING · PRACTICE). The others have one playing phase, named after the
@@ -188,6 +239,10 @@ export class LiveArenaScene extends Phaser.Scene {
           view.target.y + 20,
         );
     if (!this.session.paused) {
+      if (this.moment) {
+        this.moment.age += delta / 1000;
+        if (this.moment.age >= SCORE_CALLOUT_SECONDS) this.moment = null;
+      }
       this.effects.update(delta / 1000, this.options.reduced);
       this.cameraRig.update(
         view,
@@ -195,6 +250,8 @@ export class LiveArenaScene extends Phaser.Scene {
         delta / 1000,
       );
     }
+    this.callout.update(this.moment, this.options.reduced);
+    this.shownScores = this.session.characters.map((c) => c.score);
     this.hud.update({
       event: this.session.config.event as ArenaEventStyle,
       time: this.session.time,
@@ -206,9 +263,13 @@ export class LiveArenaScene extends Phaser.Scene {
           radius: Math.max(o.width ?? 30, o.height ?? 30) * 0.5,
         })),
       phase: this.phaseLine(view),
-      players: this.session.characters.map((c) => ({
+      players: this.session.characters.map((c, i) => ({
         name: c.profile.name.split(' ')[0],
         score: view.metric === 'health' ? c.health : c.score,
+        pulse:
+          this.moment && i === this.momentPlayer
+            ? scorePulse(this.moment, this.moment.actor, this.options.reduced)
+            : 0,
         active: view.active === c.id,
         // The bar under the name is the health or the stamina; the line under
         // it names the other number a player manages, never an engine state.
@@ -223,6 +284,7 @@ export class LiveArenaScene extends Phaser.Scene {
         ...view.attempts?.[c.id],
         meter: (view.metric === 'health' ? c.health : c.stamina) / 100,
       })),
+      reduced: this.options.reduced,
       action: view.meters,
     });
     if (this.time.now - this.lastReport > 75) {
