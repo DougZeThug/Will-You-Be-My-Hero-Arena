@@ -66,8 +66,9 @@ export interface PresentationState {
   protectedPoints?: { x: number; y: number; radius: number }[];
   players: PresentationPlayer[];
   action?: { label: string; value: number; target?: number; window?: number };
-  /** The stamped FINAL banner ("DOUG WINS"), `age` seconds after it lands. */
-  banner?: { text: string; sub?: string; age: number };
+  /** The stamped FINAL banner ("DOUG WINS"), `age` seconds after it lands.
+   * `win` marks a won match (not a draw). */
+  banner?: { text: string; sub?: string; age: number; win?: boolean };
   /** Reduced motion: stamps appear without the scale-in. */
   reduced?: boolean;
 }

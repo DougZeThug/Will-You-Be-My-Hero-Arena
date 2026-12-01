@@ -69,6 +69,8 @@ export class LiveArenaScene extends Phaser.Scene {
   private momentPlayer = -1;
   /** Each character's score at the end of the previous frame. */
   private shownScores: number[] = [];
+  /** Seconds since the event finished (the stamp's age); -1 while it runs. */
+  private finishedFor = -1;
   private unsubscribe?: () => void;
   constructor(
     private session: ArenaSession,
@@ -177,6 +179,23 @@ export class LiveArenaScene extends Phaser.Scene {
       y: cue.y,
     };
   }
+  /** The printed stamp Watch ends on, for a practice match: the winner's name
+   * as the nameplates print it, or DRAW, labelled PRACTICE. */
+  private finalStamp(view: LiveView) {
+    if (!view.finished) return undefined;
+    const winner =
+      view.winners.length === 1
+        ? this.session.characters.find((c) => c.id === view.winners[0])
+        : undefined;
+    return {
+      text: winner
+        ? `${winner.profile.name.split(' ')[0].toUpperCase()} WINS`
+        : 'DRAW',
+      sub: 'PRACTICE',
+      age: Math.max(0, this.finishedFor),
+      win: !!winner,
+    };
+  }
   /** The sign's line under the title. Turn-based events name the turn's phase
    * (AIMING · PRACTICE). The others have one playing phase, named after the
    * event itself, which the title already says, so the line is just PRACTICE. */
@@ -238,6 +257,9 @@ export class LiveArenaScene extends Phaser.Scene {
           view.target.x,
           view.target.y + 20,
         );
+    if (!view.finished) this.finishedFor = -1;
+    else if (this.finishedFor < 0) this.finishedFor = 0;
+    else if (!this.session.paused) this.finishedFor += delta / 1000;
     if (!this.session.paused) {
       if (this.moment) {
         this.moment.age += delta / 1000;
@@ -263,6 +285,7 @@ export class LiveArenaScene extends Phaser.Scene {
           radius: Math.max(o.width ?? 30, o.height ?? 30) * 0.5,
         })),
       phase: this.phaseLine(view),
+      banner: this.finalStamp(view),
       players: this.session.characters.map((c, i) => ({
         name: c.profile.name.split(' ')[0],
         score: view.metric === 'health' ? c.health : c.score,

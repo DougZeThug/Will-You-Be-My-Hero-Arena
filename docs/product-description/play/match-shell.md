@@ -120,7 +120,8 @@ The event decides when the match is over:
 
 At that step:
 - **The caption's seconds stop** at the finish time and stay there while the result shows.
-- **The sign's phase** reads **FINISHED · PRACTICE** in cornhole and **FINAL · PRACTICE** in the Dash and the Brawl. In cornhole and the Brawl the winners celebrate now. In the Dash nobody celebrates at the end: each runner celebrated as they crossed the line.
+- **The sign's phase** reads **FINISHED · PRACTICE** in cornhole and **FINAL · PRACTICE** in the Dash and the Brawl.
+- **The stage stamps the result**, as Watch does: an orange banner under the sign reading "DOUG WINS" with the character's short name, or "DRAW", over a smaller **PRACTICE**. With Reduced motion it appears without the stamp-in. In cornhole and the Brawl the winners celebrate now. In the Dash nobody celebrates at the end: each runner celebrated as they crossed the line.
 - **The result** replaces the control panels. It reads "{name} wins" for a single winner, using the character's short name, for example "Dan wins". Anything else reads **Draw**: a cornhole tie, a Dash dead heat or a Dash nobody finished in time, a Brawl level on health at the time limit, or a double knockout.
 - **Play again** starts a new match with exactly the same setup and a new seed. It goes back through **Opening the cards…** with sound off. It does not write the bindings again.
 - **Choose another event** and **Back to setup** both return to Play setup with every choice kept, including the event. Despite its name, **Choose another event** changes nothing by itself.
