@@ -52,25 +52,24 @@ export class CameraManager {
       halfH = 360 / z,
       within = (v: number, low: number, high: number) =>
         Math.max(low, Math.min(Math.max(low, high), v));
-    this.camera
-      .setZoom(z)
-      .centerOn(
-        within(
-          // The eased centre is held inside the world before the shake is
-          // added, so a pan at the limit still shows the shake's inward half.
-          within(this.x, halfW, view.worldWidth - halfW) + SHAKE_PX * swing * Math.sin(u * Math.PI * 5),
-          halfW,
-          view.worldWidth - halfW,
-        ),
-        // A zoomed frame gives up at most TOP_CROP px of sky, so the lamp
-        // fixtures stay whole; the rest comes off the foreground.
-        within(
-          Math.min(360, halfH + TOP_CROP) +
-            0.6 * SHAKE_PX * swing * Math.sin(u * Math.PI * 7),
-          halfH,
-          720 - halfH,
-        ),
-      );
+    this.camera.setZoom(z).centerOn(
+      within(
+        // The eased centre is held inside the world before the shake is
+        // added, so a pan at the limit still shows the shake's inward half.
+        within(this.x, halfW, view.worldWidth - halfW) +
+          SHAKE_PX * swing * Math.sin(u * Math.PI * 5),
+        halfW,
+        view.worldWidth - halfW,
+      ),
+      // A zoomed frame gives up at most TOP_CROP px of sky, so the lamp
+      // fixtures stay whole; the rest comes off the foreground.
+      within(
+        Math.min(360, halfH + TOP_CROP) +
+          0.6 * SHAKE_PX * swing * Math.sin(u * Math.PI * 7),
+        halfH,
+        720 - halfH,
+      ),
+    );
   }
   /** Impact: a small decaying shake of the world (a few px) and a quick
    * punch-in. Presentation only; callers skip it for reduced motion. */
