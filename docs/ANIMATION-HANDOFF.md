@@ -89,6 +89,36 @@ paper flip through edge-on (`viewWidths`), so the two drawings are never on
 screen together. Three-quarter or back drawings would be further views; they
 need new art (see the roadmap).
 
+Live throw clock and footwork (Play cornhole only; Watch never uses them):
+
+- `lib/arena/engine/performance/LiveThrowClock.ts` (pure) decides only WHEN
+  the shipped take plays. The charge press enters the take inside its windup,
+  where the arm passes its rest angle (`CharacterPerformanceController.perform`
+  with an entry clip time), tops the backswing on step 24 and creeps through
+  the authored hang. The release plans a drive that lands `equipmentRelease`
+  on a counted fixed step: 12 from the hang; an early release turns the
+  backswing round on the drive side (`reenter`, 12-18 steps), playing the
+  0.08 s turn crossfade at one rate and the rest at twice it so the hand
+  speed stays continuous.
+- The rules launch the bag on the same step: `PrecisionEvent` asks
+  `ArenaCharacter.planThrowRelease` (installed by `CharacterPresentation` for
+  a performance rig) at the release action and counts the steps. Power,
+  landing, scoring and RNG order are decided as before
+  (`tests/live-throw-tests.mjs`, `tests/live-cornhole-presentation-tests.mjs`
+  against `tests/fixtures/live-cornhole-outcomes.json`). Puppet rigs keep the
+  clip `release` marker and its watchdog.
+- `lib/arena/engine/performance/LiveStepGait.ts` (pure) plants and swings the
+  ankle IK targets under the body the rules slide along the throwing line.
+  The adapter's public seam is `LoongBonesAdapter.setLiveFeet` / `footStance`
+  / `setSwoosh`, reached through `CharacterRig.live` (provider.ts); do not
+  reach into the adapter's private bones. Feet are re-posed for the drawn
+  (interpolated) body, so a planted foot is world-fixed at any refresh rate.
+- Live Play turns the adapter's swoosh ribbon off (it read as a sheet of
+  paper at the hand); Watch still draws it.
+- Tune timing in `LIVE_THROW` and `LIVE_GAIT`; review with the
+  `keyboard-cornhole` scenario stepped at 60 Hz. The Lab's Vite watcher can
+  miss `lib/` edits in a worktree: restart the Lab before capturing.
+
 Matching review routes:
 
 - `/performance/`: isolated use of the same controller, adapter, profiles,
@@ -198,9 +228,7 @@ the front-view puppet and separate contracts.
   centre is over the drawn opening. Presentation only: recordings, timing
   and scoring are unchanged, and the constant-acceleration and `sampleBag`
   paths keep their frames (`tests/cornhole-presentation-slide-tests.mjs`).
-- Play clock: the charge plays the take into a held top of the backswing;
-  the release input drives it so the release marker lands on the live
-  release step (no speed snap).
+- Play clock and footwork: see "Live throw clock and footwork" below.
 - Character profiles:
   `lib/arena/engine/performance/profiles/dan.json` and `doug.json`, validated by
   `PerformanceProfiles.ts`.
