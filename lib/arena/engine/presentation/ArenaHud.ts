@@ -50,6 +50,9 @@ const COMPACT_PANEL: PlayerPanelLayout = {
   status: { dx: 15, dy: 33, size: 13, maxWidth: 220 },
   dimInactiveName: false,
 };
+/** The action meter (release timing): its width, and its gap below a plate. */
+const METER_W = 294,
+  METER_GAP = 12;
 /** Height of the health / stamina bar under a name. */
 const METER_H = 10;
 /** The "DOUG'S PICK" sub-label beside a card name. */
@@ -405,11 +408,23 @@ export class ArenaHud {
     this.meter.clear();
     this.meterLabel.setVisible(!!state.action);
     if (state.action) {
+      // Docked under the active player's nameplate (the lowest plate on that
+      // side), so it never covers the thrower's feet or card on the court.
       const a = state.action,
-        x = 24,
-        y = this.height - 96;
-      this.meterLabel.setText(a.label.toUpperCase());
-      printedCard(this.meter, x, y, 294, 74, 4);
+        layout = layoutFor(state.players.length),
+        active = Math.max(
+          0,
+          state.players.findIndex((p) => p.active),
+        ),
+        side = active % 2,
+        rows = Math.ceil((state.players.length - side) / 2),
+        x = PANEL_X[side] + (side ? PANEL_W - METER_W : 0),
+        y =
+          panelOrigin(layout, (Math.max(1, rows) - 1) * 2 + side).y +
+          layout.height +
+          METER_GAP;
+      this.meterLabel.setText(a.label.toUpperCase()).setPosition(x + 20, y + 22);
+      printedCard(this.meter, x, y, METER_W, 74, 4);
       this.meter.fillStyle(0x2c312e).fillRect(x + 20, y + 39, 254, 13);
       this.meter
         .fillStyle(T.gold)
