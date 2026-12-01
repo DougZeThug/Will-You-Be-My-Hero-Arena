@@ -54,6 +54,38 @@ const COMPACT_PANEL: PlayerPanelLayout = {
  * between the posts and clear of both players' heads (a taller card's cap
  * reaches about x 480, y 200 on the left). `y` is a fraction of the height. */
 const BANNER = { y: 0.285, maxWidth: 318 };
+/** A win's confetti: flat paper rectangles in the printed palette, thrown up
+ * from behind the stamp and gone in CONFETTI.seconds. Every piece is a pure
+ * function of the banner's age (no particle state), so pausing, seeking and
+ * replaying draw the same frame. Offsets are HUD px from the banner's centre. */
+const CONFETTI = { pieces: 40, seconds: 1.6, gravity: 620, drag: 2.4 };
+const CONFETTI_COLORS = [T.cream, T.gold, T.teal, T.orange];
+const noise = (i: number, k: number) => {
+  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+export function confettiAt(age: number) {
+  if (!(age >= 0 && age < CONFETTI.seconds)) return [];
+  // Distance covered under drag by a unit launch speed.
+  const reach = (1 - Math.exp(-CONFETTI.drag * age)) / CONFETTI.drag,
+    alpha = Math.min(1, (CONFETTI.seconds - age) / 0.35);
+  return Array.from({ length: CONFETTI.pieces }, (_, i) => {
+    const side = noise(i, 1) * 2 - 1,
+      flutter = Math.cos(age * (7 + 9 * noise(i, 5)) + 6.28 * noise(i, 6));
+    return {
+      x: side * 120 + (side * 330 + (noise(i, 2) - 0.5) * 160) * reach,
+      y:
+        -(300 + 420 * noise(i, 3)) * reach +
+        0.5 * CONFETTI.gravity * age * age * (0.55 + 0.45 * noise(i, 4)),
+      angle: 6.28 * noise(i, 7) + age * (noise(i, 8) - 0.5) * 9,
+      // A flat piece turning over: its width swings through edge-on.
+      w: (7 + 5 * noise(i, 9)) * Math.max(0.18, Math.abs(flutter)),
+      h: 11 + 6 * noise(i, 10),
+      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      alpha,
+    };
+  });
+}
 /** The action meter (release timing): its width, and its gap below a plate. */
 const METER_W = 294,
   METER_GAP = 12;
@@ -125,6 +157,8 @@ export class ArenaHud {
   private bannerFace: Phaser.GameObjects.Graphics;
   private bannerText: Phaser.GameObjects.Text;
   private bannerSub: Phaser.GameObjects.Text;
+  /** Paper confetti thrown from behind the stamp for a win. */
+  private confetti: Phaser.GameObjects.Graphics;
   /** Scale that holds the banner between the sign's posts. */
   private bannerFit = 1;
   private stamp = '';
@@ -189,6 +223,8 @@ export class ArenaHud {
     this.meter = scene.add.graphics();
     this.root.add(this.meter);
     this.meterLabel = text(this.root, 44, height - 74, 15);
+    this.confetti = scene.add.graphics();
+    this.root.add(this.confetti);
     this.banner = scene.add
       .container(640, Math.round(height * BANNER.y))
       .setRotation(Phaser.Math.DegToRad(-4))
@@ -414,6 +450,17 @@ export class ArenaHud {
         this.bannerFit * (state.reduced ? 1 : 1 + 0.6 * (1 - u) ** 2),
       );
     }
+    this.confetti.clear();
+    if (state.banner?.win && !state.reduced)
+      for (const c of confettiAt(state.banner.age)) {
+        this.confetti
+          .save()
+          .translateCanvas(640 + c.x, this.height * BANNER.y + c.y)
+          .rotateCanvas(c.angle)
+          .fillStyle(c.color, c.alpha)
+          .fillRect(-c.w / 2, -c.h / 2, c.w, c.h)
+          .restore();
+      }
     this.meter.clear();
     this.meterLabel.setVisible(!!state.action);
     if (state.action) {
