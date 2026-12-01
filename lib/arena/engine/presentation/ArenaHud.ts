@@ -50,6 +50,10 @@ const COMPACT_PANEL: PlayerPanelLayout = {
   status: { dx: 15, dy: 33, size: 13, maxWidth: 220 },
   dimInactiveName: false,
 };
+/** The FINAL banner hangs under the sign, no wider than the sign, so it stays
+ * between the posts and clear of both players' heads (a taller card's cap
+ * reaches about x 480, y 200 on the left). `y` is a fraction of the height. */
+const BANNER = { y: 0.285, maxWidth: 318 };
 /** The action meter (release timing): its width, and its gap below a plate. */
 const METER_W = 294,
   METER_GAP = 12;
@@ -121,6 +125,8 @@ export class ArenaHud {
   private bannerFace: Phaser.GameObjects.Graphics;
   private bannerText: Phaser.GameObjects.Text;
   private bannerSub: Phaser.GameObjects.Text;
+  /** Scale that holds the banner between the sign's posts. */
+  private bannerFit = 1;
   private stamp = '';
   private state?: PresentationState;
   /** Opacity of the sign and of each nameplate (1 = clear of every projectile). */
@@ -184,7 +190,7 @@ export class ArenaHud {
     this.root.add(this.meter);
     this.meterLabel = text(this.root, 44, height - 74, 15);
     this.banner = scene.add
-      .container(640, Math.round(height * 0.3))
+      .container(640, Math.round(height * BANNER.y))
       .setRotation(Phaser.Math.DegToRad(-4))
       .setVisible(false);
     this.bannerFace = scene.add.graphics();
@@ -383,6 +389,7 @@ export class ArenaHud {
         this.bannerSub.setY(this.bannerText.height / 2 - subH / 2 + 2);
         const w = Math.max(this.bannerText.width, this.bannerSub.width) + 56,
           h = this.bannerText.height + subH + 18;
+        this.bannerFit = Math.min(1, BANNER.maxWidth / w);
         this.bannerFace
           .clear()
           .fillStyle(T.ink, 1)
@@ -403,7 +410,9 @@ export class ArenaHud {
       );
     if (state.banner) {
       const u = Math.min(1, Math.max(0, state.banner.age / 0.18));
-      this.banner.setScale(state.reduced ? 1 : 1 + 0.6 * (1 - u) ** 2);
+      this.banner.setScale(
+        this.bannerFit * (state.reduced ? 1 : 1 + 0.6 * (1 - u) ** 2),
+      );
     }
     this.meter.clear();
     this.meterLabel.setVisible(!!state.action);

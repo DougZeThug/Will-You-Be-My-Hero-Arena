@@ -96,13 +96,13 @@ At contact the status reads **LANDING**. The narration reads "{first name} waits
 
 The score appears 0.16 s after contact. At that moment:
 - **The nameplate** shows the card's new total and loses a pip; when the attempt added points the new total gives a short pulse. The page's hidden scoreboard's count goes up by one ("2/4 bags").
-- **The callout.** When the attempt added points, a stamped callout appears over the target for about 1.3 s: the points and what scored, such as "+3 IN THE HOLE!", "+1 ON THE BOARD", "+3 BULLSEYE!", "+2 ON TARGET", "+1 IN THE CUP!" or "+1 BUCKET!". An attempt that adds nothing has no callout. Seeking or pausing shows the same callout at the same moment.
+- **The callout.** When the attempt added points, a stamped callout appears under the sign, between its posts, for about 1.3 s, clear of the equipment, the fence signs and the players: the points and what scored, such as "+3 IN THE HOLE!", "+1 ON THE BOARD", "+3 BULLSEYE!", "+2 ON TARGET", "+1 IN THE CUP!" or "+1 BUCKET!". An attempt that adds nothing has no callout. Seeking or pausing shows the same callout at the same moment.
 - **The narration** shows the attempt's commentary (see [narration](#narration)).
 - **The sound.** With Watch sound on, a bright two-note tone plays if the attempt added points, and a low tone if not.
 
 The card then reacts: a celebration if the attempt added points, a disappointed gesture if not. The status reads **SCORING**, then **NEXT UP**. When the reaction ends, the other card's attempt starts. After the last attempt, playback is complete.
 
-**The finale.** The winner celebrates and a victory fanfare plays. The loser reacts. In a draw both cards react and there is no fanfare. A stamped banner lands on the stage below the sign, naming the demo user who won as the result panel does ("DOUG WINS"), or "DRAW". When the winner played the other character's card, a smaller line under it says whose card it was ("PLAYING DAN'S CARD"), matching the nameplates.
+**The finale.** The winner celebrates and a victory fanfare plays. The loser reacts. In a draw both cards react and there is no fanfare. A stamped banner lands on the stage below the sign, held between its posts so it never reaches a player's head, naming the demo user who won as the result panel does ("DOUG WINS"), or "DRAW". When the winner played the other character's card, a smaller line under it says whose card it was ("PLAYING DAN'S CARD"), matching the nameplates.
 
 **The cards on the court.** After the entrances each card stays beside its character, then, over about half a second, steps back and fades out, so it no longer covers either character during the attempts. The side panel keeps showing both cards.
 
