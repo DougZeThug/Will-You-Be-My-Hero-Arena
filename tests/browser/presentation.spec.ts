@@ -58,19 +58,21 @@ test('Presentation: power feedback appears only while charging and leaves physic
   );
 });
 
-test('Presentation: the HUD clears the basketball flight path', async ({
+test('Presentation: the HUD thins, never vanishes, in the basketball flight path', async ({
   page,
 }) => {
   await openScenario(page, 'basketball-recorded');
   await checkpoint(page, 'flight');
   const s = await page.evaluate(() => window.__HERO_ARENA__.getState() as any);
   expect(s.rendering.presentation.protectedPoints.length).toBeGreaterThan(0);
-  expect(s.rendering.presentation.visibility.header).toBe(false);
+  // The sign fades under the ball; it is never switched off.
+  expect(s.rendering.presentation.fade.header).toBeLessThan(1);
+  expect(s.rendering.presentation.fade.header).toBeGreaterThanOrEqual(0.35);
   await checkpoint(page, 'result');
   const result = await page.evaluate(
     () => window.__HERO_ARENA__.getState() as any,
   );
-  expect(result.rendering.presentation.visibility.header).toBe(true);
+  expect(result.rendering.presentation.fade.header).toBe(1);
 });
 
 test('Presentation: neutral inspection hides authored surroundings and preserves the take', async ({

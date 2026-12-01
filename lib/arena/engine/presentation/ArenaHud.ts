@@ -57,13 +57,19 @@ const OWNER_GAP = 9;
 const TILT = Phaser.Math.DegToRad(1);
 const SIGN = { x: 475, y: 53, w: 330, h: 86 };
 const INK = '#121615';
+/** A board is fully printed once a projectile is this far (HUD px) from it,
+ * and never thinner than the floor while one crosses it. */
+const FADE_GAP = 48,
+  FADE_FLOOR = 0.35;
 const layoutFor = (playerCount: number) =>
   playerCount > 2 ? COMPACT_PANEL : LARGE_PANEL;
 const panelOrigin = (layout: PlayerPanelLayout, i: number) => ({
   x: PANEL_X[i % 2],
   y: 24 + Math.floor(i / 2) * layout.rowStep,
 });
-/** A printed card: hard orange offset shadow, ink face, cream 2px edge. */
+/** A printed card: hard orange offset shadow, ink face, cream 2px edge. The
+ * shadow is only the strip that shows past the face, so a board that fades
+ * for a passing ball thins to clear ink instead of to orange under ink. */
 const printedCard = (
   g: Phaser.GameObjects.Graphics,
   x: number,
@@ -74,7 +80,8 @@ const printedCard = (
 ) =>
   g
     .fillStyle(T.orange, 1)
-    .fillRect(x + shadow, y + shadow, w, h)
+    .fillRect(x + w, y + shadow, shadow, h)
+    .fillRect(x + shadow, y + h, w - shadow, shadow)
     .fillStyle(T.ink, 1)
     .fillRect(x, y, w, h)
     .lineStyle(2, T.cream, 1)
@@ -111,7 +118,8 @@ export class ArenaHud {
   private bannerSub: Phaser.GameObjects.Text;
   private stamp = '';
   private state?: PresentationState;
-  private visibility = { header: true, players: [true, true, true, true] };
+  /** Opacity of the sign and of each nameplate (1 = clear of every projectile). */
+  private fade = { header: 1, players: [1, 1, 1, 1] };
   constructor(
     private scene: Phaser.Scene,
     private height = 720,
@@ -197,24 +205,35 @@ export class ArenaHud {
     const points = (state.protectedPoints ?? []).map((p) => ({
       x: (p.x - camera.scrollX) * zoom + 640 * (1 - zoom),
       y: (p.y - camera.scrollY) * zoom + this.height * 0.5 * (1 - zoom),
-      r: p.radius * zoom + 12,
+      r: p.radius * zoom,
     }));
-    const clear = (x: number, y: number, w: number, h: number) =>
-      !points.some(
-        (p) =>
-          p.x + p.r > x &&
-          p.x - p.r < x + w &&
-          p.y + p.r > y &&
-          p.y - p.r < y + h,
-      );
-    this.visibility = {
-      header: clear(SIGN.x, SIGN.y, SIGN.w, SIGN.h),
+    // A board in a projectile's way thins out instead of switching off: its
+    // opacity eases with the gap between the board and the nearest projectile.
+    // Read from this frame's state only, so a seek draws the same board.
+    const fade = (x: number, y: number, w: number, h: number) => {
+      let gap = FADE_GAP;
+      for (const p of points)
+        gap = Math.min(
+          gap,
+          Math.hypot(
+            Math.max(x - p.x, 0, p.x - (x + w)),
+            Math.max(y - p.y, 0, p.y - (y + h)),
+          ) - p.r,
+        );
+      const u = bounded(gap / FADE_GAP);
+      return FADE_FLOOR + (1 - FADE_FLOOR) * u * u * (3 - 2 * u);
+    };
+    const panels = layoutFor(state.players.length);
+    this.fade = {
+      header: fade(SIGN.x, SIGN.y, SIGN.w, SIGN.h),
       players: this.players.map((_, i) => {
-        const layout = layoutFor(state.players.length),
-          { x, y } = panelOrigin(layout, i);
-        return clear(x, y, PANEL_W, layout.height);
+        const { x, y } = panelOrigin(panels, i);
+        return fade(x, y, PANEL_W, panels.height);
       }),
     };
+    this.sign.setAlpha(this.fade.header);
+    for (const [i, labels] of this.players.entries())
+      labels.plate.setAlpha(this.fade.players[i]);
     this.root
       .setScale(1 / zoom)
       .setPosition(640 * (1 - 1 / zoom), this.height * 0.5 * (1 - 1 / zoom));
@@ -223,7 +242,6 @@ export class ArenaHud {
       ...state,
       time: 0,
       protectedPoints: undefined,
-      visibility: this.visibility,
       action: undefined,
       banner: state.banner && `${state.banner.text}|${state.banner.sub ?? ''}`,
       players: state.players.map((p) => ({
@@ -239,7 +257,6 @@ export class ArenaHud {
       const theme = EVENT_PRESENTATION[state.event];
       this.title.setText(theme.title);
       this.phase.setText(state.phase.toUpperCase());
-      this.sign.setVisible(this.visibility.header);
       // Small printed placard inside the existing hanging sign.
       this.signFace.clear();
       printedCard(this.signFace, -SIGN.w / 2, -SIGN.h / 2, SIGN.w, SIGN.h, 4)
@@ -257,10 +274,10 @@ export class ArenaHud {
           oy = -h / 2;
         labels.plate
           .setPosition(x + PANEL_W / 2, y + h / 2)
-          .setVisible(!!p && this.visibility.players[i]);
+          .setVisible(!!p);
         labels.owner.setVisible(!!p?.owner);
         labels.face.clear();
-        if (!p || !this.visibility.players[i]) continue;
+        if (!p) continue;
         const { scoreBox, progress } = layout;
         printedCard(labels.face, ox, oy, PANEL_W, h, layout.shadow);
         labels.face
@@ -411,7 +428,7 @@ export class ArenaHud {
   }
   snapshot() {
     return this.state
-      ? structuredClone({ ...this.state, visibility: this.visibility })
+      ? structuredClone({ ...this.state, fade: this.fade })
       : null;
   }
   destroy() {
