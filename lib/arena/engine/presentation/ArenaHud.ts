@@ -38,7 +38,7 @@ const LARGE_PANEL: PlayerPanelLayout = {
   name: { dx: 19, dy: 25, size: 26, maxWidth: 205 },
   score: { dx: 278, dy: 38, size: 49, maxWidth: 55 },
   status: { dx: 19, dy: 65, size: 13, maxWidth: 218 },
-  progress: { dx: 19, dy: 42, meterDy: 44 },
+  progress: { dx: 19, dy: 42, meterDy: 41 },
   dimInactiveName: true,
 };
 const COMPACT_PANEL: PlayerPanelLayout = {
@@ -50,6 +50,8 @@ const COMPACT_PANEL: PlayerPanelLayout = {
   status: { dx: 15, dy: 33, size: 13, maxWidth: 220 },
   dimInactiveName: false,
 };
+/** Height of the health / stamina bar under a name. */
+const METER_H = 10;
 /** The "DOUG'S PICK" sub-label beside a card name. */
 const OWNER_SIZE = 13;
 const OWNER_GAP = 9;
@@ -256,6 +258,9 @@ export class ArenaHud {
       this.stamp = stamp;
       const theme = EVENT_PRESENTATION[state.event];
       this.title.setText(theme.title);
+      this.title.setScale(
+        Math.min(1, (SIGN.w - 36) / Math.max(1, this.title.width)),
+      );
       this.phase.setText(state.phase.toUpperCase());
       // Small printed placard inside the existing hanging sign.
       this.signFace.clear();
@@ -354,14 +359,14 @@ export class ArenaHud {
         } else if (p.meter !== undefined) {
           labels.face
             .fillStyle(0x3d4440)
-            .fillRect(ox + progress.dx, oy + progress.meterDy, 190, 4);
+            .fillRect(ox + progress.dx, oy + progress.meterDy, 190, METER_H);
           labels.face
             .fillStyle(color)
             .fillRect(
               ox + progress.dx,
               oy + progress.meterDy,
               190 * bounded(p.meter),
-              4,
+              METER_H,
             );
         }
       }

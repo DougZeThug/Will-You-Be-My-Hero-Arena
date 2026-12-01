@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { objectKey, type ArenaSession } from '../core/ArenaSession';
-import type { LiveOptions, VisualObject } from '../core/LiveTypes';
+import type { LiveOptions, LiveView, VisualObject } from '../core/LiveTypes';
 import type { LoadedCharacter } from './CharacterAssetLoader';
 import { CharacterBootScene } from './BootScene';
 import { addBackdrop, tagCharacterRuntime } from './stage';
@@ -126,6 +126,22 @@ export class LiveArenaScene extends Phaser.Scene {
     rendered.setVisible(true);
     rendered.update(o);
   }
+  /** The sign's line under the title. Turn-based events name the turn's phase
+   * (AIMING · PRACTICE). The others have one playing phase, named after the
+   * event itself, which the title already says, so the line is just PRACTICE. */
+  private phaseLine(view: LiveView) {
+    const turns = !!view.attempts,
+      word = this.session.paused
+        ? 'PAUSED'
+        : view.finished
+          ? turns
+            ? 'FINISHED'
+            : 'FINAL'
+          : view.phase === this.session.config.event
+            ? ''
+            : view.phase;
+    return word ? `${word} · PRACTICE` : 'PRACTICE';
+  }
   update(_time: number, delta: number) {
     if (!this.cameraRig) return;
     this.session.advance(delta / 1000);
@@ -189,19 +205,21 @@ export class LiveArenaScene extends Phaser.Scene {
           y: o.y,
           radius: Math.max(o.width ?? 30, o.height ?? 30) * 0.5,
         })),
-      phase: `${this.session.paused ? 'PAUSED' : view.finished ? 'FINISHED' : view.phase} · PRACTICE`,
+      phase: this.phaseLine(view),
       players: this.session.characters.map((c) => ({
         name: c.profile.name.split(' ')[0],
         score: view.metric === 'health' ? c.health : c.score,
         active: view.active === c.id,
+        // The bar under the name is the health or the stamina; the line under
+        // it names the other number a player manages, never an engine state.
         status:
           view.metric === 'health'
-            ? `HP · ENERGY ${Math.ceil(c.stamina)}`
+            ? `ENERGY ${Math.ceil(c.stamina)}`
             : view.attempts
               ? view.active === c.id
                 ? view.phase
                 : 'WAITING'
-              : c.state,
+              : `STAMINA ${Math.ceil(c.stamina)}`,
         ...view.attempts?.[c.id],
         meter: (view.metric === 'health' ? c.health : c.stamina) / 100,
       })),

@@ -36,9 +36,10 @@ export const EVENT_PRESENTATION = {
     unit: 'SHOTS',
     accent: 0xdc846c,
   },
-  running: { title: 'RUNNING', unit: '%', accent: 0x9cbd9a },
+  // The two Play events carry the names the menus and the toolbar use.
+  running: { title: 'CLUBHOUSE DASH', unit: '%', accent: 0x9cbd9a },
   fighting: {
-    title: 'FIGHTING',
+    title: 'BACKYARD BRAWL',
     unit: 'HP',
     accent: 0xd78e76,
   },

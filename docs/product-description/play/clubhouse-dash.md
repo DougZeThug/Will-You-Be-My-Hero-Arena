@@ -64,7 +64,7 @@ Each runner is drawn at the size of their *lane depth*: the nearer the camera, t
 During the countdown only **Celebrate** does anything, and only once the entrance has finished. A Jump, Slide, Dodge or Burst sprint press is held for the 0.18 s [buffer](../foundations/input-model.md#buffered-presses) and then dropped. A held Sprint or Brake keeps trying on every step, so holding Sprint through the countdown gives a sprinting start.
 
 At 1.5 seconds the race starts:
-- **The caption** changes to **Go — jump hurdles, slide under bars**, and the sign to **RUNNING · PRACTICE**.
+- **The caption** changes to **Go — jump hurdles, slide under bars**, and the sign to **PRACTICE**.
 - **The runners turn side-on**, with a quick paper-flip turn.
 - **With Auto forward**, every runner starts running at once. From standing, Doug reaches 90% of his cruising speed of 172 stage pixels per second in about 0.4 s; Dan reaches 168 in about 0.5 s.
 - **With Free steering**, nobody moves until they push right.
@@ -129,7 +129,7 @@ The race ends at the first of these:
 - 6 seconds after the first runner crossed
 - 40 seconds on the caption's clock, which includes the 1.5-second countdown, so there are 38.5 seconds of racing
 
-At the end, every runner still on the course stops where they stand and turns to face the camera, keeping their percentage. The sign reads **FINISHED · PRACTICE**, and the caption's clock stops at the finish time. The caption reads:
+At the end, every runner still on the course stops where they stand and turns to face the camera, keeping their percentage. The sign reads **FINAL · PRACTICE**, and the caption's clock stops at the finish time. The caption reads:
 - **Finish — race complete** when one runner crossed first; the result reads "{name} wins"
 - "Dead heat — race complete" when two or more runners crossed first on the same game step, a *dead heat*; they share the win, and the result reads **Draw**
 - **Time limit** if nobody crossed within 40 seconds; the result reads **Draw**
@@ -237,8 +237,8 @@ After an interrupt the player stays in the race unless they navigated away or re
 - **The camera** centres on a point 260 pixels ahead of the middle of the pack. A runner more than about 760 pixels behind the leader drifts off the left edge of the screen.
 - **Lane depth.** A runner's size always matches the lane they are in, lane changes included, so runners in the same lane are drawn at the same size.
 - **Celebrate on Dan and Doug.** The side-view rig draws no mid-race celebration for them: the figure keeps running, and only the caption shows "{name} celebrates". It no longer blocks the next move.
-- **After the result**, the caption's clock stops at the finish time. The nameplates of runners stopped by the time limit still read **MOVING**.
-- **The nameplates' status line** reads **MOVING**, **ACTION** during a jump or slide, **REACTION** during a crash, **CELEBRATING** or **IDLE**. The big number is the progress without the % sign.
+- **After the result**, the caption's clock stops at the finish time. The nameplates keep reading **STAMINA {N}**.
+- **The nameplates' status line** reads **STAMINA {N}**, the number the bar above it draws. The big number is the progress without the % sign.
 - **After crossing the line**, a runner's on-screen **Sprint** toggle can still read **Stop sprint**. It no longer does anything.
 
 ## Open questions and verification

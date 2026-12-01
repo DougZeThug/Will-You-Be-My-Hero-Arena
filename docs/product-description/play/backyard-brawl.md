@@ -231,7 +231,7 @@ After an interrupt the player stays in the match unless they navigated away or r
 - **Power strike during its cooldown** does nothing, charged or not. The press waits 0.23 s and is dropped. The cooldown is not shown anywhere.
 - **A finisher short of energy** does not fall back to a heavy attack. The K press does nothing unless 20 energy is available within 0.23 s.
 - **The clock** in the caption counts up from 0, not down. The bout ends 60 s after **Fight**, when it reads 61.5, so there are 60 s of fighting after the 1.5 s entrance. Hit-stop and pauses do not count. The clock stops when the result appears.
-- **Health** is shown on the nameplates: a large number and bar in each top corner of the stage, with **HP · ENERGY {N}**. The score strip holds the same figures for screen readers only.
+- **Health** is shown on the nameplates: a large number and a health bar in each top corner of the stage, over **ENERGY {N}**. The score strip holds the same figures for screen readers only.
 - **The control panel's hint** for keyboard 1 reads "W A S D move · Move into range, attack, guard or dodge. Chain light, light, heavy." It does not mention the grapple, the charged power strike or the double-tap dodge.
 - **After the result**, key presses still reach the stage. **Taunt** plays another celebration for a fighter who was not knocked out.
 
