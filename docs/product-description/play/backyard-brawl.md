@@ -12,7 +12,7 @@ The Brawl is *practice*. It never awards points, and nothing about a bout is sav
 
 By default player 1 is Doug on **Keyboard · WASD** and player 2 is Dan as an **AI player**. When the match opens, both characters glide in as front-view puppets facing the camera, with Doug on the left and Dan on the right, 620 stage pixels apart. The caption reads **Step into the ring**. After 1.5 seconds the caption changes to **Fight — light, light, heavy chains into a finisher**. Both fighters turn side-on to each other with a quick paper-flip, and the fight begins.
 
-The player walks Doug toward Dan with D. As they close, the camera zooms in slightly. Once Dan is within reach, J throws a light attack. If it lands, a yellow star bursts on Dan, the camera shakes, and the game freezes for an instant (*hit-stop*). Dan reels back a few pixels, his **HP** drops by 8, and the caption reads "Doug hits Dan". When Dan swings, holding left Shift raises Doug's guard, and it stays raised for as long as Shift is held. A blocked punch shows a teal ring, costs Doug 2 health and 8 energy, and the caption reads "Doug blocks".
+The player walks Doug toward Dan with D. As they close, the camera zooms in slightly. Once Dan is within reach, J throws a light attack. If it lands, a yellow star pops at Dan's chest, the court shakes, and the game freezes for an instant (*hit-stop*). Dan reels back a few pixels, his **HP** drops by 8, and the caption reads "Doug hits Dan". When Dan swings, holding left Shift raises Doug's guard, and it stays raised for as long as Shift is held. A blocked punch shows a teal ring, costs Doug 2 health and 8 energy, and the caption reads "Doug blocks".
 
 Pressing J, J, K in a steady rhythm about a third of a second apart turns the third press into a *finisher*, a bigger and slower blow. E throws a **Power strike**, once every 6 seconds. Down, forward, E makes it a *charged power strike*, the biggest blow of all.
 
@@ -109,7 +109,7 @@ When the blow connects, there are four possible outcomes.
 - **Knockback.** The defender slides back in the direction of the blow: about 13 stage pixels for a light attack, 44 for a power strike and 48 for a charged power strike. They stop at the stage walls, at x = 105 and x = 1175.
 - **Hit reaction.** The defender reels and cannot act or walk. The reaction lasts 0.38 s for less than 15 damage and 0.72 s for 15 or more. Any attack of theirs is lost, and any guard drops.
 - **Hit-stop.** The game clock holds for 3 steps (0.05 s) on a blow under 15 damage and 5 steps (0.08 s) on a heavier one. Nothing moves, and the struck fighter shivers from side to side. Presses made during the freeze are still read: they wait in the buffer, and the buffer does not age while the clock holds.
-- **Effects.** A yellow star and ring burst over the defender. The camera shakes and punches in, harder for bigger blows. The defender's figure squashes briefly.
+- **Effects.** A yellow star pops for about a sixth of a second at the defender's chest, on the attacker's side, clear of the face, with a ring that outlasts it. The court shakes by a few pixels and the camera punches in, harder for bigger blows; the nameplates and the sign stay still. The defender's figure squashes briefly.
 - **Other feedback.** With **Sound on**, a low punch tone plays. A defender on a controller feels a short rumble. The caption reads:
   - "{defender} counters {attacker}, taking less damage" when counter stance softened the blow
   - "{attacker} lands a charged power strike on {defender}" for a charged power strike
@@ -119,7 +119,7 @@ When the blow connects, there are four possible outcomes.
 
 - **Chip damage.** The defender loses exactly 2 health and 8 energy, whatever the attack.
 - **Knockback.** It is cut to about a fifth: 2 to 8 pixels.
-- **No reaction.** There is no hit-stop and no reel, and the guard stays up. A teal ring shows and the camera gives a small shake.
+- **No reaction.** There is no hit-stop and no reel, and the guard stays up. A teal ring shows at the guard. The camera does not move.
 - **Other feedback.** With **Sound on**, a higher tone plays, and a defender on a controller feels the same short rumble. The caption reads "{defender} blocks".
 
 A block that takes the defender's energy, or their health, to 0 is a *guard break*. The guard drops and the defender reels for 0.38 s with no further damage. The caption reads "{attacker} breaks {defender}’s guard". Chip damage can knock a fighter out: a blocked hit at 2 health or less ends the bout. A grapple cannot be blocked.
