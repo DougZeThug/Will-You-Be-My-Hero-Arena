@@ -156,7 +156,7 @@ Nothing about the match is kept anywhere.
 **The sign and nameplates.**
 - **The sign** reads **CORNHOLE**, **RUNNING** or **FIGHTING** over the phase, for example **AIMING · PRACTICE**, **PAUSED · PRACTICE** or **FINISHED · PRACTICE**.
 - **The nameplates.** Players 1 and 3 are on the left, players 2 and 4 on the right. Each plate shows the first name and a big number: cornhole points, Dash percent or Brawl health. Under it are a status line and either bag pips (cornhole), a stamina bar (Dash) or a health bar (Brawl). With three or four players the plates are smaller and have no pips or bars.
-- **Hiding.** A plate or the sign disappears while a bag passes behind it, so they never cover the play.
+- **Fading.** A plate or the sign fades to about a third of its strength while a bag passes it and eases back as the bag moves away, so they never cover the play and never switch off.
 
 **Control panels.** There is one for each player who is not an AI player, in slot order. Each label reads the player's name, their move keys and the event's hint:
 - **Move keys:** "W A S D move", "T F G H move", "Left stick move" or "Move pad move", following the device family.
