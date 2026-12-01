@@ -69,7 +69,11 @@ export async function performanceMatchProvider(): Promise<CharacterRigProvider> 
         laneDepthApplied: true,
         performance,
         heldObjectLayer: runtime.heldObjectLayer,
-        live: { throwSwing: takeSwing(underhandMechanics(profile)) },
+        live: {
+          throwSwing: takeSwing(underhandMechanics(profile)),
+          stance: runtime.footStance,
+          setFeet: (feet, present) => runtime.setLiveFeet(feet, present),
+        },
         apply() {
           throw Error('Performance rig requires semantic action playback');
         },

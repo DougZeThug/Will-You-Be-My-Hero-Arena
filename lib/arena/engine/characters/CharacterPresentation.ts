@@ -10,6 +10,7 @@ import { squashOffset, squashScale } from '../motion/SquashStretch';
 import { presentedTime } from './PresentationClock';
 import { PERFORMANCE_CLIPS } from '../performance/ClipNames';
 import { LIVE_THROW, LiveThrowClock } from '../performance/LiveThrowClock';
+import { LiveStepGait } from '../performance/LiveStepGait';
 import {
   chooseView,
   viewWidths,
@@ -41,6 +42,8 @@ export class CharacterPresentation {
   /** Times the live cornhole throw; built on first use (null: the rig's
    * throw clip lacks the take markers, so the clip marker fires the throw). */
   private throwClock?: LiveThrowClock | null;
+  /** Footwork under a body the rules slide along the throwing line. */
+  private gait?: LiveStepGait;
   private facing?: number;
   private flipFrom = 1;
   private flipAt = -Infinity;
@@ -218,6 +221,10 @@ export class CharacterPresentation {
       );
     // Alongside a side-view rig, drive() owns the shadow and card.
     if (rig !== this.rig) return;
+    // Planted feet stay where they are in the world wherever the body is
+    // drawn between two fixed steps.
+    if (this.gait)
+      rig.live?.setFeet?.(this.gait.offsets(b.x * b.facing, alpha), true);
     this.shadow
       .setPosition(b.x, b.y + 2)
       .setScale(b.scale * (1 - b.z / 600) * q.x, b.scale)
@@ -322,6 +329,18 @@ export class CharacterPresentation {
       }
     return this.throwClock;
   }
+  /** The rules move the thrower along the line with no footwork; the feet
+   * step under the body instead of sliding (LiveStepGait). Presentation only:
+   * the body stays where the rules put it. */
+  private stepFeet() {
+    const live = this.rig.live,
+      b = this.character.body;
+    if (!live?.stance || !live.setFeet) return;
+    const x = b.x * b.facing;
+    this.gait ??= new LiveStepGait(x, live.stance);
+    this.gait.step(x);
+    live.setFeet(this.gait.offsets());
+  }
   private startThrow() {
     const performance = this.rig.performance!,
       clock = this.liveClock();
@@ -373,6 +392,7 @@ export class CharacterPresentation {
     if (!performance) return;
     const c = this.character,
       clock = this.liveClock();
+    this.stepFeet();
     // A new charge starts a new throw; the previous throw's action may still
     // be watching, reacting or recovering (started again each step until the
     // controller accepts it).

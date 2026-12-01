@@ -47,6 +47,16 @@ export interface LiveRigSeam {
   /** World upper-arm swing of the rig's throw take at a clip time (degrees,
    * + = back), for the live throw clock's early-release re-entry. */
   readonly throwSwing?: (clipTime: number) => number;
+  /** Footwork: the stance x of each ankle target from the root, in rig-local
+   * stage px (+ = the way the rig faces). */
+  readonly stance?: Readonly<Record<'L' | 'R', number>>;
+  /** Footwork: displace each ankle target from its stance (rig-local stage
+   * px; `lift` is up). Null restores the stance. `present` re-poses the
+   * evaluated rig now, for a root drawn between two fixed steps. */
+  readonly setFeet?: (
+    feet: Record<'L' | 'R', { x: number; lift: number }> | null,
+    present?: boolean,
+  ) => void;
 }
 export interface CharacterRig {
   readonly root: Phaser.GameObjects.Container;

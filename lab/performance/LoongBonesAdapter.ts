@@ -79,6 +79,49 @@ export class LoongBonesAdapter implements CharacterAnimationRuntime {
   setReducedMotion(reduced: boolean) {
     this.reducedMotion = reduced;
   }
+  /** Live footwork (Play only): each ankle IK target's displacement from its
+   * bind, in armature units. Rewritten every evaluation like every other
+   * procedural offset; Watch never sets it. */
+  private liveFeet?: Record<'L' | 'R', Vec2>;
+  /** Stance x of each ankle IK target from the root (stage px). */
+  get footStance() {
+    const at = (side: 'L' | 'R') =>
+      this.plantTargets.get(side)!.x * this.definition.scale;
+    return { L: at('L'), R: at('R') };
+  }
+  /**
+   * Live footwork (Play only). `feet` displaces each ankle IK target from its
+   * stance in stage px (`x` along the rig's facing, `lift` up); null or zeros
+   * restore the stance. The next evaluation poses the legs to it (with the
+   * same soft knee reach). `present` also re-poses the already evaluated rig
+   * now, for a root that is drawn between two fixed steps.
+   */
+  setLiveFeet(
+    feet: Record<'L' | 'R', { x: number; lift: number }> | null,
+    present = false,
+  ) {
+    if (this.destroyed) return;
+    const scale = this.definition.scale,
+      at = (side: 'L' | 'R') => ({
+        x: (feet?.[side].x ?? 0) / scale,
+        y: -(feet?.[side].lift ?? 0) / scale,
+      }),
+      next = { L: at('L'), R: at('R') },
+      rest = (f?: Record<'L' | 'R', Vec2>) =>
+        !f || [f.L.x, f.L.y, f.R.x, f.R.y].every((v) => Math.abs(v) < 1e-6);
+    if (![next.L.x, next.L.y, next.R.x, next.R.y].every(Number.isFinite))
+      return;
+    const idle = rest(next) && rest(this.liveFeet);
+    this.liveFeet = rest(next) ? undefined : next;
+    if (!present || idle) return;
+    for (const side of ['L', 'R'] as const) {
+      const b = this.bones.get('foot_target_' + side)!;
+      b.offset.x = next[side].x;
+      b.offset.y = next[side].y;
+      b.invalidUpdate();
+    }
+    this.actor.armature.advanceTime(0);
+  }
   private warnings = new Set<string>();
   private contactError = 0;
   private starts = 0;
@@ -240,6 +283,12 @@ export class LoongBonesAdapter implements CharacterAnimationRuntime {
       b.offset.identity();
       b.invalidUpdate();
     }
+    if (this.liveFeet)
+      for (const side of ['L', 'R'] as const) {
+        const b = this.bones.get('foot_target_' + side)!;
+        b.offset.x = this.liveFeet[side].x;
+        b.offset.y = this.liveFeet[side].y;
+      }
     this.constraint(0);
     this.factory.runtime.advanceTime(dt);
     this.ticks++;
