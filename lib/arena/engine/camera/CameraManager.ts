@@ -4,6 +4,9 @@ import { clamp01 } from '../../math';
 /** The impact shake: at most this many world px, gone in this many seconds. */
 const SHAKE_PX = 4,
   SHAKE_SECONDS = 0.2;
+/** The brawl's closest framing, and how much sky a zoomed frame may lose. */
+const DUAL_MAX_ZOOM = 1.08,
+  TOP_CROP = 14;
 export class CameraManager {
   private x = 640;
   private zoom = 1;
@@ -28,8 +31,11 @@ export class CameraManager {
       zoom = 1;
     }
     if (view.camera === 'dual') {
-      center = 640;
-      zoom = Math.max(1, Math.min(1.13, 1070 / (max - min + 500)));
+      // Follow the pair as far as the zoom's margin allows (the backdrop is
+      // one screen wide, so its edges bound the pan). The zoom stops where
+      // the frame would cut the lamp fixtures above or the feet below.
+      center = (min + max) / 2;
+      zoom = Math.max(1, Math.min(DUAL_MAX_ZOOM, 1070 / (max - min + 500)));
     }
     const ease = 1 - Math.exp(-dt * 4);
     this.x += (center - this.x) * ease;
@@ -50,12 +56,17 @@ export class CameraManager {
       .setZoom(z)
       .centerOn(
         within(
-          this.x + SHAKE_PX * swing * Math.sin(u * Math.PI * 5),
+          // The eased centre is held inside the world before the shake is
+          // added, so a pan at the limit still shows the shake's inward half.
+          within(this.x, halfW, view.worldWidth - halfW) + SHAKE_PX * swing * Math.sin(u * Math.PI * 5),
           halfW,
           view.worldWidth - halfW,
         ),
+        // A zoomed frame gives up at most TOP_CROP px of sky, so the lamp
+        // fixtures stay whole; the rest comes off the foreground.
         within(
-          360 + 0.6 * SHAKE_PX * swing * Math.sin(u * Math.PI * 7),
+          Math.min(360, halfH + TOP_CROP) +
+            0.6 * SHAKE_PX * swing * Math.sin(u * Math.PI * 7),
           halfH,
           720 - halfH,
         ),
