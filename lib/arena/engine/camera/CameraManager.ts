@@ -4,9 +4,12 @@ import { clamp01 } from '../../math';
 /** The impact shake: at most this many world px, gone in this many seconds. */
 const SHAKE_PX = 4,
   SHAKE_SECONDS = 0.2;
-/** The brawl's closest framing, and how much sky a zoomed frame may lose. */
-const DUAL_MAX_ZOOM = 1.08,
-  TOP_CROP = 14;
+/** The brawl's closest framing: past this the frame cuts the fighters' feet. */
+const DUAL_MAX_ZOOM = 1.06;
+/** Height of the centre of the backdrop's painted board, which the HUD sign
+ * covers. Every zoom is taken about it, so the board stays registered behind
+ * the sign as at rest and the lamp fixtures above it stay whole. */
+const SIGN_Y = 108;
 export class CameraManager {
   private x = 640;
   private zoom = 1;
@@ -31,10 +34,10 @@ export class CameraManager {
       zoom = 1;
     }
     if (view.camera === 'dual') {
-      // Follow the pair as far as the zoom's margin allows (the backdrop is
-      // one screen wide, so its edges bound the pan). The zoom stops where
-      // the frame would cut the lamp fixtures above or the feet below.
-      center = (min + max) / 2;
+      // The court is one screen wide and the HUD sign covers the backdrop's
+      // painted board, so the brawl never pans: it only closes in a little
+      // as the fighters do.
+      center = 640;
       zoom = Math.max(1, Math.min(DUAL_MAX_ZOOM, 1070 / (max - min + 500)));
     }
     const ease = 1 - Math.exp(-dt * 4);
@@ -61,10 +64,9 @@ export class CameraManager {
         halfW,
         view.worldWidth - halfW,
       ),
-      // A zoomed frame gives up at most TOP_CROP px of sky, so the lamp
-      // fixtures stay whole; the rest comes off the foreground.
       within(
-        Math.min(360, halfH + TOP_CROP) +
+        SIGN_Y +
+          (360 - SIGN_Y) / z +
           0.6 * SHAKE_PX * swing * Math.sin(u * Math.PI * 7),
         halfH,
         720 - halfH,
