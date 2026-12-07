@@ -73,12 +73,37 @@ Play running and fighting (side-view motion rig):
    presented body (position, step-displacement velocity, height) into the
    motor the animator reads (`CharacterRig.drive`), so gaits are fitted to the
    real ground speed and planted feet do not slide. Simulation clip starts
-   drive actions: jump (entered at takeoff, air phase stretched to the real
-   airtime), slide (`authoring/play.ts`), stumble → hit, combat jab/heavy/
-   dodge/block/hit, finish/win → success.
+   drive actions: jump, slide, stumble → hit, combat jab/heavy/dodge/block,
+   hit and heavy hit, finish/win → success.
 3. Play tuning lives in `PlayMotionRig` (`PLAY_GAIT`: doubled running stride,
-   arm swing back past the hip). The Human Motion Lab proofs keep their
-   defaults (`GaitTuning`), so `/human-motion/` and its tests are unchanged.
+   arm swing back past the hip) and Play-only clips in `authoring/play.ts`.
+   The Human Motion Lab proofs keep their defaults (`GaitTuning`) and their
+   own `jump` and `hit` clips, so `/human-motion/` and its tests are
+   unchanged.
+4. Play motion timing (all in `PlayMotionRig`, fitted to the simulation; the
+   simulation's own timings are never changed):
+   - **Strikes** (`fitStrike`): the rig clip's wind-up is rate-fitted so its
+     `active` phase (full extension) lands on the step the simulation
+     resolves the hit (its clip's `hitboxOn` marker), and the recovery is
+     rate-fitted to end with the simulation's clip. A new action removes a
+     reaction that is still settling.
+   - **Hit reactions** (`combat.hit.play`, `combat.heavyHit.play`): the
+     knockback travel is the simulation's. The front foot stays locked through
+     the impact, the back foot steps and is locked where it lands
+     (`STEP_PLANT` marker → `FootLock` at the evaluated ankle), then the front
+     foot is drawn back under the body.
+   - **Jump** (`play.jump`): a hurdle stride fitted to the real airtime. From
+     the apex the hidden gait is re-phased (`handBackGait`) so the landing is
+     the gait's own near-foot contact; the clip ends on the landing step.
+   - **Slide** (`slide`): feet-first, torso laid back under the bar. The drop
+     plays at authored speed, the hold lasts until the head is past a bar met
+     at the AI's look-ahead (at least as long as the simulation's slide), then
+     the get-up rises over the locked far foot and hands back to the gait in
+     mid-stride. The hips run ahead of the simulated body during the hold
+     (`SLIDE_HIPS_AHEAD`); that is pose, not position. The get-up finishes
+     after the simulation's slide has ended.
+   - Both running clips key every channel the gaits key; add a channel to the
+     gaits and it must be keyed there too, or the hidden gait shows through.
 
 View system (`lib/arena/engine/characters/CharacterView.ts`):
 `chooseView` picks the drawn angle that faces the camera: the profile rig for

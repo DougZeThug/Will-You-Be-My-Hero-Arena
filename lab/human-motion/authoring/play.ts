@@ -1,95 +1,523 @@
 import { smoothTranslate, type LibraryBuilder } from './builder';
 
+/** Play marker: lock a stepping foot where the authored step has just put it
+ * down. `PlayMotionRig` plants it at the evaluated ankle, so the foot holds
+ * its world position while the simulation carries the body on. */
+export const STEP_PLANT = 'stepPlant';
+
+/** Slide timeline, in clip frames: the drop, the held slide, the get-up.
+ * `PlayMotionRig` stretches the hold so the get-up starts no earlier than the
+ * end of the simulation's slide, and only once the head has passed the bar. */
+export const SLIDE_FRAMES = { hold: 6, exit: 26, end: 44 };
+/** Gait phase the slide's get-up hands back to: far foot in late stance
+ * under the body, near leg swinging through. */
+export const SLIDE_HAND_BACK_PHASE = 0.72;
+/** Source units the hips run ahead of the simulated body in the slide (the
+ * legs shoot through, the body catches up in the get-up), and how far the
+ * head then trails the body. The body is the simulation's; this is pose. */
+export const SLIDE_HIPS_AHEAD = 300;
+export const SLIDE_HEAD_TRAIL = 130;
+/** Jump air phase in clip frames; `PlayMotionRig` fits it to the airtime. */
+export const JUMP_FRAMES = 60;
+
+type Key3 = [number, number, number];
+/** Constant rotation keys. */
+const hold = (value: number, end: number): [number, number][] => [
+  [0, value],
+  [end, value],
+];
+
 /** Clips the Play running event needs beyond the Human Motion proofs.
+ * Authored Arena motion, not captures. Both clips key every channel the
+ * gaits key, so the gait underneath is hidden until they hand back to it;
+ * `PlayMotionRig` re-phases that gait for the hand-back to the pose each clip
+ * ends on (the jump on the near-foot contact, the slide in mid-stride).
  *
- * `slide`: duck under a bar at speed. The base gait keeps the legs cycling
- * underneath; the lowered pelvis bends the knees through the planted foot IK,
- * the torso pitches over the hips, the head counters to keep the eyes on the
- * lane and the arms reach forward for balance. Authored Arena motion, not a
- * capture; its length matches the simulation's 0.6 s slide.
+ * Legs: `foot_target_L` is the near leg (semantic `right`), `foot_target_R`
+ * the far leg (semantic `left`). Offsets are source units from the bind
+ * stance; negative x is behind, negative y is up.
+ *
+ * `slide`: a feet-first slide under a bar. The near leg shoots forward, the
+ * far leg folds under it, the hips drop to the ground and the torso lays
+ * back with the chin tucked, so head and chest pass below the bar. The
+ * get-up rises over the folded far foot (locked where it is, so it does not
+ * skate) while the near leg is drawn in and swings through into the run.
+ *
+ * `play.jump`: a hurdle stride. The near knee drives up and the far leg folds
+ * behind by frame 6, the form holds through the apex with the arms in
+ * opposition, and over the last frames the near foot reaches down for the
+ * ground so the landing is the run's own contact. The proof's `jump` (no leg
+ * channels) is unchanged.
  */
-export function addPlayRunning(library: LibraryBuilder) {
-  const end = 36;
+export function addPlayRunning(library: LibraryBuilder, id: string) {
+  // Doug jumps big and loose; Dan stays compact.
+  const lift = id === 'doug' ? 1.1 : 0.92;
+  const { hold: h, exit: x, end } = SLIDE_FRAMES;
   library.athletic(
     'slide',
     end,
     {
+      pelvis: [
+        [0, 2],
+        [h, -48],
+        [x, -50],
+        [x + 5, -16],
+        [x + 10, 4],
+        [end, 2],
+      ],
       spine_lower: [
         [0, 0],
-        [8, 10],
-        [26, 12],
+        [h, -12],
+        [x, -13],
+        [x + 5, 2],
         [end, 0],
       ],
       spine_mid: [
-        [0, 0],
-        [8, 12],
-        [26, 13],
-        [end, 0],
+        [0, 2],
+        [h, -9],
+        [x, -10],
+        [x + 5, 6],
+        [end, 2],
       ],
       chest: [
-        [0, 3],
-        [8, 15],
-        [26, 16],
-        [end, 3],
+        [0, 5],
+        [h, -4],
+        [x, -5],
+        [x + 5, 14],
+        [x + 10, 10],
+        [end, 5],
       ],
       neck: [
         [0, 0],
-        [8, -10],
-        [26, -10],
+        [h, 10],
+        [x, 10],
+        [x + 6, -4],
         [end, 0],
       ],
       head: [
-        [0, 0],
-        [8, -18],
-        [26, -18],
-        [end, 0],
+        [0, -7],
+        [h, 26],
+        [x, 26],
+        [x + 6, -10],
+        [end, -7],
       ],
+      // Near arm trails to the ground behind; far arm reaches low ahead.
       upper_arm_L: [
-        [0, 0],
-        [8, -55],
-        [26, -50],
-        [end, 0],
+        [0, 20],
+        [h, 84],
+        [x, 80],
+        [x + 6, 40],
+        [end, 42],
       ],
       forearm_L: [
-        [0, -60],
-        [8, -40],
-        [26, -45],
-        [end, -60],
+        [0, -70],
+        [h, -14],
+        [x, -18],
+        [x + 6, -70],
+        [end, -52],
       ],
       upper_arm_R: [
-        [0, 0],
-        [8, -45],
-        [26, -40],
-        [end, 0],
+        [0, -20],
+        [h, 6],
+        [x, 2],
+        [x + 6, -50],
+        [end, -30],
       ],
       forearm_R: [
-        [0, -58],
-        [8, -40],
-        [26, -42],
-        [end, -58],
+        [0, -70],
+        [h, -30],
+        [x, -34],
+        [x + 6, -80],
+        [end, -88],
       ],
-      hand_L: [
-        [0, 58],
-        [end, 58],
+      foot_L: [
+        [0, 0],
+        [h, -24],
+        [x, -24],
+        [end, -4],
       ],
+      foot_R: [
+        [0, 10],
+        [h, 0],
+        [end, 20],
+      ],
+      hand_L: hold(58, end),
     },
     [
       ['load', 0],
-      ['recovery', 0.45],
+      ['contact', h / 60],
+      ['recovery', x / 60],
     ],
-    [],
-    { moveControl: 1 },
+    [
+      { name: 'footRelease', foot: 'right', at: 0 },
+      { name: 'footRelease', foot: 'left', at: 0 },
+      // The get-up pushes off the folded far foot.
+      { name: STEP_PLANT, foot: 'left', at: (x + 1) / 60 },
+    ],
+    { moveControl: 1, fade: 0.07 },
     [
       smoothTranslate(
         'pelvis',
         [
+          [0, 9, 26],
+          [h, 170, 426],
+          [h + 6, SLIDE_HIPS_AHEAD, 432],
+          [x, SLIDE_HIPS_AHEAD, 432],
+          [x + 5, 250, 310],
+          [x + 11, 110, 100],
+          [end, 9, 30],
+        ] as Key3[],
+        end,
+      ),
+      smoothTranslate(
+        'head',
+        [
           [0, 0, 0],
-          [8, 0, 150],
-          [26, 0, 160],
           [end, 0, 0],
-        ],
+        ] as Key3[],
+        end,
+      ),
+      // Near leg: kicked out ahead with the heel skimming the ground, then
+      // lifted through to the run's contact reach.
+      smoothTranslate(
+        'foot_target_L',
+        [
+          [0, 150, -20],
+          [h, 640, 30],
+          [h + 6, 770, 44],
+          [x, 774, 44],
+          [x + 3, 740, 10],
+          [x + 8, 428, -150],
+          [x + 13, 238, -170],
+          [end, 118, -120],
+        ] as Key3[],
+        end,
+      ),
+      // Far leg: folded under the near thigh; the lock holds it from the
+      // get-up on, these keys only follow where the body leaves it.
+      smoothTranslate(
+        'foot_target_R',
+        [
+          [0, -120, -40],
+          [h, 290, 0],
+          [h + 6, 410, 0],
+          [x, 412, 0],
+          [x + 1, 408, 0],
+          [end, -123, 0],
+        ] as Key3[],
         end,
       ),
     ],
   );
+  const air = JUMP_FRAMES,
+    reach = air - 9;
+  library.athletic(
+    'play.jump',
+    air,
+    {
+      pelvis: [
+        [0, 4],
+        [6, -2],
+        [reach, 0],
+        [air, 3],
+      ],
+      spine_mid: [
+        [0, 4],
+        [8, 0],
+        [air, 2],
+      ],
+      chest: [
+        [0, 10],
+        [8, 2],
+        [reach, 3],
+        [air, 6],
+      ],
+      neck: [
+        [0, -3],
+        [air, -2],
+      ],
+      head: [
+        [0, -6],
+        [8, -2],
+        [reach, -3],
+        [air, -7],
+      ],
+      // Arms in opposition: far arm drives up with the near knee.
+      upper_arm_L: [
+        [0, 10],
+        [6, 44 * lift],
+        [air * 0.5, 36],
+        [reach, 30],
+        [air, 42],
+      ],
+      forearm_L: [
+        [0, -70],
+        [6, -50],
+        [air * 0.5, -58],
+        [air, -52],
+      ],
+      upper_arm_R: [
+        [0, -30],
+        [6, -78 * lift],
+        [air * 0.5, -60],
+        [reach, -44],
+        [air, -30],
+      ],
+      forearm_R: [
+        [0, -80],
+        [6, -96],
+        [air * 0.5, -84],
+        [air, -88],
+      ],
+      foot_L: [
+        [0, 10],
+        [6, 4],
+        [reach, -6],
+        [air, -4],
+      ],
+      foot_R: [
+        [0, 20],
+        [8, 26],
+        [reach, 22],
+        [air, 20],
+      ],
+      hand_L: hold(58, air),
+    },
+    [['airborne', 0]],
+    [],
+    { moveControl: 1, technique: 'jump', fade: 0.1 },
+    [
+      smoothTranslate(
+        'pelvis',
+        [
+          [0, 9, 26],
+          [air, 9, 26],
+        ] as Key3[],
+        air,
+      ),
+      smoothTranslate(
+        'head',
+        [
+          [0, 0, 0],
+          [air, 0, 0],
+        ] as Key3[],
+        air,
+      ),
+      smoothTranslate(
+        'foot_target_L',
+        [
+          [0, 170, -70],
+          [6, 330, -230 * lift],
+          [16, 400, -285 * lift],
+          [air * 0.5, 410, -295 * lift],
+          [reach, 390, -230 * lift],
+          [air - 4, 330, -95],
+          [air, 232, 0],
+        ] as Key3[],
+        air,
+      ),
+      smoothTranslate(
+        'foot_target_R',
+        [
+          [0, -215, -20],
+          [6, -235, -190 * lift],
+          [12, -225, -265 * lift],
+          [air * 0.5, -215, -275 * lift],
+          [reach, -225, -235 * lift],
+          [air, -252, -50],
+        ] as Key3[],
+        air,
+      ),
+    ],
+  );
+}
+
+/** Hit reactions for Play fighting. The simulation owns the knockback travel
+ * (an impulse that decays over about half a second); these clips pose the
+ * body inside it. The front foot stays locked through the impact while the
+ * body is driven back over it, the back foot steps back and is locked where
+ * it lands, then the front foot is drawn back under the body. The Lab proof's
+ * `hit` (a small torso and head tilt on skidding feet) is unchanged.
+ * Authored Arena motion, not a capture.
+ *
+ * Feet: `foot_target_L` is the back (near) foot, semantic `right`;
+ * `foot_target_R` is the front foot, semantic `left`. Offsets are source
+ * units from the guard stance; negative x is behind, negative y is up.
+ */
+export function addPlayFighting(library: LibraryBuilder, id: string) {
+  // Doug is loose and whips further; Dan stays tight and regathers sooner.
+  const loose = id === 'doug' ? 1.12 : 0.9;
+  for (const heavy of [false, true]) {
+    const end = heavy ? 44 : 30,
+      // Frames: back foot down, front foot up, front foot down.
+      back = heavy ? 7 : 5,
+      lift = back + 1,
+      front = heavy ? 14 : 10,
+      k = heavy ? 1 : 0.45,
+      // Arm and head follow-through, by character.
+      a = k * loose;
+    library.athletic(
+      heavy ? 'combat.heavyHit.play' : 'combat.hit.play',
+      end,
+      {
+        pelvis: [
+          [0, 0],
+          [3, -4 * k],
+          [7, -6 * k],
+          [end * 0.45, -2 * k],
+          [end, 0],
+        ],
+        spine_lower: [
+          [0, 0],
+          [4, -3 * k],
+          [9, -4 * k],
+          [end * 0.6, 0],
+          [end, 0],
+        ],
+        spine_mid: [
+          [0, 0],
+          [3, -5 * k],
+          [8, -5 * k],
+          [end * 0.55, 1 * k],
+          [end, 0],
+        ],
+        // The chest is driven back first; the head lags it, then whips past.
+        chest: heavy
+          ? [
+              [0, 2],
+              [2, -12],
+              [5, -22],
+              [9, -20],
+              [18, -7],
+              [28, 3],
+              [end, 2],
+            ]
+          : [
+              [0, 2],
+              [2, -9],
+              [4, -14],
+              [8, -11],
+              [15, -2],
+              [22, 3],
+              [end, 2],
+            ],
+        neck: [
+          [0, -1.5],
+          [3, 3 * a],
+          [8, -7 * a],
+          [end * 0.5, -2],
+          [end, -1.5],
+        ],
+        head: heavy
+          ? [
+              [0, -1.5],
+              [2, 6],
+              [5, 2],
+              [9, -16 * loose],
+              [13, -14 * loose],
+              [22, -3],
+              [31, 2],
+              [end, -1.5],
+            ]
+          : [
+              [0, -1.5],
+              [2, 3],
+              [4, 0],
+              [7, -9 * loose],
+              [10, -8 * loose],
+              [17, -1],
+              [23, 1],
+              [end, -1.5],
+            ],
+        // The guard is knocked open: the arms trail the torso, then regather.
+        upper_arm_L: [
+          [0, -50],
+          [3, -50 - 24 * a],
+          [9, -50 + 22 * a],
+          [end * 0.6, -50 - 6 * k],
+          [end, -50],
+        ],
+        forearm_L: [
+          [0, -110],
+          [4, -110 + 46 * a],
+          [11, -110 + 20 * a],
+          [end * 0.62, -110 - 8 * k],
+          [end, -110],
+        ],
+        upper_arm_R: [
+          [0, -32],
+          [4, -32 - 20 * a],
+          [10, -32 + 20 * a],
+          [end * 0.62, -32 - 5 * k],
+          [end, -32],
+        ],
+        forearm_R: [
+          [0, -92],
+          [5, -92 + 40 * a],
+          [12, -92 + 12 * a],
+          [end * 0.64, -92 - 8 * k],
+          [end, -92],
+        ],
+        hand_L: [
+          [0, 58],
+          [end, 58],
+        ],
+      },
+      [
+        ['impact', 0],
+        ['recovery', front / 60],
+      ],
+      [
+        { name: 'footRelease', foot: 'right', at: 0 },
+        { name: 'footPlant', foot: 'left', at: 0 },
+        { name: STEP_PLANT, foot: 'right', at: back / 60 },
+        { name: 'footRelease', foot: 'left', at: lift / 60 },
+        { name: STEP_PLANT, foot: 'left', at: front / 60 },
+      ],
+      {
+        layer: 'reaction',
+        priority: 10,
+        fade: 0.05,
+        moveControl: 0.25,
+        technique: 'impact',
+      },
+      [
+        smoothTranslate(
+          'pelvis',
+          [
+            [0, 0, 16],
+            [4, -12 * k, 16 + 26 * k],
+            [9, -16 * k, 16 + 32 * k],
+            [front + 4, -6 * k, 16 + 18 * k],
+            [end * 0.8, 0, 16 + 4 * k],
+            [end, 0, 16],
+          ],
+          end,
+        ),
+        smoothTranslate(
+          'foot_target_L',
+          [
+            [0, 0, 0],
+            [Math.round(back / 2), -60 * k, -48 * k],
+            [back - 1, -112 * k, 0],
+            [back, -112 * k, 0],
+            [end, -40 * k, 0],
+          ],
+          end,
+        ),
+        smoothTranslate(
+          'foot_target_R',
+          [
+            [0, 0, 0],
+            [lift, 78 * k, 0],
+            [Math.round((lift + front) / 2), 26 * k, -36 * k],
+            [front - 1, -30 * k, 0],
+            [front, -30 * k, 0],
+            [end, 0, 0],
+          ],
+          end,
+        ),
+      ],
+    );
+  }
 }

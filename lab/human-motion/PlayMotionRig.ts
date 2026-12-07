@@ -1,6 +1,14 @@
 import * as Phaser from 'phaser';
 import { NativeAnimator } from './NativeAnimator';
-import { addPlayRunning } from './authoring/play';
+import {
+  addPlayFighting,
+  addPlayRunning,
+  JUMP_FRAMES,
+  SLIDE_FRAMES,
+  SLIDE_HAND_BACK_PHASE,
+  SLIDE_HEAD_TRAIL,
+  STEP_PLANT,
+} from './authoring/play';
 import { MotionPlanner } from './motion/MotionPlanner';
 import { MotionContacts } from './motion/MotionContacts';
 import {
@@ -10,6 +18,8 @@ import {
 import { CharacterMotor } from '../../lib/arena/engine/movement/CharacterMotor';
 import type { MotionEvent } from '../../lib/arena/engine/motion/MotionTypes';
 import { motionProfiles } from '../../lib/arena/engine/motion/MotionProfiles';
+import { semanticClip } from '../../lib/arena/engine/animation/LiveClips';
+import { AI_BAR_LOOKAHEAD } from '../../lib/arena/engine/events/running/RunningConstants';
 import type {
   CharacterRig,
   RigDriveFrame,
@@ -36,6 +46,9 @@ const PLAY_GAIT = { strideScale: 2, armBias: 14, armGain: 1.1 };
 /** A facing change (a cross-up) turns as a quick paper flip over this many
  * seconds of presented time instead of mirroring in one frame. */
 const FLIP_SECONDS = 0.1;
+/** The slide's get-up starts this long before the simulation's slide clip
+ * ends; the head then comes up through bar height as the slide ends. */
+const SLIDE_RISE_LEAD = 0.07;
 
 /**
  * Side-view (profile) character for Play, on the Human Motion native
@@ -61,8 +74,8 @@ const COMBAT: Record<string, string> = {
   'combat.grapple': 'heavy',
   'combat.dodge': 'dodge',
   'combat.block': 'block',
-  'combat.hit': 'hit',
-  'combat.heavyHit': 'hit',
+  'combat.hit': 'combat.hit.play',
+  'combat.heavyHit': 'combat.heavyHit.play',
   'combat.defeat': 'failure',
 };
 export class PlayMotionRig implements CharacterRig {
@@ -85,6 +98,14 @@ export class PlayMotionRig implements CharacterRig {
   private squash = { x: 1, y: 1 };
   /** Absolute scale of the native actor (source units → world px). */
   private actorScale = 0;
+  /** Playback plan of the fitted action in progress: when the rig clip
+   * reaches a step's `at` (clip seconds) it plays on at that step's `rate`.
+   * A step with `handBack` also re-phases the hidden gait to reach `phase`
+   * (default 0, its near-foot contact) that many seconds later. */
+  private pace?: {
+    revision: number;
+    steps: { at: number; rate: number; handBack?: number; phase?: number }[];
+  };
   constructor(
     private scene: Phaser.Scene,
     readonly definition: WeightedRigDefinition,
@@ -110,7 +131,10 @@ export class PlayMotionRig implements CharacterRig {
       { ...this.definition, scale },
       {
         directional: true,
-        extend: (library) => addPlayRunning(library),
+        extend: (library, id) => {
+          addPlayRunning(library, id);
+          addPlayFighting(library, id);
+        },
         // Fighters close distance in short guarded steps (the proof's own
         // tuning); only runners need the long Play stride.
         gait: this.event === 'running' ? PLAY_GAIT : undefined,
@@ -144,26 +168,106 @@ export class PlayMotionRig implements CharacterRig {
     substate: string,
     state: string,
     duration: number,
+    speed: number,
   ) {
     const planner = this.planner!;
     if (clip === 'athletic.jump') {
-      // The simulation leaves the ground on the jump input: enter the
-      // authored jump at its takeoff, not at its crouch, and stretch its air
-      // phase over the simulation's real airtime so it lands with the body.
-      const jump = planner.clips.get('jump'),
-        phase = (name: string) => jump?.phases.find((p) => p.phase === name)?.at;
-      const takeoff = phase('airborne') ?? 0,
-        landing = phase('recovery') ?? jump?.duration ?? 0;
-      if (jump && planner.graph.request(jump, true, takeoff / jump.duration)) {
-        const state = planner.graph.get('action')!;
-        state.rate = duration > 0 ? (landing - takeoff) / duration : 1;
+      // The simulation leaves the ground on the jump input, so the hurdle
+      // stride starts at takeoff and is fitted to the real airtime (one step
+      // long, so it never ends before the body is down). From the apex the
+      // gait underneath is lined up to make the landing its own contact.
+      const jump = planner.clips.get('play.jump');
+      if (jump && planner.graph.request(jump, true, 0)) {
+        const state = planner.graph.get('action')!,
+          air = JUMP_FRAMES / 60,
+          rate = duration > 0 ? air / (duration + SIM_STEP) : 1;
+        state.rate = rate;
+        this.pace = {
+          revision: state.revision,
+          steps: [
+            { at: air / 2, rate, handBack: air / 2 / rate - 2 * SIM_STEP },
+          ],
+        };
       }
-    } else if (clip === 'running.slide') planner.request('slide', true);
-    else if (clip === 'running.stumble') planner.request('hit', true);
-    else if (COMBAT[clip]) planner.request(COMBAT[clip], true);
+    } else if (clip === 'running.slide') {
+      // Drop at authored speed, hold the slide at least as long as the
+      // simulation slides and until the head is past the bar, then get up.
+      if (planner.request('slide', true)) {
+        const state = planner.graph.get('action')!,
+          { hold, exit, end } = SLIDE_FRAMES,
+          // A bar is 60 px wide and is met about AI_BAR_LOOKAHEAD after the
+          // input (the AI's timing, and the latest a player can leave it):
+          // the head has to be past its far edge before it comes up.
+          clear = 42 + SLIDE_HEAD_TRAIL * this.actorScale,
+          past = AI_BAR_LOOKAHEAD + clear / Math.max(120, Math.abs(speed)),
+          rise = Math.min(0.8, Math.max(duration, past)) - SLIDE_RISE_LEAD,
+          held = Math.max(0.1, rise - hold / 60);
+        this.pace = {
+          revision: state.revision,
+          steps: [
+            { at: hold / 60, rate: (exit - hold) / 60 / held },
+            {
+              at: exit / 60,
+              rate: 1,
+              handBack: (end - exit) / 60 + SIM_STEP,
+              phase: SLIDE_HAND_BACK_PHASE,
+            },
+          ],
+        };
+      }
+    } else if (clip === 'running.stumble') planner.request('hit', true);
+    else if (COMBAT[clip]) {
+      const next = planner.clips.get(COMBAT[clip]);
+      // A new action supersedes a reaction that is still settling: the
+      // reaction layer would otherwise hold the arms over the new strike.
+      if (next && next.layer !== 'reaction') planner.graph.remove('reaction');
+      if (planner.request(COMBAT[clip], true)) this.fitStrike(clip, duration);
+    }
     // Match-end wins finish the event; a mid-match taunt only celebrates.
     else if (substate === 'finished' || state === 'celebrating')
       planner.request('success', true);
+  }
+  /**
+   * Land the rig's extension on the simulation's hit step. The simulation
+   * arms the hitbox at its clip's `hitboxOn` marker (a third of the way in),
+   * well before the proof's heavy punch extends at its authored speed, so the
+   * contact ring used to fire with the fist still at the chin. The wind-up is
+   * played faster (or slower) to put the full extension on that step, and the
+   * recovery at a second rate to end with the simulation's clip.
+   */
+  private fitStrike(clip: string, duration: number) {
+    const state = this.planner!.graph.get('action'),
+      active = state?.clip.phases.find((p) => p.phase === 'active')?.at,
+      marker = semanticClip(clip).markers.find((m) => m.name === 'hitboxOn');
+    if (!state || !active || !marker || !(duration > 0)) return;
+    // The hit is resolved on the last whole step before the marker time (the
+    // rig has then been driven that many steps).
+    const hit =
+      (Math.ceil((marker.at * duration) / SIM_STEP - 1e-6) - 1) * SIM_STEP;
+    if (!(hit > 0) || hit >= duration) return;
+    state.rate = active / hit;
+    this.pace = {
+      revision: state.revision,
+      steps: [
+        {
+          at: active,
+          rate: (state.clip.duration - active) / (duration - hit),
+        },
+      ],
+    };
+  }
+  /** Restart the gait hidden under a full-body action so that it reaches
+   * `phase` (0 is its near-foot contact) in `seconds`, where the action
+   * hands back. */
+  private handBackGait(seconds: number, phase = 0) {
+    const graph = this.planner!.graph,
+      base = graph.get('base');
+    if (!base?.clip.gait) return;
+    const { clip, rate } = base,
+      cycles = (seconds * rate) / clip.duration;
+    graph.remove('base');
+    graph.request(clip, true, (((phase - cycles) % 1) + 1) % 1);
+    graph.get('base')!.rate = rate;
   }
   drive(frame: RigDriveFrame) {
     if (!this.animator) {
@@ -188,6 +292,7 @@ export class PlayMotionRig implements CharacterRig {
         frame.substate,
         frame.state,
         frame.clipDuration,
+        frame.vx,
       );
     }
     // A held guard ends when the simulation lets go of the block, not when
@@ -235,8 +340,21 @@ export class PlayMotionRig implements CharacterRig {
     // the figure is a sliver, never as a one-frame swap.
     motor.facing = motor.facingTarget = Math.sign(this.drawn);
     motor.turning = false;
+    // The hurdle stride ends on the landing: the gait takes the contact.
+    const landed = !wasGrounded && motor.grounded,
+      stride = landed && planner.graph.get('action')?.clip.id === 'play.jump';
+    if (stride) planner.graph.remove('action');
     const oldGait = planner.graph.get('base')?.revision;
     planner.locomotion(motor);
+    const action = planner.graph.get('action'),
+      pace = this.pace;
+    if (pace && action?.revision === pace.revision)
+      while (pace.steps.length && action.time >= pace.steps[0].at) {
+        const step = pace.steps.shift()!;
+        action.rate = step.rate;
+        if (step.handBack !== undefined)
+          this.handBackGait(step.handBack, step.phase);
+      }
     const active =
       planner.graph.get('reaction') ?? planner.graph.get('action');
     // Full-body actions own contacts; the gait keeps its phase underneath.
@@ -249,10 +367,19 @@ export class PlayMotionRig implements CharacterRig {
         ...gaitStartEvents(gait, gait.clip.gait.stance, frame.time, 0),
       );
     }
+    // An authored step lands: lock that foot where it has just been drawn.
+    for (const e of events)
+      if (e.name === STEP_PLANT && e.foot && e.clip === active?.clip.id) {
+        animator.feet.release(e.foot);
+        animator.feet.plant(e.foot, animator.joint(e.foot + 'Ankle'));
+      }
     let impact = 0;
-    if (!wasGrounded && motor.grounded) {
+    if (landed) {
       impact = this.airborneSpeed;
-      events.push(...landingEvents(frame.time, 'land'));
+      // After a hurdle stride the feet plant from the gait, not together.
+      events.push(
+        ...landingEvents(frame.time, 'land').filter((e) => !stride || !e.foot),
+      );
     }
     this.contacts.update(dt, events, impact);
     planner.gaitResponse.update(motor, events, dt);
