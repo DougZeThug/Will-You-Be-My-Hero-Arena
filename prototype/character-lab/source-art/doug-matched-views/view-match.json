@@ -1,0 +1,37 @@
+{
+  "canonical_view": {
+    "path": "public/assets/doug/ready.png",
+    "git_blob": "444775604a22681d0e37b4761b2af5e27650b61b",
+    "solid_alpha_bbox_ltrb": [
+      0,
+      0,
+      255,
+      589
+    ]
+  },
+  "pose_candidate": {
+    "file": "doug_profile_right_review.png",
+    "solid_alpha_bbox_ltrb": [
+      154,
+      26,
+      706,
+      1869
+    ],
+    "size_px": [
+      825,
+      1905
+    ],
+    "ground_y": 1868,
+    "orientation": "right-facing near-profile",
+    "usage": "review; not cut or rigged"
+  },
+  "reference_profile": {
+    "path": "lab/loongbones/assets/cornhole-side-v3/doug_source.png",
+    "git_blob": "6d20ce4b778cfc753768a247d312770081f6c6d4"
+  },
+  "files_sha256": {
+    "original_ready_unchanged.png": "725048791432765dd85c413a71bf30dd6afdaaaf1f85d991484e273fd436b471",
+    "doug_profile_right_review.png": "09645be6713c840ee6faf554ff98d2c2611d3ca1669ba8aad7f01937253950fc",
+    "Arena - Doug view match.pdf": "ebd1e77d1275154870519631bbf3971291fc695173ef64223077ea68cea3ee15"
+  }
+}
