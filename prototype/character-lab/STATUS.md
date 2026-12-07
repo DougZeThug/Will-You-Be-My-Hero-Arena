@@ -16,3 +16,8 @@ The frozen cut-out rig is shown beside one different construction, driven by the
   Outlines and the sticker border are generated from the current silhouette.
 
 Nothing here is imported by the shipped game.
+
+**Matched views (review proof).** The owner's new right-facing profile drawings of Doug and
+Dan are measured against the ready art and shown on one floor line with a one-view-at-a-time
+paper-flip turn in `matched/` (see `matched/README.md`). No cut or reach has been made from
+them yet.
