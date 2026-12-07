@@ -68,6 +68,18 @@ export async function testEngine({check,setup,m,s,a}){
  const impact=await import('../.test-build/engine/effects/ImpactEffects.mjs');
  check(()=>assert.equal(impact.still(.1,true),impact.still(.9,true)));
  check(()=>assert.equal(impact.still(1.2,true),1.2));check(()=>assert.equal(impact.still(-.1,true),-.1));check(()=>assert.equal(impact.still(.6,false),.6));
+ // Camera punch: a cup is beer pong's ordinary make, so it punches only when
+ // it clears the rack or lands on match point; the other sports' top results
+ // punch as before, and nothing punches without a score.
+ const cameraFx=await import('../.test-build/engine/effects/CameraEffects.mjs');
+ {const at=(contact,sport,extra={})=>({contact,sport,score:1,removedCups:[],...extra}),plan=(matchPoint)=>({context:{matchPoint}});
+  check(()=>assert.equal(cameraFx.punchStrength(at('cup','pong',{removedCups:[0,1]}),plan(false)),0));
+  check(()=>assert.ok(cameraFx.punchStrength(at('cup','pong',{removedCups:[0,1,2,3,4,5]}),plan(false))>0,'the last cup of a rack punches'));
+  check(()=>assert.ok(cameraFx.punchStrength(at('cup','pong',{removedCups:[0]}),plan(true))>0,'a cup on match point punches'));
+  check(()=>assert.equal(cameraFx.punchStrength(at('cup','pong',{removedCups:[0]}),undefined),0));
+  for(const [contact,sport] of [['hole','cornhole'],['zone3','football'],['make','basketball']])check(()=>assert.ok(cameraFx.punchStrength(at(contact,sport),plan(false))>0,contact));
+  for(const [contact,sport] of [['board','cornhole'],['zone2','football'],['rim-out','pong'],['miss','basketball']])check(()=>assert.equal(cameraFx.punchStrength(at(contact,sport),plan(true)),0));
+  check(()=>assert.equal(cameraFx.punchStrength(at('hole','cornhole',{score:0}),plan(true)),0));}
  // The score callout keeps off the characters: no shift when nobody stands
  // under the sign, the smallest clearing shift otherwise, always inside the
  // view and under the sign, and the same place while a figure hops or crouches.
