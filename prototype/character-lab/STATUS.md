@@ -19,5 +19,5 @@ Nothing here is imported by the shipped game.
 
 **Matched views (review proof).** The owner's new right-facing profile drawings of Doug and
 Dan are measured against the ready art and shown on one floor line with a one-view-at-a-time
-paper-flip turn in `matched/` (see `matched/README.md`). No cut or reach has been made from
-them yet.
+paper-flip turn in `matched/` (see `matched/README.md`). A derived cut of each profile and one reach test are in
+`rigs/<id>/matched/` and `matched/reach.ts`; the pieces are derived, not owner art.

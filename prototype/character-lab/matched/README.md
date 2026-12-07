@@ -16,10 +16,17 @@ byte-preserved (see their `SHA256SUMS`); nothing has been cut, inpainted or resa
 
 ```
 node prototype/character-lab/matched/measure.mjs
-node prototype/character-lab/matched/capture.mjs [overlay floor turn sheet] [--c=doug,dan,both]
+node prototype/character-lab/matched/capture.mjs [overlay floor turn sheet reach] [--c=doug,dan,both]
 ```
 
-Step E (derived overlap layers and one reach) was not attempted: it is gated on the neutral
-turn passing, and the per-foot landing check does not pass as written (the ready art stands
-in a wide front stance, the profile in a stride, so each foot lands 10-17 px from where it
-was at game scale). `reach.ts` is the empty slot for it.
+Step E (after the Lead ruled the neutral turn passed): `cut.mjs` + `cut.json` cut DERIVED
+overlap layers into `rigs/<id>/matched/pieces/` (see the README there for exactly what is
+invented), and `reach.ts` poses them as rigid pieces on joints for one reach: the near arm
+raises forward to shoulder height and returns, with a slight lean and weight shift and both
+feet planted (two-bone legs to the fixed ankles). The cream border is regenerated every frame
+from the posed silhouette. One attempt per character; not tuned further.
+
+```
+node prototype/character-lab/matched/cut.mjs
+node prototype/character-lab/matched/capture.mjs reach [--c=doug,dan]
+```
