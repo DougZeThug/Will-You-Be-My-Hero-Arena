@@ -186,7 +186,7 @@ export async function testLiveCornholePresentation({ check }) {
   };
 
   // --- A whole AI match: same outcomes, every bag on its rig's release. ----
-  for (const seed of ['outcome-a', 'arena-lab:keyboard-cornhole:v1']) {
+  for (const seed of Object.keys(OUTCOMES_BEFORE)) {
     const { session, actors, step } = stage(seed),
       landings = [],
       launches = [];

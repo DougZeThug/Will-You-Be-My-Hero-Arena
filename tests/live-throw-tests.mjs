@@ -58,7 +58,7 @@ export async function testLiveThrow({ check }) {
 
   for (const id of ['doug', 'dan']) {
     const { swing, markers: m } = takeOf(id),
-      make = (sampler = swing) => new LiveThrowClock(m, sampler ?? undefined);
+      make = () => new LiveThrowClock(m, swing);
     // The constants describe the shipped takes.
     let top = m.windupPeak;
     for (let t = m.windupPeak; t <= m.equipmentRelease; t += 1 / 240)
@@ -81,9 +81,6 @@ export async function testLiveThrow({ check }) {
         Math.abs(swing(clock.entry) - C.entrySwing) < 1.5,
         `${id}: the press enters where the arm passes its rest angle`,
       ),
-    );
-    check(() =>
-      assert.equal(make(null).entry, m.windup, 'No sampler: enter at windup'),
     );
 
     // Press: the arm travels from the first step and tops out on an exact step.
@@ -132,81 +129,78 @@ export async function testLiveThrow({ check }) {
     // Release: every charge length lands the release marker on exactly the
     // counted step, once, and the drive never runs backwards.
     const releaseSteps = {};
-    for (let charge = 0; charge <= 140; charge++)
-      for (const sampler of [swing, null]) {
-        const k = make(sampler);
-        let at = k.press();
-        for (let i = 0; i < charge; i++)
-          for (const op of k.step().ops) at += op.advance;
-        const steps = k.release();
-        if (sampler) releaseSteps[charge] = steps;
-        check(() => assert.ok(Number.isInteger(steps)));
-        check(() =>
-          assert.ok(
-            steps >= C.releaseStepsMin &&
-              steps <=
-                (charge >= C.backswingSteps
-                  ? C.releaseStepsMax
-                  : C.earlyStepsMax),
-            `${id}: charge ${charge} releases in ${steps} steps`,
-          ),
-        );
-        check(() => assert.equal(k.release(), steps, 'Planning is idempotent'));
-        let released = 0,
-          entered = 0;
-        for (let i = 1; i <= steps; i++) {
-          const step = k.step();
-          for (const op of step.ops)
-            if ('enter' in op) {
-              check(() =>
-                assert.ok(op.enter > at, 'A re-entry only moves forward'),
-              );
-              at = op.enter;
-              entered++;
-            } else {
-              check(() => assert.ok(op.advance > 0));
-              at += op.advance;
-            }
-          if (step.release) released++;
-          check(() =>
-            assert.equal(
-              step.release,
-              i === steps,
-              'Only the last step releases',
-            ),
-          );
-          check(() => assert.equal(k.release(), steps - i));
-        }
-        check(() => assert.equal(released, 1));
-        check(() =>
-          assert.ok(
-            at >= m.equipmentRelease && at - m.equipmentRelease < 1e-6,
-            `${id}: charge ${charge} lands on the release marker (${at})`,
-          ),
-        );
+    for (let charge = 0; charge <= 140; charge++) {
+      const k = make();
+      let at = k.press();
+      for (let i = 0; i < charge; i++)
+        for (const op of k.step().ops) at += op.advance;
+      const steps = k.release();
+      releaseSteps[charge] = steps;
+      check(() => assert.ok(Number.isInteger(steps)));
+      check(() =>
+        assert.ok(
+          steps >= C.releaseStepsMin &&
+            steps <=
+              (charge >= C.backswingSteps
+                ? C.releaseStepsMax
+                : C.earlyStepsMax),
+          `${id}: charge ${charge} releases in ${steps} steps`,
+        ),
+      );
+      check(() => assert.equal(k.release(), steps, 'Planning is idempotent'));
+      let released = 0,
+        entered = 0;
+      for (let i = 1; i <= steps; i++) {
+        const step = k.step();
+        for (const op of step.ops)
+          if ('enter' in op) {
+            check(() =>
+              assert.ok(op.enter > at, 'A re-entry only moves forward'),
+            );
+            at = op.enter;
+            entered++;
+          } else {
+            check(() => assert.ok(op.advance > 0));
+            at += op.advance;
+          }
+        if (step.release) released++;
         check(() =>
           assert.equal(
-            entered,
-            sampler && charge < C.backswingSteps ? 1 : 0,
-            'Only an early release with a sampler re-enters the clip',
+            step.release,
+            i === steps,
+            'Only the last step releases',
           ),
         );
-        check(() => assert.equal(k.mirrored, entered === 1));
-        // Follow-through: back to exactly authored speed by `finish`.
-        let rate = 0,
-          guard = 0;
-        while (k.active && guard++ < 200) {
-          const step = k.step();
-          rate = step.rate;
-          for (const op of step.ops) at += op.advance;
-        }
-        check(() => assert.equal(k.phase, 'done'));
-        check(() => assert.ok(at >= m.finish));
-        check(() => assert.ok(rate > 0.99 && rate < 2.2));
-        check(() =>
-          assert.equal(k.release(), 0, 'A finished clock has no plan'),
-        );
+        check(() => assert.equal(k.release(), steps - i));
       }
+      check(() => assert.equal(released, 1));
+      check(() =>
+        assert.ok(
+          at >= m.equipmentRelease && at - m.equipmentRelease < 1e-6,
+          `${id}: charge ${charge} lands on the release marker (${at})`,
+        ),
+      );
+      check(() =>
+        assert.equal(
+          entered,
+          charge < C.backswingSteps ? 1 : 0,
+          'Only an early release re-enters the clip',
+        ),
+      );
+      check(() => assert.equal(k.mirrored, entered === 1));
+      // Follow-through: back to exactly authored speed by `finish`.
+      let rate = 0,
+        guard = 0;
+      while (k.active && guard++ < 200) {
+        const step = k.step();
+        rate = step.rate;
+        for (const op of step.ops) at += op.advance;
+      }
+      check(() => assert.equal(k.phase, 'done'));
+      check(() => assert.ok(at >= m.finish));
+      check(() => assert.ok(rate > 0.99 && rate < 2.2));
+      check(() => assert.equal(k.release(), 0, 'A finished clock has no plan'));
+    }
     // A charge held to the ideal (about 1.05 s) and anything longer releases
     // in 12-13 steps; the hung release does not depend on the charge length.
     check(() =>
@@ -452,37 +446,8 @@ export async function testLiveThrow({ check }) {
     })),
     options: { movement: 'lanes' },
   });
-  // What CharacterPresentation does for a performance rig, without Phaser:
-  // one clock per character, pressed by the charge, planned by the rules.
-  const withLiveClock = (session) => {
-    const clocks = session.characters.map((c, i) => {
-      const { markers, swing } = takeOf(i % 2 ? 'dan' : 'doug'),
-        clock = new LiveThrowClock(markers, swing),
-        log = { planned: [], releasedAt: [] };
-      c.planThrowRelease = () => {
-        if (!clock.charging) clock.press();
-        const steps = clock.release() || LIVE_THROW.releaseStepsMin;
-        log.planned.push(steps);
-        return steps;
-      };
-      c.attach({
-        can: () => false,
-        perform: () => false,
-        update: () => {
-          if (c.substate === 'charging' && !clock.active) clock.press();
-          if (clock.charging && !['charging', 'throwing'].includes(c.substate))
-            clock.reset();
-          if (clock.active && clock.step().release)
-            log.releasedAt.push(session.time);
-        },
-      });
-      return log;
-    });
-    return clocks;
-  };
-  const play = (seed, counted) => {
+  const play = (seed) => {
     const s = new ArenaSession(config(seed)),
-      clocks = counted ? withLiveClock(s) : [],
       landings = [],
       launches = [];
     let had = false,
@@ -512,53 +477,19 @@ export async function testLiveThrow({ check }) {
       seconds: +s.time.toFixed(4),
     };
     s.destroy();
-    return { result, clocks, launches };
+    return { result, launches };
   };
-  for (const seed of SEEDS) {
-    const before = OUTCOMES_BEFORE[seed],
-      marker = play(seed, false),
-      counted = play(seed, true);
+  // Marker-fired throws (puppet rigs, headless sessions) are untouched. The
+  // counted release is proven against the same fixtures through the real
+  // presentation in `live-cornhole-presentation-tests.mjs`.
+  for (const seed of SEEDS)
     check(() =>
       assert.deepEqual(
-        marker.result,
-        before,
-        `${seed}: marker-fired throws (puppet rigs, headless) are unchanged`,
+        play(seed).result,
+        OUTCOMES_BEFORE[seed],
+        `${seed}: marker-fired throws are unchanged`,
       ),
     );
-    for (const key of ['scores', 'landings', 'bags'])
-      check(() =>
-        assert.deepEqual(
-          counted.result[key],
-          before[key],
-          `${seed}: a counted release leaves ${key} identical`,
-        ),
-      );
-    check(() =>
-      assert.ok(
-        counted.result.seconds < before.seconds,
-        `${seed}: only the time each bag leaves changes`,
-      ),
-    );
-    // The bag launches on exactly the step the clock's release marker lands.
-    const released = counted.clocks
-      .flatMap((c) => c.releasedAt)
-      .sort((a, b) => a - b);
-    check(() => assert.equal(released.length, 8));
-    check(() =>
-      assert.deepEqual(
-        counted.launches.map((t) => +t.toFixed(6)),
-        released.map((t) => +t.toFixed(6)),
-        `${seed}: every bag leaves on its rig's release step`,
-      ),
-    );
-    check(() =>
-      assert.ok(
-        counted.clocks
-          .flatMap((c) => c.planned)
-          .every((n) => n >= 12 && n <= 18),
-      ),
-    );
-  }
 
   // A human release: the bag is in flight exactly `steps` character updates
   // after the release input, whichever route released it.

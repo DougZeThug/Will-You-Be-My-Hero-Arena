@@ -20,11 +20,10 @@
  *            so nothing jumps) and the drive plays at one rate, so the arm
  *            starts down at once; the rate is continuous through the release
  *            step and eases back to authored speed by `finish`.
- * - early release: with a `swing` sampler the clock re-enters the clip on the
- *            drive side at the arm angle the backswing had reached (after a
- *            minimum depth), so a short charge is a short throw instead of the
- *            whole backswing and drive crammed into a few frames. Without the
- *            sampler it plays through the top and pays a longer, capped delay.
+ * - early release: the clock re-enters the clip on the drive side at the arm
+ *            angle the backswing had reached (after a minimum depth), so a
+ *            short charge is a short throw instead of the whole backswing and
+ *            drive crammed into a few frames.
  */
 export const LIVE_STEP = 1 / 60;
 
@@ -39,7 +38,7 @@ export interface LiveThrowMarkers {
 
 export const LIVE_THROW = {
   /** World arm swing (degrees, + = back) of the resting arm in both shipped
-   * rigs' idle. With a `swing` sampler the press enters the take where its
+   * rigs' idle. The press enters the take where its
    * arm first passes this after `windup` (at most `entrySpan` clip seconds
    * later), not at the marker itself, where the arm is still ~16° forward of
    * rest and the crossfade flicked the hand forward before the backswing. */
@@ -74,13 +73,10 @@ export const LIVE_THROW = {
   turnRate: 0.75,
   /** Fewest steps the drive after the turn may be squeezed to. */
   turnStepsMin: 8,
-  /** Early release: mean rate limit of the backswing left before the turn
-   * (or through the top without re-entry) and the step cap (0.30 s). */
+  /** Early release: mean rate limit of the backswing left before the turn,
+   * and the step cap (0.30 s). */
   playThroughRate: 1.9,
   earlyStepsMax: 18,
-  /** Early release without re-entry: steps over which the rate ramps from
-   * its value at the release input. */
-  rampSteps: 4,
 } as const;
 
 export type LiveThrowPhase =
@@ -189,12 +185,10 @@ export class LiveThrowClock {
 
   constructor(
     readonly markers: LiveThrowMarkers,
-    /** World arm swing of the take at a clip time (degrees, + = back).
-     * Omit to disable re-entry on an early release. */
-    private swing?: (clipTime: number) => number,
-    readonly config: typeof LIVE_THROW = LIVE_THROW,
+    /** World arm swing of the take at a clip time (degrees, + = back). */
+    private swing: (clipTime: number) => number,
   ) {
-    const c = config,
+    const c = LIVE_THROW,
       m = markers;
     if (
       ![m.windup, m.windupPeak, m.equipmentRelease, m.finish, m.duration].every(
@@ -210,16 +204,15 @@ export class LiveThrowClock {
     )
       throw Error('Live throw markers are out of order');
     let entry = m.windup;
-    if (swing)
-      for (
-        let t = m.windup;
-        t <= Math.min(m.windup + c.entrySpan, (m.windup + m.windupPeak) / 2);
-        t += 1 / 240
-      )
-        if (swing(t) >= c.entrySwing) {
-          entry = t;
-          break;
-        }
+    for (
+      let t = m.windup;
+      t <= Math.min(m.windup + c.entrySpan, (m.windup + m.windupPeak) / 2);
+      t += 1 / 240
+    )
+      if (swing(t) >= c.entrySwing) {
+        entry = t;
+        break;
+      }
     this.entry = entry;
     const hang = Math.min(c.hangSpan, (m.equipmentRelease - m.windupPeak) / 2);
     this.hangEnd = m.windupPeak + hang;
@@ -272,9 +265,8 @@ export class LiveThrowClock {
   release() {
     if (this.plan) return Math.max(0, this.plan.rates.length - this.plan.index);
     if (!this.charging) return 0;
-    const c = this.config,
-      m = this.markers,
-      r0 = this.rate;
+    const c = LIVE_THROW,
+      m = this.markers;
     let steps: number,
       rates: number[],
       jumpAt: number | undefined,
@@ -289,7 +281,7 @@ export class LiveThrowClock {
       rates = Array.from({ length: steps }, () => drive / LIVE_STEP / steps);
       this.releaseRate = rates[0];
       rates[0] += (top - this.clip) / LIVE_STEP;
-    } else if (this.swing) {
+    } else {
       jumpAt = Math.min(
         Math.max(this.clip, m.windup + c.minBackswing),
         m.windupPeak,
@@ -334,18 +326,6 @@ export class LiveThrowClock {
       ];
       this.turnFade = fade;
       this.releaseRate = 2 * rate;
-    } else {
-      // No sampler: play through the top, ramping from the rate it has now.
-      const distance = m.equipmentRelease - this.clip;
-      steps = Math.ceil(distance / LIVE_STEP / c.playThroughRate);
-      steps = Math.max(c.releaseStepsMin, Math.min(c.earlyStepsMax, steps));
-      const weights = Array.from({ length: steps }, (_, i) =>
-          smoothstep((i + 1) / c.rampSteps),
-        ),
-        total = weights.reduce((x, y) => x + y, 0),
-        peak = r0 + (distance / LIVE_STEP - steps * r0) / total;
-      rates = weights.map((w) => r0 + (peak - r0) * w);
-      this.releaseRate = peak;
     }
     this.plan = { rates, index: 0, jumpAt, jumpTo };
     this.releaseSteps = steps;
@@ -358,7 +338,7 @@ export class LiveThrowClock {
    * controller actually reached; the model follows it. */
   step(clipTime?: number): LiveThrowStep {
     const m = this.markers,
-      c = this.config,
+      c = LIVE_THROW,
       ops: LiveThrowOp[] = [];
     let release = false;
     if (clipTime !== undefined && Number.isFinite(clipTime))

@@ -341,8 +341,10 @@ export class CharacterPresentation {
       equipmentRelease = at('equipmentRelease'),
       finish = at('finish');
     this.throwClock = null;
+    const swing = this.rig.live?.throwSwing;
     if (
       clip &&
+      swing &&
       windup !== undefined &&
       windupPeak !== undefined &&
       equipmentRelease !== undefined &&
@@ -357,7 +359,7 @@ export class CharacterPresentation {
             finish,
             duration: clip.duration,
           },
-          this.rig.live?.throwSwing,
+          swing,
         );
       } catch {
         // Markers out of order: keep the marker-fired throw.
