@@ -58,9 +58,9 @@ export function performanceActions(
         name: 'liveCornholeThrow',
         priority: 10,
         requiresObject: true,
-        // Live Play owns preparation: the charge drives the take's settle and
-        // backswing, and CharacterPresentation times the drive so the take's
-        // release marker lands on the live release step.
+        // Live Play owns preparation and timing: LiveThrowClock enters the
+        // take at its `windup` marker on the charge press and lands the
+        // release marker on the counted live release step.
         preparation: 'external',
         segments: [
           {

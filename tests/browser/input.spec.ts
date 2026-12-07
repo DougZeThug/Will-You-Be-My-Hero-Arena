@@ -28,9 +28,28 @@ test('keyboard: focused physical keys charge and release through the controller'
   await page.keyboard.up('Space');
   await step(page, 1);
   expect((await snapshot(page)).characters[0].substate).toBe('throwing');
-  await step(page, 80);
+  // The performance rig counts its own release: after a charge held into the
+  // hang the bag is in flight on the 12th fixed step, counting the key-up
+  // step (0.2 s), instead of waiting for the legacy clip's release marker.
+  await step(page, 10);
+  const driving = await snapshot(page);
+  expect(driving.characters[0].substate).toBe('throwing');
+  const ids = (state: typeof driving) =>
+    (state.event.objects as { id: string }[]).map((o) => o.id);
+  expect(ids(driving)).toContain('held');
+  await step(page, 1);
+  const flying = await snapshot(page);
+  expect(flying.characters[0].substate).toBe('flight');
+  expect(ids(flying)).not.toContain('held');
+  expect(ids(flying).some((id) => id.startsWith('live-bag'))).toBe(true);
+  expect(flying.markers.some((marker) => marker.name === 'release')).toBe(
+    false,
+  );
+  await step(page, 69);
   const released = await snapshot(page);
-  expect(released.characters[0].substate).not.toBe('charging');
+  expect(released.characters[0].substate).toBe('result');
+  // The legacy clip still plays under the rig and reports its marker; it no
+  // longer fires the throw.
   expect(released.markers.some((marker) => marker.name === 'release')).toBe(
     true,
   );

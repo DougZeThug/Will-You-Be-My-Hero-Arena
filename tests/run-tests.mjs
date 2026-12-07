@@ -1016,6 +1016,10 @@ await (
   await import('./puppet-tests.mjs')
 ).testPuppets({ check, setup, m, s, a, testPack, packs });
 await (await import('./live-tests.mjs')).testLive({ check });
+await (await import('./live-throw-tests.mjs')).testLiveThrow({ check });
+await (
+  await import('./live-footwork-tests.mjs')
+).testLiveFootwork({ check });
 await (
   await import('./engine-tests.mjs')
 ).testEngine({ check, setup, m, s, a });
@@ -1058,6 +1062,10 @@ await (
 await (
   await import('./presentation-reduced-motion-tests.mjs')
 ).testPresentationReducedMotion({ check });
+// After the test above: it registers the Phaser stub this one also needs.
+await (
+  await import('./live-cornhole-presentation-tests.mjs')
+).testLiveCornholePresentation({ check });
 checks += await (
   await import('./character-performance.test.mjs')
 ).performanceTests();

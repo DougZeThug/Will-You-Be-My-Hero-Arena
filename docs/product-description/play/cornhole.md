@@ -21,9 +21,9 @@ When the match opens, both cards walk on for about a second and a half (**Cards 
 - a white reticle over the board on the right
 - the prompt "Doug: aim, hold charge, then release · Shot: Hole runner"
 
-Moving left or right shifts the thrower along the throwing line. The aim keys or stick move the reticle.
+Moving left or right shifts the thrower along the throwing line; the character takes short steps, and a foot that is down stays where it is. The aim keys or stick move the reticle.
 
-The player presses and holds the charge button: Space on keyboard 1. The **RELEASE TIMING** meter appears at the bottom left of the stage, with a marker sliding right and a teal band that the caption calls the teal window, and the character plays a short pre-throw ritual. The caption reads "Release in the teal window · Shot: Hole runner". The player lets go while the marker is in the teal band. The caption reads **Perfect release**, the character throws, and a moment later the bag leaves the hand and arcs onto the board.
+The player presses and holds the charge button: Space on keyboard 1. The **RELEASE TIMING** meter appears at the bottom left of the stage, with a marker sliding right and a teal band that the caption calls the teal window, and the character's throwing arm swings back at once, reaching the top of its backswing in 0.4 seconds and hanging there. The caption reads "Release in the teal window · Shot: Hole runner". The player lets go while the marker is in the teal band. The caption reads **Perfect release**, the arm swings down and through, and 0.2 seconds after letting go the bag leaves the hand and arcs onto the board.
 
 When the bag lands, the result is announced ("Doug: on the board — one point") and the thrower reacts. The nameplates update. After a short pause the next player's turn begins with the reticle re-centred. When every player has thrown four bags, the caption reads **Final score**, and the result shows "{name} wins", or **Draw** on a tie. The result offers **Play again** and **Choose another event**.
 
@@ -54,7 +54,7 @@ A turn starts 1.2 seconds after the previous bag landed, or 1.45 seconds after t
 
 While aiming, the active player can:
 
-- **Move** (W/S/A/D, the left stick, or the **Move** pad). Only left and right count. The thrower slides along the line at 35 stage pixels per second, between x = 165 and x = 350. Where they stand changes how much power the throw needs: see [committing](#committing).
+- **Move** (W/S/A/D, the left stick, or the **Move** pad). Only left and right count. The thrower moves along the line at 35 stage pixels per second, between x = 165 and x = 350, stepping one foot at a time; when they stop, the feet settle back under the body. Moving does not delay a charge: the arm starts back on the press even mid-step. Where they stand changes how much power the throw needs: see [committing](#committing).
 - **Aim** (the arrow keys, the right stick, or the **Aim** pad). The reticle moves up to 115 stage pixels along the throw and 48 across it, at 0.65 of its range per second. It takes about a second and a half to reach an edge.
 - **Choose a shot** with J, K, L or E: **Hole runner**, **Slide**, **Roll** or **Airmail**. The caption's "Shot:" part changes at once to the new shot.
 - **Turn on precision mode** with left Ctrl.
@@ -81,7 +81,7 @@ The throw commits when the charge press is accepted. That is a key press, a trig
 
   At the starting spot a perfect release is about 1.05 seconds into the charge.
 - **The caption** reads "Release in the teal window · Shot: {shot}". Their nameplate's status line reads **CHARGING**.
-- **The character plays a pre-throw ritual** from its personality, such as a bag squeeze or a stare at the board.
+- **The throwing arm swings back.** Dan and Doug start the backswing on the press itself: the arm is visibly moving within two frames, reaches the top in 0.4 seconds and hangs there, creeping slightly, for as long as the charge is held. An installed character with no side-view throwing rig plays a pre-throw ritual from its personality instead, such as a bag squeeze or a stare at the board.
 
 Committing fixes nothing else. Position, aim, shot and precision mode can all still change: see [while charging](#while-charging).
 
@@ -108,13 +108,13 @@ On release, the power is fixed and graded against the ideal:
 - **Early release**: short of the window.
 - **Late release**: past it.
 
-The character plays the throw for the selected shot. The bag leaves the hand at the throw's release point, not at the moment the button was let go. The landing spot is decided then:
+The character throws. Dan and Doug swing the same underhand throw for every shot, and the bag leaves the drawn hand a fixed short time after the button was let go: 0.2 seconds (12 game steps) after a charge held for at least 0.4 seconds, and up to 0.3 seconds after a quicker tap, which shows a shorter backswing that turns straight into the throw. A charge that releases by itself at 2.2 seconds also throws 0.2 seconds later. An installed character with no side-view throwing rig plays the selected shot's throw clip and its bag leaves about 0.3 seconds after the release. That delay never changes the power, which was fixed at the release. The landing spot is decided as the bag leaves:
 
 - **Starting point.** It starts from the hole, moved by the reticle's offset.
 - **Timing.** It is pushed past the hole by a late release or short of it by an early one. Inside the release window the push grows in step with the error, up to an edge offset small enough that, after the widest scatter, the bag still lands at least a pixel inside the drawn hole ellipse (half-axes 19 and 7.3 pixels once the pixel is reserved). The offset is the room left after the scatter's worst corner, measured in those half-axes, divided by the drift's length in the same units: about 8.8 pixels for Doug (accuracy 0.68) and 11.1 for Dan (0.76), more in precision mode, and it drifts toward the front edge by 60/490 of that. So every **Perfect release** aimed at the hole scores three. Between one and two windows from the ideal, the push blends linearly from that edge offset to 490 stage pixels per unit of power error, with a drift toward the front edge of 60 pixels per unit. Beyond two windows it is exactly 490 and 60 pixels per unit, as it always was, so a miss there lands where it always did.
 - **Scatter.** It is scattered randomly by up to ±11 × (1 − accuracy) pixels, or 40% of that while precision mode is still active.
 
-The bag flies for 0.88 seconds, or 1.25 for an **Airmail**. The arc is flattest for a **Hole runner**, highest for an **Airmail**, and the bag tumbles during a **Roll**.
+The bag flies for 0.88 seconds, or 1.25 for an **Airmail**. Thrown by Dan or Doug, it leaves at the speed of the hand that threw it and settles to its cruise within the first tenth of the flight; the path, the landing spot and the landing time are the same as for any other thrower. The arc is flattest for a **Hole runner**, highest for an **Airmail**, and the bag tumbles during a **Roll**.
 
 When it lands:
 

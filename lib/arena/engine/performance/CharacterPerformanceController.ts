@@ -46,6 +46,8 @@ type Pending = {
   id: number;
   definition: PerformanceAction;
   request: PerformanceRequest;
+  /** Clip time the first segment is entered at (live clocks only). */
+  entry?: number;
 };
 type Active = Pending & {
   segments: PerformanceSegment[];
@@ -157,7 +159,13 @@ export class CharacterPerformanceController {
     const event = ENTER_EVENTS[state];
     if (event) this.emit(event);
   }
-  perform(name: string, request: PerformanceRequest = {}): number | null {
+  /** `entry` (live clocks only) enters the action's first segment at that
+   * clip time instead of its start; markers before it do not fire. */
+  perform(
+    name: string,
+    request: PerformanceRequest = {},
+    entry?: number,
+  ): number | null {
     if (this.destroyed) return null;
     const definition = this.actions.get(name);
     if (!definition) {
@@ -172,11 +180,14 @@ export class CharacterPerformanceController {
       return null;
     if (request.priority !== undefined && !Number.isFinite(request.priority))
       return null;
-    const pending = {
+    if (entry !== undefined && !(Number.isFinite(entry) && entry >= 0))
+      return null;
+    const pending: Pending = {
       id: ++this.serial,
       definition,
       request: { ...request, target: request.target && { ...request.target } },
     };
+    if (entry !== undefined) pending.entry = entry;
     const priority = request.priority ?? definition.priority;
     if (this.active || this.dispatching) {
       const current = this.active;
@@ -202,8 +213,9 @@ export class CharacterPerformanceController {
     return pending.id;
   }
   private start(pending: Pending) {
+    const { entry, ...action } = pending;
     this.active = {
-      ...pending,
+      ...action,
       segments: pending.definition.segments.map((s) => ({ ...s })),
       index: 0,
       segmentTime: 0,
@@ -215,9 +227,9 @@ export class CharacterPerformanceController {
       this.attachments.attach(pending.request.objectId);
       this.emit('OBJECT_ATTACHED', { objectId: pending.request.objectId });
     }
-    this.startSegment();
+    this.startSegment(entry);
   }
-  private startSegment() {
+  private startSegment(entry?: number) {
     const a = this.active!;
     const segment = a.segments[a.index];
     const source = this.runtime.clips.get(segment.clip);
@@ -228,8 +240,17 @@ export class CharacterPerformanceController {
       this.finish('cancelled');
       return;
     }
-    a.segmentTime = 0;
-    this.graph.request({ ...source, layer: 'action', priority: 10 }, true);
+    // A live entry starts the segment clock and the clip at the same time.
+    const at =
+      entry === undefined
+        ? undefined
+        : Math.min(entry, segment.duration ?? source.duration);
+    a.segmentTime = at ?? 0;
+    this.graph.request(
+      { ...source, layer: 'action', priority: 10 },
+      true,
+      at === undefined ? undefined : at / source.duration,
+    );
     this.enter(segment.state, a.index === 0);
     // Pose/hand exposure follows attachment before the next visible frame.
     this.runtime.evaluate(
@@ -267,6 +288,58 @@ export class CharacterPerformanceController {
     if (!a || a.id !== id || !a.released || a.contacted) return false;
     a.contacted = true;
     this.emit('OBJECT_CONTACT');
+    return true;
+  }
+  /**
+   * Live clocks only: re-enter the active segment's clip at a later clip time
+   * before its object is released (an early live release turns the backswing
+   * round on the drive side). The segment clock moves with the clip, so
+   * phases, markers and the segment end stay consistent; markers skipped by
+   * the jump do not fire. The runtime's own crossfade joins the two poses,
+   * over `fade` seconds when given (never longer than the clip's own fade).
+   */
+  reenter(id: number, clipTime: number, fade?: number): boolean {
+    const a = this.active;
+    if (this.destroyed || this.dispatching || !a || a.id !== id || a.released)
+      return false;
+    const segment = a.segments[a.index],
+      source = this.runtime.clips.get(segment.clip);
+    if (
+      !source ||
+      segment.waitForResult ||
+      !Number.isFinite(clipTime) ||
+      clipTime < a.segmentTime ||
+      clipTime >= (segment.duration ?? source.duration)
+    )
+      return false;
+    a.segmentTime = clipTime;
+    this.graph.request(
+      {
+        ...source,
+        layer: 'action',
+        priority: 10,
+        fade:
+          fade !== undefined && fade >= 0
+            ? Math.min(fade, source.fade)
+            : source.fade,
+      },
+      true,
+      clipTime / source.duration,
+    );
+    this.runtime.evaluate(
+      this.graph,
+      0,
+      this.time,
+      a.request.target,
+      !!this.attachments.attached,
+    );
+    this.sampleAttachment();
+    // Pass through every phase the jump crossed, in order.
+    const phases = segment.phases ?? [],
+      current = phases.findIndex((p) => p.state === this.state);
+    for (const phase of phases.slice(current + 1))
+      if (phase.at <= clipTime / source.duration + 1e-9)
+        this.enter(phase.state);
     return true;
   }
   lookAt(target: { x: number; y: number }) {
