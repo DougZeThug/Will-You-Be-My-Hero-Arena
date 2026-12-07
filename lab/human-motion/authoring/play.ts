@@ -19,6 +19,8 @@ export const SLIDE_HIPS_AHEAD = 300;
 export const SLIDE_HEAD_TRAIL = 130;
 /** Jump air phase in clip frames; `PlayMotionRig` fits it to the airtime. */
 export const JUMP_FRAMES = 60;
+/** Knockdown length in clip frames; its last pose is the seated one. */
+export const KNOCKDOWN_FRAMES = 46;
 
 type Key3 = [number, number, number];
 /** Constant rotation keys. */
@@ -514,6 +516,167 @@ export function addPlayFighting(library: LibraryBuilder, id: string) {
             [front - 1, -30 * k, 0],
             [front, -30 * k, 0],
             [end, 0, 0],
+          ],
+          end,
+        ),
+      ],
+    );
+  }
+  // The knockout: driven back off the front foot, down onto the seat behind
+  // the back foot (which stays planted, knee up), the front leg kicked out
+  // with its heel on the ground, the near hand catching the ground behind and
+  // the head rocking back and then slumping. The clip ends on the seated
+  // pose; `PlayMotionRig` holds it there (a knocked-out fighter stays down).
+  {
+    const end = KNOCKDOWN_FRAMES,
+      seat = 20;
+    library.athletic(
+      'play.knockdown',
+      end,
+      {
+        pelvis: [
+          [0, 0],
+          [4, -8],
+          [12, -30],
+          [seat, -36],
+          [seat + 8, -24],
+          [end, -26],
+        ],
+        spine_lower: [
+          [0, 0],
+          [5, -5],
+          [14, -10],
+          [seat + 6, -6],
+          [end, -7],
+        ],
+        spine_mid: [
+          [0, 0],
+          [4, -6],
+          [14, -10],
+          [seat + 6, -5],
+          [end, -6],
+        ],
+        chest: [
+          [0, 2],
+          [3, -14],
+          [8, -22],
+          [16, -16],
+          [seat + 6, -4],
+          [end, -6],
+        ],
+        neck: [
+          [0, -1.5],
+          [4, 4],
+          [10, -8 * loose],
+          [seat, 2],
+          [seat + 12, 8],
+          [end, 6],
+        ],
+        head: [
+          [0, -1.5],
+          [3, 6],
+          [8, -18 * loose],
+          [16, -14 * loose],
+          [seat + 4, 6],
+          [seat + 14, 20],
+          [end, 16],
+        ],
+        // Near arm: flung up by the blow, then down behind to prop the body.
+        upper_arm_L: [
+          [0, -50],
+          [5, -50 - 40 * loose],
+          [12, -20],
+          [18, 60],
+          [seat + 4, 78],
+          [end, 74],
+        ],
+        forearm_L: [
+          [0, -110],
+          [5, -60],
+          [12, -30],
+          [18, -14],
+          [end, -36],
+        ],
+        // Far arm: flung, then dropped across the lap.
+        upper_arm_R: [
+          [0, -32],
+          [6, -32 - 48 * loose],
+          [14, -40],
+          [seat + 2, 10],
+          [seat + 10, 22],
+          [end, 18],
+        ],
+        forearm_R: [
+          [0, -92],
+          [6, -50],
+          [14, -40],
+          [seat + 4, -60],
+          [end, -56],
+        ],
+        foot_L: [
+          [0, 0],
+          [end, 0],
+        ],
+        // Front foot: toes up once the leg is out.
+        foot_R: [
+          [0, 0],
+          [8, 0],
+          [18, -28],
+          [end, -24],
+        ],
+        hand_L: [
+          [0, 58],
+          [end, 58],
+        ],
+      },
+      [
+        ['impact', 0],
+        ['recovery', seat / 60],
+      ],
+      [
+        { name: 'footPlant', foot: 'right', at: 0 },
+        { name: 'footPlant', foot: 'left', at: 0 },
+        { name: 'footRelease', foot: 'left', at: 6 / 60 },
+        { name: STEP_PLANT, foot: 'left', at: (seat - 1) / 60 },
+      ],
+      {
+        layer: 'reaction',
+        priority: 20,
+        fade: 0.05,
+        moveControl: 0,
+        technique: 'impact',
+      },
+      [
+        smoothTranslate(
+          'pelvis',
+          [
+            [0, 0, 16],
+            [4, -40, 40],
+            [10, -150, 190],
+            [16, -235, 430],
+            [seat, -250, 446],
+            [seat + 6, -255, 430],
+            [end, -255, 436],
+          ],
+          end,
+        ),
+        smoothTranslate(
+          'foot_target_L',
+          [
+            [0, 0, 0],
+            [end, 0, 0],
+          ],
+          end,
+        ),
+        smoothTranslate(
+          'foot_target_R',
+          [
+            [0, 0, 0],
+            [6, 10, 0],
+            [10, 60, -50],
+            [16, 150, -20],
+            [seat - 1, 170, 0],
+            [end, 170, 0],
           ],
           end,
         ),

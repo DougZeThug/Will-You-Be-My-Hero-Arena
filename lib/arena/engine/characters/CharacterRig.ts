@@ -66,6 +66,11 @@ export interface CharacterRig {
   drive?(frame: RigDriveFrame): void;
   /** Horizontal draw width during a view turn (1 = open, 0 = edge-on). */
   setViewWidth?(width: number): void;
+  /** Where the drawn body lies on the ground when it is down (a slide, a
+   * knockdown): the centre and length of that contact in world px, and how
+   * far down it is (0 = standing, 1 = on the ground). The presentation moves
+   * and stretches the ground shadow by it. */
+  groundContact?(): { x: number; width: number; weight: number } | undefined;
   readonly backend?: string;
   /** Legacy rig family, for rigs that declare no `backend`: the connected
    * paper mesh or the installed pose-pack frames. */

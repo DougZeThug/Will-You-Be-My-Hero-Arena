@@ -152,6 +152,13 @@ export async function testAnimationSmoothness({ check }) {
   check(() => assert.equal(chooseView({ substate: 'finished' }), 'front'));
   for (const substate of ['running', 'sprinting', 'airborne', 'neutral', 'attacking', 'hitstun'])
     check(() => assert.equal(chooseView({ substate }), 'side'));
+  // Once the event has its result everyone still standing faces the camera
+  // and stays there (a winner's substate returns to neutral when the
+  // celebration ends); a knocked-out fighter stays down in profile.
+  for (const substate of ['neutral', 'finished', 'attacking'])
+    check(() => assert.equal(chooseView({ substate, state: 'idle' }, true), 'front'));
+  for (const finished of [false, true])
+    check(() => assert.equal(chooseView({ substate: 'finished', state: 'disabled' }, finished), 'side'));
   check(() => assert.deepEqual(viewWidths(0), { side: 1, front: 0 }));
   check(() => assert.deepEqual(viewWidths(1), { side: 0, front: 1 }));
   let lastSide = 1,

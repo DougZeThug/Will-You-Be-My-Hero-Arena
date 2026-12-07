@@ -11,8 +11,18 @@ import { clamp01, smoothstep } from '../../math';
  */
 export type CharacterView = 'front' | 'side';
 
-export function chooseView(c: { substate: string }): CharacterView {
-  return c.substate === 'ready' || c.substate === 'finished' ? 'front' : 'side';
+/** `finished`: the event has its result. From then on everyone still standing
+ * faces the camera and stays there (a winner's substate returns to neutral
+ * when the celebration clip ends, which must not turn them back to profile).
+ * A knocked-out fighter (`state` disabled) stays down in profile. */
+export function chooseView(
+  c: { substate: string; state?: string },
+  finished = false,
+): CharacterView {
+  if (c.state === 'disabled') return 'side';
+  return finished || c.substate === 'ready' || c.substate === 'finished'
+    ? 'front'
+    : 'side';
 }
 
 /** Seconds for a turn between views: a paper-flip through edge-on. */

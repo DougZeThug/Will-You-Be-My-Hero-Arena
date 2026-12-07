@@ -76,7 +76,7 @@ const COMBAT: Record<string, string> = {
   'combat.block': 'block',
   'combat.hit': 'combat.hit.play',
   'combat.heavyHit': 'combat.heavyHit.play',
-  'combat.defeat': 'failure',
+  'combat.defeat': 'play.knockdown',
 };
 export class PlayMotionRig implements CharacterRig {
   readonly root: Phaser.GameObjects.Container;
@@ -102,6 +102,9 @@ export class PlayMotionRig implements CharacterRig {
    * reaches a step's `at` (clip seconds) it plays on at that step's `rate`.
    * A step with `handBack` also re-phases the hidden gait to reach `phase`
    * (default 0, its near-foot contact) that many seconds later. */
+  /** Revision of a reaction that is held on its last pose instead of handing
+   * back to the stance (the knockdown). */
+  private held?: number;
   private pace?: {
     revision: number;
     steps: { at: number; rate: number; handBack?: number; phase?: number }[];
@@ -221,7 +224,12 @@ export class PlayMotionRig implements CharacterRig {
       // A new action supersedes a reaction that is still settling: the
       // reaction layer would otherwise hold the arms over the new strike.
       if (next && next.layer !== 'reaction') planner.graph.remove('reaction');
-      if (planner.request(COMBAT[clip], true)) this.fitStrike(clip, duration);
+      if (planner.request(COMBAT[clip], true)) {
+        // A knocked-out fighter goes down and stays down.
+        if (clip === 'combat.defeat')
+          this.held = planner.graph.get('reaction')?.revision;
+        else this.fitStrike(clip, duration);
+      }
     }
     // Match-end wins finish the event; a mid-match taunt only celebrates.
     else if (substate === 'finished' || state === 'celebrating')
@@ -355,8 +363,18 @@ export class PlayMotionRig implements CharacterRig {
         if (step.handBack !== undefined)
           this.handBackGait(step.handBack, step.phase);
       }
-    const active =
-      planner.graph.get('reaction') ?? planner.graph.get('action');
+    // A held reaction plays up to its last pose and stops there, whatever
+    // the frame time, so it never completes and hands back.
+    const reaction = planner.graph.get('reaction');
+    if (reaction && reaction.revision === this.held)
+      reaction.rate = Math.min(
+        1,
+        Math.max(
+          0,
+          (reaction.clip.duration - SIM_STEP / 2 - reaction.time) / dt,
+        ),
+      );
+    const active = reaction ?? planner.graph.get('action');
     // Full-body actions own contacts; the gait keeps its phase underneath.
     const events: MotionEvent[] = planner.graph
       .advance(dt, frame.time)
@@ -428,6 +446,34 @@ export class PlayMotionRig implements CharacterRig {
       Math.max(0.001, this.width);
     this.animator.actor.scaleY = this.actorScale * this.squash.y;
     this.animator.actor.setVisible(this.width > 0.01);
+  }
+  /** Hip height of the standing figure above its ground line, as a fraction
+   * of the figure's height. */
+  private static readonly HIP_HEIGHT = 0.42;
+  groundContact() {
+    const animator = this.animator,
+      motor = this.motor;
+    if (!animator || !motor?.grounded) return undefined;
+    const pelvis = animator.joint('pelvis'),
+      standing = PLAY_RIG_HEIGHT * this.scale * PlayMotionRig.HIP_HEIGHT,
+      height = motor.position.y - pelvis.y,
+      // Down from 60% of standing hip height (below any crouch or landing)
+      // to 30%.
+      u = Math.min(1, Math.max(0, (0.6 * standing - height) / (0.3 * standing)));
+    if (!(u > 0)) return undefined;
+    const xs = [
+        pelvis.x,
+        animator.joint('chest').x,
+        animator.joint('rightAnkle').x,
+        animator.joint('leftAnkle').x,
+      ],
+      low = Math.min(...xs),
+      high = Math.max(...xs);
+    return {
+      x: (low + high) / 2,
+      width: high - low + 50 * this.scale,
+      weight: u * u * (3 - 2 * u),
+    };
   }
   apply() {
     throw Error('The side-view motion rig is driven by the simulated body');

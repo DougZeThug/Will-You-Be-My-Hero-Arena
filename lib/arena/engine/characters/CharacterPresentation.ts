@@ -60,6 +60,14 @@ export class CharacterPresentation {
   private view?: CharacterView;
   private viewFrom = 0;
   private viewAt = -Infinity;
+  /** The event has its result (set by the scene): everyone still standing
+   * turns to the camera and stays there (see chooseView). */
+  finished = false;
+  /** Presentation-only sideways shift (world px) the scene asks for after the
+   * result, so two characters standing within a body width are not drawn over
+   * each other. `body.x` is never changed; the drawn shift eases in. */
+  nudge = 0;
+  private shift = 0;
   constructor(
     scene: Phaser.Scene,
     loaded: LoadedCharacter,
@@ -160,6 +168,9 @@ export class CharacterPresentation {
   update(time: number, alpha = 1, hold = 0) {
     const clock = presentedTime(this.shownAt, time, alpha, hold);
     this.shownAt = clock.time;
+    this.shift = this.reduced
+      ? this.nudge
+      : this.shift + (this.nudge - this.shift) * (1 - Math.exp(-clock.dt * 9));
     if (!this.rig.drive)
       return this.puppet(this.rig, time, alpha, hold, clock.time);
     const widths = viewWidths(this.frontness(clock.time));
@@ -169,7 +180,7 @@ export class CharacterPresentation {
   }
   /** 0 = profile, 1 = front, turning over VIEW_TURN_SECONDS of session time. */
   private frontness(time: number) {
-    const view = chooseView(this.character),
+    const view = chooseView(this.character, this.finished),
       value = () => {
         const to = this.view === 'front' ? 1 : 0,
           u = clamp((time - this.viewAt) / VIEW_TURN_SECONDS);
@@ -185,6 +196,9 @@ export class CharacterPresentation {
     }
     return value();
   }
+  private shifted<T extends { x: number }>(b: T): T {
+    return this.shift ? { ...b, x: b.x + this.shift } : b;
+  }
   /** The front-view cut-out puppet, drawn `width` wide (1 = fully open, 0 =
    * edge-on during a view turn). */
   private puppet(
@@ -196,7 +210,7 @@ export class CharacterPresentation {
     width = 1,
   ) {
     const c = this.character,
-      b = presentedBody(c, alpha),
+      b = this.shifted(presentedBody(c, alpha)),
       u = clamp((time - this.index * 0.2) / 1.05),
       ease = smoothstep(u),
       offset = (1 - ease) * -55,
@@ -205,7 +219,13 @@ export class CharacterPresentation {
         this.rig.performance || this.reduced
           ? { x: 1, y: 1 }
           : this.squash(shown),
-      facing = this.rig.performance ? b.facing : this.turn(b.facing, shown),
+      // The front cut-out beside a side-view rig faces the camera: it is
+      // never mirrored (a mirrored front view reads its shirt print backward).
+      facing = this.rig.performance
+        ? b.facing
+        : rig === this.front
+          ? 1
+          : this.turn(b.facing, shown),
       shiver = hold > 0 && c.beats.hit === time ? (hold % 2 ? 3 : -3) : 0;
     rig.root
       .setPosition(b.x + offset + shiver, b.y - b.z - lift)
@@ -285,7 +305,7 @@ export class CharacterPresentation {
     clock: { time: number; dt: number },
   ) {
     const c = this.character,
-      b = presentedBody(c, alpha),
+      b = this.shifted(presentedBody(c, alpha)),
       p = c.previous?.body ?? c.body,
       shown = clock.time,
       shiver = hold > 0 && c.beats.hit === time ? (hold % 2 ? 3 : -3) : 0;
@@ -311,17 +331,29 @@ export class CharacterPresentation {
     this.driven = true;
     // The rig draws its soles above the body's ground line: the shadow goes
     // under the lower ankle (measured while grounded, kept through a jump).
-    if (b.z <= 0.5) {
+    // A body that is down (a slide, a knockdown) lies along the ground: the
+    // shadow goes under it and stretches to its length, and the sole line
+    // measured while it stood is kept (a sliding heel is not a planted sole).
+    const down = this.rig.groundContact?.(),
+      low = down?.weight ?? 0;
+    if (b.z <= 0.5 && low < 0.05) {
       const sole =
         Math.max(this.rig.socket('footL').y, this.rig.socket('footR').y) +
         7 * b.scale;
       if (Number.isFinite(sole)) this.shadowDrop = sole - b.y;
     }
     // Smaller and lighter while airborne, never fainter than 0.3.
-    const air = clamp(b.z / 160);
+    const air = clamp(b.z / 160),
+      size = b.scale * (1 - 0.35 * air);
     this.shadow
-      .setPosition(b.x, b.y + this.shadowDrop)
-      .setScale(b.scale * (1 - 0.35 * air))
+      .setPosition(
+        b.x + (down ? (down.x - b.x) * low : 0),
+        b.y + this.shadowDrop,
+      )
+      .setScale(
+        down ? size + (down.width / this.shadow.width - size) * low : size,
+        size,
+      )
       .setDepth(b.y - 2)
       .setAlpha(0.4 - 0.1 * air);
     // The card trails its runner but sorts behind the runner in the next lane

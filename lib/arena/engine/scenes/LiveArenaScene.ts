@@ -38,6 +38,10 @@ const LANDING_CALLOUT: Record<string, string | undefined> = {
   hole: CONTACT_CALLOUT.hole,
   impact: CONTACT_CALLOUT.board,
 };
+/** After the result, two characters on the same ground line are drawn at
+ * least this far apart (world px): a front-view cut-out is about a body wide,
+ * and the rules let fighters stand closer than that. */
+const FINISH_SPACING = 175;
 export class LiveBootScene extends CharacterBootScene {
   constructor(
     private session: ArenaSession,
@@ -210,11 +214,41 @@ export class LiveArenaScene extends Phaser.Scene {
           : view.phase;
     return word ? `${word} · PRACTICE` : 'PRACTICE';
   }
+  /** Presentation only: once the event has its result, everyone still
+   * standing faces the camera, and characters within a body width of each
+   * other are drawn apart. A knocked-out fighter stays where they fell; the
+   * one standing gives way. Simulated positions are not touched. */
+  private settle(finished: boolean) {
+    const cs = this.session.characters,
+      nudge = cs.map(() => 0);
+    if (finished)
+      for (let i = 0; i < cs.length; i++)
+        for (let j = i + 1; j < cs.length; j++) {
+          const dx = cs[j].body.x - cs[i].body.x,
+            gap = FINISH_SPACING - Math.abs(dx),
+            down = [cs[i], cs[j]].map((c) => c.state === 'disabled');
+          if (
+            gap <= 0 ||
+            Math.abs(cs[j].body.y - cs[i].body.y) > 30 ||
+            (down[0] && down[1])
+          )
+            continue;
+          const sign = Math.sign(dx) || 1,
+            share = down[0] ? 0 : down[1] ? 1 : 0.5;
+          nudge[i] -= sign * gap * share;
+          nudge[j] += sign * gap * (1 - share);
+        }
+    this.actors.forEach((a, i) => {
+      a.finished = finished;
+      a.nudge = nudge[i];
+    });
+  }
   update(_time: number, delta: number) {
     if (!this.cameraRig) return;
     this.session.advance(delta / 1000);
     const view = this.session.event.view(),
       alpha = this.session.alpha;
+    this.settle(!!view.finished);
     this.actors.forEach((a) =>
       a.update(this.session.time, alpha, this.session.hitStopSteps),
     );
