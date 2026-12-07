@@ -68,6 +68,17 @@ export async function testEngine({check,setup,m,s,a}){
  const impact=await import('../.test-build/engine/effects/ImpactEffects.mjs');
  check(()=>assert.equal(impact.still(.1,true),impact.still(.9,true)));
  check(()=>assert.equal(impact.still(1.2,true),1.2));check(()=>assert.equal(impact.still(-.1,true),-.1));check(()=>assert.equal(impact.still(.6,false),.6));
+ // Win confetti: a pure function of the stamp's age, and no piece is still
+ // visible by the time it has fallen to the court (it fades over the fence).
+ const confetti=await import('../.test-build/engine/presentation/confetti.mjs');
+ check(()=>assert.deepEqual(confetti.confettiAt(.4),confetti.confettiAt(.4)));
+ check(()=>assert.equal(confetti.confettiAt(-.1).length,0));check(()=>assert.equal(confetti.confettiAt(confetti.CONFETTI.seconds).length,0));
+ {let shown=0;for(let age=0;age<confetti.CONFETTI.seconds;age+=1/120)for(const c of confetti.confettiAt(age)){
+   check(()=>assert.ok(c.alpha>=0&&c.alpha<=1));
+   // The banner hangs at y 205 of 720; the court starts at about y 423.
+   if(c.alpha>0){shown++;check(()=>assert.ok(205+c.y<205+confetti.CONFETTI.fadeTo&&205+confetti.CONFETTI.fadeTo<423,'confetti is gone above the court'));}
+  }
+  check(()=>assert.ok(shown>1000,'confetti is still thrown'));}
  // Score callouts, score pulse and the FINAL stamp are pure functions of recording time.
  const moments=await import('../.test-build/engine/presentation/score-moments.mjs'),timeline=await import('../.test-build/match-timeline.mjs');
  for(const sport of ['cornhole','football','pong','basketball'])for(let i=0;i<4;i++){
