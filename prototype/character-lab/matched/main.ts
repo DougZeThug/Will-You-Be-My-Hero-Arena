@@ -249,6 +249,70 @@ async function build(canvas: HTMLCanvasElement, o: Options): Promise<Scene> {
     };
   }
 
+  if (o.mode === 'rest' || o.mode === 'restalt') {
+    // The cut rig at rest against the uncut drawing: side by side with an amplified
+    // difference ('rest'), or alternating in place every 20 frames ('restalt').
+    const c = cast[0],
+      still = o.mode === 'rest',
+      w = still ? 330 : 130,
+      h = 250,
+      probe = (which: number) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 130 * z;
+        canvas.height = h * z;
+        const p = canvas.getContext('2d', { willReadFrequently: true })!;
+        if (which) c.reach?.draw(p, -1, 65, 235, z);
+        else drawView(p, c, false, 65, 235, z);
+        return p;
+      },
+      a = probe(0).getImageData(0, 0, 130 * z, h * z).data,
+      b = probe(1).getImageData(0, 0, 130 * z, h * z).data,
+      diff = new ImageData(130 * z, h * z);
+    let sum = 0,
+      over = 0,
+      max = 0,
+      count = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      // compare as seen over a mid grey, so border alpha differences count
+      let d = 0;
+      for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs((a[i + k] * a[i + 3] + 128 * (255 - a[i + 3])) / 255 - (b[i + k] * b[i + 3] + 128 * (255 - b[i + 3])) / 255));
+      if (a[i + 3] > 8 || b[i + 3] > 8) {
+        count++;
+        sum += d;
+        if (d > 24) over++;
+        max = Math.max(max, d);
+      }
+      diff.data.set([Math.min(255, d * 4), Math.min(255, d * 4), Math.min(255, d * 4), 255], i);
+    }
+    size(w, h);
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      frames: still ? 1 : 160,
+      info: { id: c.id, zoom: z, pixelsCompared: count, meanAbsDifference: sum / count, pixelsOver24: over, maxDifference: max },
+      draw: (f) => {
+        backdrop(ctx, court, z, 380, 215);
+        const base = 235;
+        if (still) {
+          shadow(ctx, 55, base, z);
+          drawView(ctx, c, false, 55, base, z);
+          label(ctx, 'uncut drawing', 55, 12, z, 8);
+          shadow(ctx, 160, base, z);
+          c.reach?.draw(ctx, -1, 160, base, z);
+          label(ctx, 'cut rig at rest\n(derived pieces)', 160, 12, z, 8);
+          ctx.putImageData(diff, 205 * z, 0);
+          label(ctx, 'difference x4', 270, 12, z, 8);
+        } else {
+          const rig = Math.floor(f / 20) % 2 === 1;
+          shadow(ctx, 65, base, z);
+          if (rig) c.reach?.draw(ctx, -1, 65, base, z);
+          else drawView(ctx, c, false, 65, base, z);
+          label(ctx, rig ? 'cut rig at rest' : 'uncut drawing', 65, 12, z, 8);
+        }
+      },
+    };
+  }
+
   // turn / sheet / reach share the stage framing
   const xs = cast.length === 1 ? [454] : [384, 524],
     crop = z === 1 ? { x: 0, y: 0, w: STAGE.width, h: STAGE.height } : { x: (xs[0] + xs[xs.length - 1]) / 2 - (cast.length === 1 ? 130 : 200), y: 215, w: cast.length === 1 ? 260 : 400, h: 260 },
@@ -496,7 +560,7 @@ window.__matched = {
     return canvas.toDataURL('image/png');
   },
 };
-document.getElementById('nav')!.innerHTML = ['floor', 'turn', 'overlay', 'sheet', 'reach']
+document.getElementById('nav')!.innerHTML = ['floor', 'turn', 'overlay', 'sheet', 'reach', 'rest', 'restalt']
   .flatMap((mode) => ['doug', 'dan', 'both'].map((c) => `<a href="?mode=${mode}&c=${c}&zoom=${mode === 'overlay' ? 1 : 3}">${mode} ${c}</a>`))
   .join('');
 window.__matched

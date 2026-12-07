@@ -43,7 +43,7 @@ const png = (data) => Buffer.from(data.split(',')[1], 'base64'),
     writeFileSync(resolve(out, file), png(await page.evaluate(() => window.__matched.draw(0))));
     console.log(resolve(out, file));
   },
-  video = async (options, name) => {
+  video = async (options, name, keep = true) => {
     const scene = await setup(options),
       dir = resolve(out, `frames/${name}`);
     rmSync(dir, { recursive: true, force: true });
@@ -52,6 +52,7 @@ const png = (data) => Buffer.from(data.split(',')[1], 'base64'),
       writeFileSync(resolve(dir, `${String(f).padStart(5, '0')}.png`), png(await page.evaluate((n) => window.__matched.draw(n), f)));
     // even dimensions for yuv420p
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '60', '-i', resolve(dir, '%05d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', resolve(out, `${name}.mp4`)]);
+    if (!keep) rmSync(dir, { recursive: true, force: true });
     console.log(resolve(out, `${name}.mp4`), `${scene.frames} frames`);
     return scene;
   };
@@ -76,8 +77,18 @@ try {
     if (want('reach') && c !== 'both') {
       const has = await setup({ mode: 'reach', c, zoom: 1 });
       if (has.frames > 1) {
+        const rest = [];
+        for (const zoom of [1, 3]) {
+          const file = `reach${tag}-rest-compare${zoom > 1 ? '-3x' : ''}.png`,
+            scene = await setup({ mode: 'rest', c, zoom });
+          writeFileSync(resolve(out, file), png(await page.evaluate(() => window.__matched.draw(0))));
+          rest.push(scene.info);
+        }
+        writeFileSync(resolve(out, `reach${tag}-rest-compare.json`), JSON.stringify(rest, null, 2) + '\n');
+        console.log(JSON.stringify(rest));
+        await video({ mode: 'restalt', c, zoom: 3 }, `reach${tag}-rest-alternate-3x`, false);
         await video({ mode: 'reach', c, zoom: 1 }, `reach${tag}`);
-        await video({ mode: 'reach', c, zoom: 3 }, `reach${tag}-3x`);
+        await video({ mode: 'reach', c, zoom: 3 }, `reach${tag}-3x`, false);
         await still({ mode: 'sheet', c, zoom: 2, turn: -1 }, `reach${tag}-sheet.png`);
       } else console.log(`${c}: no reach rig, skipped`);
     }
