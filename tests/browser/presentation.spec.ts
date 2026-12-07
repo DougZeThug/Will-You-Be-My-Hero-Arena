@@ -67,7 +67,7 @@ test('Presentation: the HUD thins, never vanishes, in the basketball flight path
   expect(s.rendering.presentation.protectedPoints.length).toBeGreaterThan(0);
   // The sign fades under the ball; it is never switched off.
   expect(s.rendering.presentation.fade.header).toBeLessThan(1);
-  expect(s.rendering.presentation.fade.header).toBeGreaterThanOrEqual(0.35);
+  expect(s.rendering.presentation.fade.header).toBeGreaterThanOrEqual(0.5);
   await checkpoint(page, 'result');
   const result = await page.evaluate(
     () => window.__HERO_ARENA__.getState() as any,

@@ -101,7 +101,7 @@ const INK = '#121615';
 /** A board is fully printed once a projectile is this far (HUD px) from it,
  * and never thinner than the floor while one crosses it. */
 const FADE_GAP = 48,
-  FADE_FLOOR = 0.35;
+  FADE_FLOOR = 0.5;
 const layoutFor = (playerCount: number) =>
   playerCount > 2 ? COMPACT_PANEL : LARGE_PANEL;
 const panelOrigin = (layout: PlayerPanelLayout, i: number) => ({
