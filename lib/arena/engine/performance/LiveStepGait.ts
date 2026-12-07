@@ -11,6 +11,9 @@
  * throwing stance; when the body stops, a foot left away from its stance
  * takes one short closing step. Nothing here feeds back into the rules.
  *
+ * Reduced motion keeps the stepping on purpose: without it the feet would
+ * slide under the moving body, which is the larger motion artifact.
+ *
  * Units: stage px along the axis the rig faces; `lift` is px above the ground.
  */
 export const LIVE_GAIT = {
@@ -24,14 +27,14 @@ export const LIVE_GAIT = {
    * lift in proportion, never less than `liftFloor` of it. */
   lift: 7,
   liftStride: 21,
-  liftFloor: 0.3,
+  liftFloor: 0.15,
   /** Fastest a swinging foot may travel (px per step). A landing that moves
    * late in a swing (a stop, a reversal) is followed only as far as the foot
    * can reach at this speed; the next step closes what is left. */
   footSpeed: 3.5,
   /** A planted foot further than this from its stance closes once the body
    * stands still (px). */
-  tolerance: 3,
+  tolerance: 1,
   /** Body travel per step below which it counts as standing (px). */
   still: 0.02,
   /** Body travel per step beyond which it was placed, not walked (px): the
@@ -57,6 +60,8 @@ interface Foot {
     steps: number;
     /** Lift as a fraction of a full swing's. */
     height: number;
+    /** A closing step back to the stance (the body is standing). */
+    closing: boolean;
   };
 }
 const SIDES: readonly FootSide[] = ['L', 'R'];
@@ -74,7 +79,6 @@ export class LiveStepGait {
     public x: number,
     /** Stance x of each ankle target from the body (px). */
     readonly home: Readonly<Record<FootSide, number>>,
-    readonly config: typeof LIVE_GAIT = LIVE_GAIT,
   ) {
     this.feet = {
       L: { x: x + home.L, lift: 0 },
@@ -89,7 +93,7 @@ export class LiveStepGait {
     };
   }
   get walking() {
-    return Math.abs(this.v) > this.config.still;
+    return Math.abs(this.v) > LIVE_GAIT.still;
   }
   /** Both feet are down in their stance and the body is standing. */
   get settled() {
@@ -99,7 +103,7 @@ export class LiveStepGait {
         (side) =>
           !this.feet[side].swing &&
           Math.abs(this.feet[side].x - this.x - this.home[side]) <=
-            this.config.tolerance,
+            LIVE_GAIT.tolerance,
       )
     );
   }
@@ -110,8 +114,16 @@ export class LiveStepGait {
    * foot lands ahead of its stance by half of what the body covers while it
    * is down, so its plants straddle the stance. */
   private landing(side: FootSide, stepsLeft: number) {
-    const c = this.config;
-    if (!this.walking) return this.x + this.home[side];
+    const c = LIVE_GAIT;
+    if (!this.walking) {
+      // Standing: the stance. A foot already in the air is not pulled back
+      // behind where it is; it comes down and a short closing step follows.
+      const stance = this.x + this.home[side],
+        s = this.feet[side].swing,
+        at = this.feet[side].x;
+      if (!s || s.closing) return stance;
+      return s.target >= s.from ? Math.max(stance, at) : Math.min(stance, at);
+    }
     return (
       this.x +
       this.v * stepsLeft +
@@ -121,7 +133,7 @@ export class LiveStepGait {
   }
   /** One fixed step with the body now at `x`. */
   step(x: number) {
-    const c = this.config,
+    const c = LIVE_GAIT,
       moved = x - this.x;
     this.before = this.copy();
     if (!Number.isFinite(x)) return;
@@ -198,6 +210,7 @@ export class LiveStepGait {
       target,
       t: 0,
       steps,
+      closing: !this.walking,
       height: Math.max(
         c.liftFloor,
         Math.min(1, Math.abs(target - from) / c.liftStride),
