@@ -1,0 +1,92 @@
+{
+  "note": "Hand-marked landmark rows, foot contacts and joints, in source pixels of each byte-preserved drawing (x right, y down). Rows were read from column colour scans of the drawings and checked on the overlay (work/qa/matched/landmarks-overlay-*.png). Joints inside the silhouette are estimates from the drawn anatomy, not measured pivots. 'shoulder' is the top of the shoulder mass and is the least certain row (about +/-1.5% of height). Ready-art sides are screen sides; profile sides are near (camera side) and far.",
+  "gameHeightPx": 218,
+  "doug": {
+    "ankleLabel": "sock top",
+    "shirtLabel": "overshirt hem",
+    "ready": {
+      "file": "source-art/doug-matched-views/original_ready_unchanged.png",
+      "rows": { "headTop": 6, "brow": 41, "chin": 105, "shoulder": 122, "sleeveHem": 203, "teeHem": 309, "shirtHem": 316, "shortsHem": 397, "knee": 417, "ankle": 506 },
+      "feet": {
+        "left": { "x0": 30, "x1": 125, "sole": 565, "ankleRow": 500 },
+        "right": { "x0": 184, "x1": 253, "sole": 583, "ankleRow": 512 }
+      },
+      "joints": {
+        "neck": [150, 112],
+        "shoulderL": [58, 138], "shoulderR": [207, 132],
+        "elbowL": [40, 228], "elbowR": [228, 226],
+        "wristL": [36, 292], "wristR": [232, 288],
+        "hipL": [100, 318], "hipR": [166, 318],
+        "kneeL": [95, 418], "kneeR": [186, 416],
+        "ankleL": [98, 514], "ankleR": [208, 522],
+        "toeL": [45, 560], "toeR": [226, 580]
+      }
+    },
+    "profile": {
+      "file": "source-art/doug-matched-views/doug_profile_right_review.png",
+      "rows": { "headTop": 36, "brow": 142, "chin": 323, "shoulder": 385, "sleeveHem": 598, "teeHem": 939, "shirtHem": 972, "shortsHem": 1245, "knee": 1322, "ankle": 1658 },
+      "feet": {
+        "near": { "x0": 165, "x1": 478, "sole": 1855, "ankleRow": 1672 },
+        "far": { "x0": 400, "x1": 701, "sole": 1813, "ankleRow": 1645 }
+      },
+      "joints": {
+        "neck": [395, 322],
+        "shoulderNear": [300, 440],
+        "elbowNear": [270, 745],
+        "wristNear": [338, 985],
+        "handTipNear": [370, 1122],
+        "wristFar": [575, 905],
+        "handTipFar": [578, 1098],
+        "hip": [385, 1040],
+        "kneeNear": [350, 1335], "kneeFar": [480, 1310],
+        "ankleNear": [262, 1720], "ankleFar": [455, 1690],
+        "heelNear": [172, 1840], "heelFar": [408, 1792],
+        "toeNear": [470, 1840], "toeFar": [695, 1795]
+      }
+    }
+  },
+  "dan": {
+    "ankleLabel": "ankle bone",
+    "shirtLabel": "tee hem",
+    "ready": {
+      "file": "source-art/dan-matched-views/original_ready_unchanged.png",
+      "rows": { "headTop": 7, "brow": 61, "chin": 104, "shoulder": 129, "sleeveHem": 195, "shirtHem": 297, "shortsHem": 401, "knee": 420, "ankle": 550 },
+      "feet": {
+        "left": { "x0": 1, "x1": 60, "sole": 590, "ankleRow": 552 },
+        "right": { "x0": 143, "x1": 243, "sole": 578, "ankleRow": 548 }
+      },
+      "joints": {
+        "neck": [135, 112],
+        "shoulderL": [52, 142], "shoulderR": [176, 142],
+        "elbowL": [40, 236], "elbowR": [200, 240],
+        "wristL": [50, 312], "wristR": [206, 318],
+        "hipL": [85, 316], "hipR": [156, 316],
+        "kneeL": [76, 420], "kneeR": [172, 420],
+        "ankleL": [32, 552], "ankleR": [180, 548],
+        "toeL": [30, 586], "toeR": [216, 574]
+      }
+    },
+    "profile": {
+      "file": "source-art/dan-matched-views/dan_profile_right_review.png",
+      "rows": { "headTop": 19, "brow": 157, "chin": 334, "shoulder": 400, "sleeveHem": 595, "shirtHem": 945, "shortsHem": 1272, "knee": 1370, "ankle": 1825 },
+      "feet": {
+        "near": { "x0": 100, "x1": 427, "sole": 1935, "ankleRow": 1845 },
+        "far": { "x0": 388, "x1": 726, "sole": 1888, "ankleRow": 1805 }
+      },
+      "joints": {
+        "neck": [385, 345],
+        "shoulderNear": [285, 440],
+        "elbowNear": [250, 765],
+        "wristNear": [318, 1010],
+        "handTipNear": [340, 1138],
+        "wristFar": [520, 1000],
+        "handTipFar": [525, 1122],
+        "hip": [360, 1040],
+        "kneeNear": [335, 1385], "kneeFar": [465, 1360],
+        "ankleNear": [225, 1845], "ankleFar": [470, 1805],
+        "heelNear": [105, 1900], "heelFar": [395, 1860],
+        "toeNear": [410, 1915], "toeFar": [715, 1875]
+      }
+    }
+  }
+}
