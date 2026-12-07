@@ -198,18 +198,16 @@ export class LiveArenaScene extends Phaser.Scene {
   }
   /** The sign's line under the title. Turn-based events name the turn's phase
    * (AIMING · PRACTICE). The others have one playing phase, named after the
-   * event itself, which the title already says, so the line is just PRACTICE. */
+   * event itself, which the title already says, so the line is just PRACTICE.
+   * Every event ends on FINAL · PRACTICE, the word Watch uses. */
   private phaseLine(view: LiveView) {
-    const turns = !!view.attempts,
-      word = this.session.paused
-        ? 'PAUSED'
-        : view.finished
-          ? turns
-            ? 'FINISHED'
-            : 'FINAL'
-          : view.phase === this.session.config.event
-            ? ''
-            : view.phase;
+    const word = this.session.paused
+      ? 'PAUSED'
+      : view.finished
+        ? 'FINAL'
+        : view.phase === this.session.config.event
+          ? ''
+          : view.phase;
     return word ? `${word} · PRACTICE` : 'PRACTICE';
   }
   update(_time: number, delta: number) {
@@ -300,9 +298,11 @@ export class LiveArenaScene extends Phaser.Scene {
           view.metric === 'health'
             ? `ENERGY ${Math.ceil(c.stamina)}`
             : view.attempts
-              ? view.active === c.id
-                ? view.phase
-                : 'WAITING'
+              ? view.finished
+                ? 'FINAL'
+                : view.active === c.id
+                  ? view.phase
+                  : 'WAITING'
               : `STAMINA ${Math.ceil(c.stamina)}`,
         ...view.attempts?.[c.id],
         meter: (view.metric === 'health' ? c.health : c.stamina) / 100,
