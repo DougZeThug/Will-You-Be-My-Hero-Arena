@@ -626,6 +626,118 @@ export async function testLiveThrow({ check }) {
       'The landing is decided at the release input, not at the launch step',
     ),
   );
+  // --- The bag carries the hand's speed out of the release (display only). --
+  {
+    const { flightProgress, flightPosition, launchPace, LAUNCH_PACE_MAX } =
+      await import('../.test-build/engine/events/precision/PrecisionPhysics.mjs');
+    const flight = {
+      id: 'f',
+      owner: 'p0',
+      origin: { x: 295, y: 459 },
+      target: { x: 980, y: 544 },
+      age: 0,
+      duration: 0.88,
+      arc: 66,
+      spin: 0.6,
+    };
+    for (const pace of [1, 1.5, 2.2, 3, 4, LAUNCH_PACE_MAX]) {
+      check(() => assert.equal(flightProgress(0, pace), 0));
+      check(() => assert.ok(Math.abs(flightProgress(1, pace) - 1) < 1e-12));
+      check(() =>
+        assert.ok(
+          Math.abs(flightProgress(1e-6, pace) / 1e-6 - pace) < 1e-3,
+          'The first step leaves at the launch pace',
+        ),
+      );
+      let last = 0,
+        slope = Infinity;
+      for (let i = 1; i <= 200; i++) {
+        const u = flightProgress(i / 200, pace),
+          d = (u - last) * 200;
+        check(() =>
+          assert.ok(d > 0.2, `Pace ${pace}: never stalls or reverses`),
+        );
+        check(() =>
+          assert.ok(d <= slope + 1e-9, `Pace ${pace}: never speeds up again`),
+        );
+        slope = d;
+        last = u;
+      }
+      // Same path, same landing and landing time: only the pace changes.
+      const paced = { ...flight, launch: pace };
+      for (const age of [0, 0.88]) {
+        const a = flightPosition({ ...flight, age }),
+          b = flightPosition({ ...paced, age });
+        check(() => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-9));
+      }
+    }
+    for (let i = 0; i <= 50; i++)
+      check(() => assert.equal(flightProgress(i / 50, 1), i / 50));
+    // The pace follows the hand along the path's first direction, clamped.
+    const even = Math.hypot(685, 85 - Math.PI * 66) / (0.88 * 60);
+    check(() =>
+      assert.ok(Math.abs(launchPace(flight, { x: 0, y: 0 }) - 1) < 1e-12),
+    );
+    check(() => assert.equal(launchPace(flight, { x: -30, y: 0 }), 1));
+    check(() =>
+      assert.equal(launchPace(flight, { x: 500, y: -80 }), LAUNCH_PACE_MAX),
+    );
+    check(() => assert.equal(launchPace(flight, { x: NaN, y: 0 }), 1));
+    const along = launchPace(flight, { x: 25, y: -21 });
+    check(() => assert.ok(along > 1.8 && along < 2.6 && along < 33 / even));
+  }
+  // A counted throw with a hand velocity paces its flight; without one (and
+  // for every marker-fired throw) the flight is exactly as it always was.
+  {
+    const run = (velocity) => {
+      const s = new ArenaSession(config('counted-pace', false));
+      for (let i = 0; i < 96; i++) s.advance(1 / 60);
+      const c = s.characters[0];
+      c.planThrowRelease = () => 12;
+      if (velocity) c.throwHandVelocity = () => velocity;
+      s.inject('p0', 'charge', 1);
+      for (let i = 0; i < 63; i++) s.advance(1 / 60);
+      s.inject('p0', 'charge', 0);
+      const path = [];
+      let guard = 0;
+      while (c.substate !== 'result' && guard++ < 200) {
+        s.advance(1 / 60);
+        const bag = s
+          .snapshot()
+          .objects.find((o) => o.id.startsWith('live-bag'));
+        if (bag && c.substate === 'flight') path.push([bag.x, bag.y]);
+      }
+      const out = {
+        path,
+        launch: undefined,
+        bags: s.event.bags.map((b) => [b.x, b.y, b.points]),
+        time: s.time,
+      };
+      s.destroy();
+      return out;
+    };
+    const even = run(),
+      paced = run({ x: 25, y: -21 });
+    check(() =>
+      assert.deepEqual(paced.bags, even.bags, 'Same landing and score'),
+    );
+    check(() => assert.equal(paced.time, even.time, 'Same landing time'));
+    check(() => assert.equal(paced.path.length, even.path.length));
+    // On its launch step the bag is still in the hand (the flight origin).
+    check(() => assert.deepEqual(paced.path[0], even.path[0]));
+    const step = (p) => Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]);
+    check(() =>
+      assert.ok(
+        step(paced.path) > step(even.path) * 1.8,
+        'The paced bag leaves faster than the even pace',
+      ),
+    );
+    check(() =>
+      assert.ok(
+        paced.path.every((p, i) => i === 0 || p[0] > paced.path[i - 1][0]),
+      ),
+    );
+  }
   // A count can never outlast the watchdog that guards a markerless clip.
   check(() => assert.equal(human(40, () => 10000).toFlight, 59));
   // Precision mode is latched at the release input with the window: one that

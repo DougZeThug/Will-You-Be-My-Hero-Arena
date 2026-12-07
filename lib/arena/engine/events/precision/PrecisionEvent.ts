@@ -58,6 +58,7 @@ const MISS_X = 490,
 import {
   precisionTarget,
   flightPosition,
+  launchPace,
   resolvePrecisionLanding,
   type PrecisionBag,
   type PrecisionFlight,
@@ -216,7 +217,7 @@ export class PrecisionEvent implements PlayableArenaEvent {
   }
   /** Fire the throw (from the `release` marker, the counted release step of a
    * rig that times its own swing, or the THROW_TIMEOUT watchdog). */
-  private releaseBag(c: ArenaCharacter) {
+  private releaseBag(c: ArenaCharacter, counted = false) {
     const target = precisionTarget(),
       error = this.releasePower - this.ideal(),
       accuracy = c.stats.event(
@@ -278,6 +279,10 @@ export class PrecisionEvent implements PlayableArenaEvent {
       arc: SHOTS[this.shot].arc,
       spin: SHOTS[this.shot].spin,
     };
+    // Display only: a counted throw leaves at the drawn hand's pace and is
+    // shown in the hand on its launch step (see `update`).
+    const hand = counted ? c.throwHandVelocity?.() : undefined;
+    if (hand) this.flight.launch = launchPace(this.flight, hand);
     this.state = c.substate = 'flight';
     this.launchIn = undefined;
     this.ctx.emit({ kind: 'audio', name: 'release', player: c.id });
@@ -301,13 +306,18 @@ export class PrecisionEvent implements PlayableArenaEvent {
     // A counted throw fires on its step: this runs after the characters'
     // update, so the rig has just reached its release pose. Otherwise the
     // watchdog covers a markerless throw clip; see THROW_TIMEOUT.
-    if (
-      this.state === 'throwing' &&
-      (this.launchIn !== undefined
-        ? --this.launchIn <= 0
-        : time - this.throwAt > THROW_TIMEOUT)
-    )
-      this.releaseBag(c);
+    // A counted bag is still in the hand on its launch step and flies from
+    // the next one (every counted flight lands one step later, consistently);
+    // a marker-fired bag keeps its first step, as it always had.
+    let inHand = false;
+    if (this.state === 'throwing') {
+      if (this.launchIn !== undefined) {
+        if (--this.launchIn <= 0) {
+          this.releaseBag(c, true);
+          inHand = true;
+        }
+      } else if (time - this.throwAt > THROW_TIMEOUT) this.releaseBag(c);
+    }
     if (['aiming', 'charging'].includes(this.state)) {
       c.body.x = clamp(c.body.x + c.moveIntent.x * dt * 35, 165, 350);
       this.aim.x = clamp(this.aim.x + c.aimIntent.x * dt * 0.65, -1, 1);
@@ -315,7 +325,7 @@ export class PrecisionEvent implements PlayableArenaEvent {
       if (this.state === 'charging' && time - this.chargeAt > 2.2)
         this.action(c, 'release', {});
     }
-    if (this.flight) {
+    if (this.flight && !inHand) {
       this.flight.age += dt;
       if (this.flight.age >= this.flight.duration) {
         const bag = resolvePrecisionLanding(this.flight, this.bags, this.shot);

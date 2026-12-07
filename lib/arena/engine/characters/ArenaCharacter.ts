@@ -61,6 +61,10 @@ export class ArenaCharacter implements ControllableEntity {
    * (puppet rigs, headless sessions): the throw clip's `release` marker fires
    * the throw. */
   planThrowRelease?: () => number | undefined;
+  /** The same presentation's drawn throwing hand velocity on the step it let
+   * go (stage px per fixed step). Display only: the rules pace the bag's
+   * first steps along its already decided path with it. */
+  throwHandVelocity?: () => { x: number; y: number } | undefined;
   constructor(
     readonly id: string,
     readonly profile: CharacterProfile,

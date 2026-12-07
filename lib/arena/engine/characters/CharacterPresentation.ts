@@ -44,6 +44,8 @@ export class CharacterPresentation {
   private throwClock?: LiveThrowClock | null;
   /** Footwork under a body the rules slide along the throwing line. */
   private gait?: LiveStepGait;
+  /** Drawn hand velocity on the latest release step (px per fixed step). */
+  private releaseVelocity?: { x: number; y: number };
   private facing?: number;
   private flipFrom = 1;
   private flipAt = -Infinity;
@@ -76,6 +78,7 @@ export class CharacterPresentation {
       this.rig.live?.setSwoosh?.(false);
       character.setPresentedHand(() => this.hand());
       character.planThrowRelease = () => this.planRelease();
+      character.throwHandVelocity = () => this.releaseVelocity;
       character.attach({
         can: () => false,
         perform: () => false,
@@ -83,6 +86,7 @@ export class CharacterPresentation {
         cleanup: () => {
           character.setPresentedHand();
           character.planThrowRelease = undefined;
+          character.throwHandVelocity = undefined;
         },
       });
     }
@@ -365,6 +369,7 @@ export class CharacterPresentation {
     if (id === null) return;
     this.performanceAction = id;
     this.resultReported = false;
+    this.releaseVelocity = undefined;
     clock?.press();
   }
   /** The rules ask at the release action (ArenaCharacter.planThrowRelease):
@@ -423,10 +428,20 @@ export class CharacterPresentation {
       this.performanceAction !== null &&
       performance.segmentClip === PERFORMANCE_CLIPS.underhand
     ) {
-      for (const op of clock.step(performance.segmentTime).ops)
+      const step = clock.step(performance.segmentTime),
+        before = step.release ? this.hand() : undefined;
+      for (const op of step.ops)
         if ('enter' in op)
           performance.reenter(this.performanceAction, op.enter, op.fade);
         else performance.advance(op.advance);
+      // The bag leaves on this step: it carries what the hand just did.
+      if (before) {
+        const after = this.hand();
+        this.releaseVelocity = {
+          x: after.x - before.x,
+          y: after.y - before.y,
+        };
+      }
     } else {
       // The take plays on at its own speed (and every other clip always).
       if (clock?.active) clock.reset();
