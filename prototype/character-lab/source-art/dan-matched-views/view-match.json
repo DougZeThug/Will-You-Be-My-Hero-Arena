@@ -1,0 +1,37 @@
+{
+  "canonical_view": {
+    "path": "public/assets/dan/ready.png",
+    "git_blob": "e854a45f41d517ce597ad8275a2878079a4f1140",
+    "solid_alpha_bbox_ltrb": [
+      0,
+      0,
+      244,
+      595
+    ]
+  },
+  "pose_candidate": {
+    "file": "dan_profile_right_review.png",
+    "solid_alpha_bbox_ltrb": [
+      86,
+      5,
+      729,
+      1949
+    ],
+    "size_px": [
+      802,
+      1960
+    ],
+    "ground_y": 1948,
+    "orientation": "right-facing near-profile",
+    "usage": "review; not cut or rigged"
+  },
+  "reference_profile": {
+    "path": "lab/loongbones/assets/cornhole-side-v3/dan_source.png",
+    "git_blob": "d3f0db381314a9ba1b1c7e8f0c9acfba7c92e5ab"
+  },
+  "files_sha256": {
+    "original_ready_unchanged.png": "9e4f377946e971e1fab1b453f7a1bde4b6c5eeec19f54537f1224c4ebb7c8cda",
+    "dan_profile_right_review.png": "89d74acfadc15ee35abef61ed24c73c5b628c4ea9de91a945a6d3d85b496f020",
+    "Arena - Dan view match.pdf": "daa3e28e956f316e220fa5f9f783c9caafbf29b14b64ccfb6a0c34566412aef2"
+  }
+}
