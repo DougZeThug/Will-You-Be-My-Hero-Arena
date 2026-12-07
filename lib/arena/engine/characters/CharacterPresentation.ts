@@ -11,6 +11,7 @@ import { presentedTime } from './PresentationClock';
 import { PERFORMANCE_CLIPS } from '../performance/ClipNames';
 import { LIVE_THROW, LiveThrowClock } from '../performance/LiveThrowClock';
 import { LiveStepGait } from '../performance/LiveStepGait';
+import { RECEDE } from '../objects/CardPortal';
 import {
   chooseView,
   viewWidths,
@@ -46,6 +47,8 @@ export class CharacterPresentation {
   private gait?: LiveStepGait;
   /** Drawn hand velocity on the latest release step (px per fixed step). */
   private releaseVelocity?: { x: number; y: number };
+  /** Where a side-view Play rig's soles sit, from the body's ground line. */
+  private shadowDrop = 2;
   private facing?: number;
   private flipFrom = 1;
   private flipAt = -Infinity;
@@ -95,7 +98,11 @@ export class CharacterPresentation {
       this.front.hideShadow?.();
     }
     this.rig.hideShadow?.();
-    this.shadow = scene.add.ellipse(0, 0, 80, 10, 0x201a13, 0.26);
+    // A side-view Play rig (running, fighting) gets a ground shadow big and
+    // dark enough to read as contact; the puppet path keeps its own.
+    this.shadow = this.rig.drive
+      ? scene.add.ellipse(0, 0, 120, 18, 0x201a13, 1)
+      : scene.add.ellipse(0, 0, 80, 10, 0x201a13, 0.26);
     this.shadow.setVisible(!this.rig.performance);
     this.glow = scene.add.graphics();
     this.card = scene.add.container(0, 0, [
@@ -237,12 +244,27 @@ export class CharacterPresentation {
       .setScale(b.scale * (1 - b.z / 600) * q.x, b.scale)
       .setDepth(b.y - 2)
       .setAlpha(0.27 * Math.max(0.2, 1 - b.z / 150));
-    this.card
-      .setPosition(b.x - 83, b.y - 8)
-      .setDepth(b.y - 1)
-      .setScale(0.74)
-      .setAlpha(0.8);
+    this.placeCard(b, b.y - 1, time);
     this.entranceGlow(u);
+  }
+  /** The collectible card behind its character: it stands on the court for
+   * the entrance, then steps back and fades out as Watch's does (CardPortal
+   * RECEDE), so it does not stand on the playing surface under the action.
+   * Reduced motion steps straight back without the ease. */
+  private placeCard(b: { x: number; y: number }, depth: number, time: number) {
+    const since = time - this.index * 0.2 - 1.05,
+      k =
+        since <= 0
+          ? 0
+          : this.reduced
+            ? 1
+            : smoothstep(clamp(since / RECEDE.seconds));
+    this.card
+      .setPosition(b.x - 83 + RECEDE.dx * k, b.y - 8)
+      .setDepth(depth)
+      .setScale(0.74 * (1 - (1 - RECEDE.scale) * k))
+      .setAlpha(0.8 * (1 - (1 - RECEDE.alpha) * k))
+      .setVisible(k < 1);
   }
   private entranceGlow(u: number) {
     this.glow.clear();
@@ -287,18 +309,24 @@ export class CharacterPresentation {
       squash: this.reduced ? { x: 1, y: 1 } : this.squash(shown),
     });
     this.driven = true;
+    // The rig draws its soles above the body's ground line: the shadow goes
+    // under the lower ankle (measured while grounded, kept through a jump).
+    if (b.z <= 0.5) {
+      const sole =
+        Math.max(this.rig.socket('footL').y, this.rig.socket('footR').y) +
+        7 * b.scale;
+      if (Number.isFinite(sole)) this.shadowDrop = sole - b.y;
+    }
+    // Smaller and lighter while airborne, never fainter than 0.3.
+    const air = clamp(b.z / 160);
     this.shadow
-      .setPosition(b.x, b.y + 2)
-      .setScale(b.scale * (1 - b.z / 600), b.scale)
+      .setPosition(b.x, b.y + this.shadowDrop)
+      .setScale(b.scale * (1 - 0.35 * air))
       .setDepth(b.y - 2)
-      .setAlpha(0.27 * Math.max(0.2, 1 - b.z / 150));
+      .setAlpha(0.4 - 0.1 * air);
     // The card trails its runner but sorts behind the runner in the next lane
     // up (lanes are 62 px apart), so it never hides a profile stride.
-    this.card
-      .setPosition(b.x - 83, b.y - 8)
-      .setDepth(b.y - 45)
-      .setScale(0.74)
-      .setAlpha(0.8);
+    this.placeCard(b, b.y - 45, time);
     this.entranceGlow(clamp((time - this.index * 0.2) / 1.05));
   }
   /** The live throw clock for this rig's underhand take. */
