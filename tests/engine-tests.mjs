@@ -81,6 +81,10 @@ export async function testEngine({check,setup,m,s,a}){
   check(()=>assert.ok(shown>1000,'confetti is still thrown'));}
  // Score callouts, score pulse and the FINAL stamp are pure functions of recording time.
  const moments=await import('../.test-build/engine/presentation/score-moments.mjs'),timeline=await import('../.test-build/match-timeline.mjs');
+ // The stamp lands from at most 1.15x (318 px between the posts * 1.15 stays
+ // clear of the nameplates at x 336 and 944) and settles exactly at rest.
+ for(let age=-.1;age<1;age+=1/240){const k=moments.stampScale(age,false);check(()=>assert.ok(k>=1&&k<=moments.STAMP_IN_SCALE+1e-12));check(()=>assert.equal(moments.stampScale(age,true),1));}
+ check(()=>assert.equal(moments.stampScale(moments.STAMP_IN_SECONDS,false),1));check(()=>assert.ok(640+318*moments.STAMP_IN_SCALE/2+8<944));
  for(const sport of ['cornhole','football','pong','basketball'])for(let i=0;i<4;i++){
   const rec=s.simulate(setup(sport,'moments-'+i));
   for(const [j,a] of rec.attempts.entries()){

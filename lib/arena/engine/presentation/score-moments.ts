@@ -78,3 +78,15 @@ export function finalStamp(rec: Recording, time: number) {
     win: !!winner,
   };
 }
+
+/** The FINAL stamp's stamp-in: its scale over its fitted size at `age`
+ * seconds. It lands from at most STAMP_IN_SCALE, so even its first frame
+ * stays between the sign's posts and clear of both nameplates. Reduced
+ * motion shows it at rest. */
+export const STAMP_IN_SCALE = 1.15,
+  STAMP_IN_SECONDS = 0.18;
+export function stampScale(age: number, reduced: boolean) {
+  if (reduced) return 1;
+  const u = Math.min(1, Math.max(0, age / STAMP_IN_SECONDS));
+  return 1 + (STAMP_IN_SCALE - 1) * (1 - u) ** 2;
+}

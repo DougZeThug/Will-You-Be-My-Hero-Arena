@@ -6,6 +6,7 @@ import {
   type PresentationState,
 } from './ArenaTheme';
 import { confettiAt } from './confetti';
+import { stampScale } from './score-moments';
 export { confettiAt } from './confetti';
 
 interface Offset {
@@ -417,9 +418,8 @@ export class ArenaHud {
         labels.scoreFit * (1 + (state.players[i]?.pulse ?? 0)),
       );
     if (state.banner) {
-      const u = Math.min(1, Math.max(0, state.banner.age / 0.18));
       this.banner.setScale(
-        this.bannerFit * (state.reduced ? 1 : 1 + 0.6 * (1 - u) ** 2),
+        this.bannerFit * stampScale(state.banner.age, !!state.reduced),
       );
     }
     this.confetti.clear();
