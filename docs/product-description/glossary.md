@@ -107,7 +107,7 @@ The default is 3 for a win, 1 for a draw, 0 for a loss, an allowance of 4, and c
 
 **Connected rig.** A drawing of a character whose limbs are joined to the body so it can be animated freely. A card needs one to be used in Play. Dan and Doug have one built in; only some installed packs include one.
 
-**Side-view rig and front-view puppet.** The two ways a character is drawn. Dan and Doug are drawn from the side for cornhole (Watch and Play) and for Play running and fighting. In The collection's preview on a cornhole court, the side view is used only for the plain idle preview. Every other case uses the front-facing cut-out puppet, with a quick paper-flip turn between the two.
+**Side-view rig and front-view puppet.** The two ways a character is drawn. Dan and Doug are drawn from the side for cornhole (Watch and Play) and for Play running and fighting. In The collection's preview on a cornhole court, the side view is used only for the plain idle preview. Every other case uses the front-facing cut-out puppet, with a quick paper-flip turn between the two. With Reduced motion on, the view switches at once with no flip.
 
 **Previewed card.** The card selected in The collection, whose details and character are showing. It is Dan's card when the page loads, and then whichever card was last previewed, across tab switches, until a reload. A newly installed card becomes the previewed card.
 

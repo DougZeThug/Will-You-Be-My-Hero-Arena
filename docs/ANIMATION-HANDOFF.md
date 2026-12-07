@@ -73,8 +73,9 @@ Play running and fighting (side-view motion rig):
    presented body (position, step-displacement velocity, height) into the
    motor the animator reads (`CharacterRig.drive`), so gaits are fitted to the
    real ground speed and planted feet do not slide. Simulation clip starts
-   drive actions: jump, slide, stumble → hit, combat jab/heavy/dodge/block,
-   hit and heavy hit, finish/win → success.
+   drive actions: jump, slide, stumble → hit, combat jab (lights) and
+   `play.heavy` (every bigger attack), dodge, block, hit and heavy hit,
+   defeat → `play.knockdown`, finish/win → success.
 3. Play tuning lives in `PlayMotionRig` (`PLAY_GAIT`: doubled running stride,
    arm swing back past the hip) and Play-only clips in `authoring/play.ts`.
    The Human Motion Lab proofs keep their defaults (`GaitTuning`) and their
@@ -86,22 +87,40 @@ Play running and fighting (side-view motion rig):
      `active` phase (full extension) lands on the step the simulation
      resolves the hit (its clip's `hitboxOn` marker), and the recovery is
      rate-fitted to end with the simulation's clip. A new action removes a
-     reaction that is still settling.
+     reaction that is still settling. `play.heavy` (cocked wind-up, a step
+     into the punch, overshoot) is fitted the same way. The hit and block
+     effect cues name the attacker (`player`), and `LiveArenaScene` puts the
+     burst on that rig's drawn striking hand once the frame is posed.
+   - **Blocked hits**: the rules start no clip for a blow caught on a guard.
+     `FightingEvent` emits a positionless `guard` effect cue naming the
+     defender; the scene passes its time to the rig (`RigDriveFrame.guardHit`)
+     and the rig plays `play.blockRecoil` on planted feet, then the held block.
+   - **Knockout** (`play.knockdown`): the loser falls back onto the seat and
+     the clip is held on its last pose (`held`), so a knocked-out fighter
+     stays down. `groundContact()` reports where a downed body lies (also
+     the slide); `CharacterPresentation` moves and stretches the shadow.
    - **Hit reactions** (`combat.hit.play`, `combat.heavyHit.play`): the
      knockback travel is the simulation's. The front foot stays locked through
      the impact, the back foot steps and is locked where it lands
      (`STEP_PLANT` marker → `FootLock` at the evaluated ankle), then the front
-     foot is drawn back under the body.
-   - **Jump** (`play.jump`): a hurdle stride fitted to the real airtime. From
+     foot is drawn back under the body. The back step is high and long and
+     the hips recover their height with the front foot's replant, so a blow
+     taken mid-step still reads as a stagger back.
+   - **Jump** (`play.jump`): a hurdle stride fitted to the real airtime. The
+     legs tuck in to the apex and open out again with the arms carried over
+     them; every channel keeps moving, no pose is held. From
      the apex the hidden gait is re-phased (`handBackGait`) so the landing is
      the gait's own near-foot contact; the clip ends on the landing step.
    - **Slide** (`slide`): feet-first, torso laid back under the bar. The drop
-     plays at authored speed, the hold lasts until the head is past a bar met
-     at the AI's look-ahead (at least as long as the simulation's slide), then
-     the get-up rises over the locked far foot and hands back to the gait in
-     mid-stride. The hips run ahead of the simulated body during the hold
-     (`SLIDE_HIPS_AHEAD`); that is pose, not position. The get-up finishes
-     after the simulation's slide has ended.
+     plays at authored speed and the hold lasts until the get-up, which plays
+     at `SLIDE_RISE_RATE` (12 frames) and is timed to end with the
+     simulation's slide. It starts later only while the head is still under a
+     bar met at the AI's look-ahead (a slow slide), so it can end a few frames
+     after the simulation's slide (measured: about 6 at a sprint, 11 at a
+     jog). The get-up rises over the locked far foot and hands back to the
+     gait in mid-stride. The hips run ahead of the simulated body during the
+     hold (`SLIDE_HIPS_AHEAD`); that is pose, not position. No part of the
+     body is posed below the ground line (the near arm lies along the body).
    - Both running clips key every channel the gaits key; add a channel to the
      gaits and it must be keyed there too, or the hidden gait shows through.
 
@@ -109,9 +128,15 @@ View system (`lib/arena/engine/characters/CharacterView.ts`):
 `chooseView` picks the drawn angle that faces the camera: the profile rig for
 travel and exchanges across the screen, the front cut-out puppet for
 camera-facing beats (`ready` before the start, `finished` after the result).
+Once the event has its result (`CharacterPresentation.finished`, set by the
+scene) everyone still standing stays in the front view, also after a
+winner's celebration clip ends; a knocked-out fighter (`state` disabled)
+stays down in profile. The front cut-out beside a side rig is never mirrored.
+After the result the scene draws two standing characters within a body width
+apart (`CharacterPresentation.nudge`, presentation only).
 `CharacterPresentation` keeps both rigs and turns between them with a 0.22 s
 paper flip through edge-on (`viewWidths`), so the two drawings are never on
-screen together. Three-quarter or back drawings would be further views; they
+screen together. Reduced motion switches views and facings at once. Three-quarter or back drawings would be further views; they
 need new art (see the roadmap).
 
 Live throw clock and footwork (Play cornhole only; Watch never uses them):
@@ -415,9 +440,9 @@ State after the smoothness/cartoon/profile passes (branch
   camera cannot look fully real even with the foreshortened elbows and knees.
   Moving them to the side rig needs a seek-safe (stateless or replayable)
   side animator and rig-hand releases like cornhole's; see the roadmap.
-- Fighting uses the proof's near-arm jab and heavy; Play's cross, uppercut,
-  finisher, special and grapple reuse them, and defeat is a dejected gesture,
-  not a knockdown. The far-arm guard stays low (hidden-arm art limit).
+- Fighting uses the proof's near-arm jab for lights and one Play heavy
+  strike for every bigger attack (heavy, uppercut, finisher, special and
+  grapple share it). The far-arm guard stays low (hidden-arm art limit).
 - Numeric checks are not visual proof. Review with
   `node scripts/capture-motion-quality.mjs --label <new> [--cases ...]`
   (frame-exact 60 Hz WebM, frame strips and socket metrics under
