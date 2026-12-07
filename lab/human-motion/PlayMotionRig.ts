@@ -46,9 +46,13 @@ const PLAY_GAIT = { strideScale: 2, armBias: 14, armGain: 1.1 };
 /** A facing change (a cross-up) turns as a quick paper flip over this many
  * seconds of presented time instead of mirroring in one frame. */
 const FLIP_SECONDS = 0.1;
-/** The slide's get-up starts this long before the simulation's slide clip
- * ends; the head then comes up through bar height as the slide ends. */
-const SLIDE_RISE_LEAD = 0.07;
+/** The slide's get-up plays at this rate (the authored 18 frames in 12), so
+ * the runner is up and running with the simulation instead of still rising
+ * well after it. Faster than this pulls the hips backward at running speed. */
+const SLIDE_RISE_RATE = 1.5;
+/** The head stays at slide height for the first part of the get-up, so the
+ * get-up may start this long before the head is past the bar. */
+const SLIDE_RISE_LEAD = 0.08;
 
 /**
  * Side-view (profile) character for Play, on the Human Motion native
@@ -203,7 +207,14 @@ export class PlayMotionRig implements CharacterRig {
           // the head has to be past its far edge before it comes up.
           clear = 42 + SLIDE_HEAD_TRAIL * this.actorScale,
           past = AI_BAR_LOOKAHEAD + clear / Math.max(120, Math.abs(speed)),
-          rise = Math.min(0.8, Math.max(duration, past)) - SLIDE_RISE_LEAD,
+          // The get-up ends with the simulation's slide when the head is
+          // clear of the bar by then; a slow slide that leaves the head
+          // under the bar holds on until it is out.
+          getUp = (end - exit) / 60 / SLIDE_RISE_RATE,
+          rise = Math.min(
+            0.8,
+            Math.max(duration - getUp, past - SLIDE_RISE_LEAD),
+          ),
           held = Math.max(0.1, rise - hold / 60);
         this.pace = {
           revision: state.revision,
@@ -211,8 +222,8 @@ export class PlayMotionRig implements CharacterRig {
             { at: hold / 60, rate: (exit - hold) / 60 / held },
             {
               at: exit / 60,
-              rate: 1,
-              handBack: (end - exit) / 60 + SIM_STEP,
+              rate: SLIDE_RISE_RATE,
+              handBack: getUp + SIM_STEP,
               phase: SLIDE_HAND_BACK_PHASE,
             },
           ],

@@ -103,18 +103,21 @@ export function addPlayRunning(library: LibraryBuilder, id: string) {
         [x + 6, -10],
         [end, -7],
       ],
-      // Near arm trails to the ground behind; far arm reaches low ahead.
+      // Near arm lies along the body with the hand on the thigh: the
+      // shoulder is a forearm's length off the ground, so an arm trailing
+      // behind would hang its hand below the ground line. Far arm reaches
+      // low ahead.
       upper_arm_L: [
         [0, 20],
-        [h, 84],
-        [x, 80],
-        [x + 6, 40],
+        [h, 16],
+        [x, 12],
+        [x + 6, 30],
         [end, 42],
       ],
       forearm_L: [
         [0, -70],
-        [h, -14],
-        [x, -18],
+        [h, -44],
+        [x, -48],
         [x + 6, -70],
         [end, -52],
       ],
@@ -165,8 +168,10 @@ export function addPlayRunning(library: LibraryBuilder, id: string) {
           [h, 170, 426],
           [h + 6, SLIDE_HIPS_AHEAD, 432],
           [x, SLIDE_HIPS_AHEAD, 432],
-          [x + 5, 250, 310],
-          [x + 11, 110, 100],
+          // The body catches the hips up at an even rate through the
+          // get-up, so the hips keep moving forward as they rise.
+          [x + 5, 232, 310],
+          [x + 11, 122, 100],
           [end, 9, 30],
         ] as Key3[],
         end,
