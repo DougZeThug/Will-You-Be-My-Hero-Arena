@@ -46,9 +46,11 @@ const hold = (value: number, end: number): [number, number][] => [
  * skate) while the near leg is drawn in and swings through into the run.
  *
  * `play.jump`: a hurdle stride. The near knee drives up and the far leg folds
- * behind by frame 6, the form holds through the apex with the arms in
- * opposition, and over the last frames the near foot reaches down for the
- * ground so the landing is the run's own contact. The proof's `jump` (no leg
+ * behind by frame 6, both legs tuck in under the body to the apex with the
+ * arms carried forward over them, then the legs open out and the arms sweep
+ * back into opposition, and over the last frames the near foot reaches down
+ * for the ground so the landing is the run's own contact. Every channel keeps
+ * moving through the apex: no pose is held. The proof's `jump` (no leg
  * channels) is unchanged.
  */
 export function addPlayRunning(library: LibraryBuilder, id: string) {
@@ -217,6 +219,7 @@ export function addPlayRunning(library: LibraryBuilder, id: string) {
     ],
   );
   const air = JUMP_FRAMES,
+    apex = air / 2,
     reach = air - 9;
   library.athletic(
     'play.jump',
@@ -225,66 +228,82 @@ export function addPlayRunning(library: LibraryBuilder, id: string) {
       pelvis: [
         [0, 4],
         [6, -2],
+        [apex, 5],
         [reach, 0],
         [air, 3],
       ],
       spine_mid: [
         [0, 4],
         [8, 0],
+        [apex, 7],
+        [reach, 1],
         [air, 2],
       ],
       chest: [
         [0, 10],
         [8, 2],
+        [apex, 13],
         [reach, 3],
         [air, 6],
       ],
       neck: [
         [0, -3],
+        [apex, -5],
         [air, -2],
       ],
       head: [
         [0, -6],
         [8, -2],
+        [apex, -9],
         [reach, -3],
         [air, -7],
       ],
-      // Arms in opposition: far arm drives up with the near knee.
+      // Arms carry the jump: the far arm drives up with the near knee, both
+      // come forward over the tuck at the apex, then sweep out and back into
+      // the run's opposition for the landing. No key is held.
       upper_arm_L: [
         [0, 10],
         [6, 44 * lift],
-        [air * 0.5, 36],
-        [reach, 30],
+        [18, 8],
+        [apex, -36],
+        [44, -4],
+        [reach, 24],
         [air, 42],
       ],
       forearm_L: [
         [0, -70],
         [6, -50],
-        [air * 0.5, -58],
+        [apex, -98],
+        [44, -68],
         [air, -52],
       ],
       upper_arm_R: [
         [0, -30],
         [6, -78 * lift],
-        [air * 0.5, -60],
-        [reach, -44],
+        [20, -94 * lift],
+        [apex, -72],
+        [44, -28],
+        [reach, -12],
         [air, -30],
       ],
       forearm_R: [
         [0, -80],
         [6, -96],
-        [air * 0.5, -84],
+        [apex, -68],
+        [44, -84],
         [air, -88],
       ],
       foot_L: [
         [0, 10],
         [6, 4],
+        [apex, 12],
         [reach, -6],
         [air, -4],
       ],
       foot_R: [
         [0, 20],
         [8, 26],
+        [apex, 34],
         [reach, 22],
         [air, 20],
       ],
@@ -310,27 +329,33 @@ export function addPlayRunning(library: LibraryBuilder, id: string) {
         ] as Key3[],
         air,
       ),
+      // Near leg: the knee drives up, the foot is pulled in under the body
+      // at the apex, then the leg extends out and down to the landing.
       smoothTranslate(
         'foot_target_L',
         [
           [0, 170, -70],
           [6, 330, -230 * lift],
-          [16, 400, -285 * lift],
-          [air * 0.5, 410, -295 * lift],
-          [reach, 390, -230 * lift],
+          [16, 390, -292 * lift],
+          [apex, 318, -345 * lift],
+          [43, 392, -275 * lift],
+          [reach, 400, -215 * lift],
           [air - 4, 330, -95],
           [air, 232, 0],
         ] as Key3[],
         air,
       ),
+      // Far leg: folds behind, tucks up under the hips at the apex, then
+      // opens behind again for the landing stride.
       smoothTranslate(
         'foot_target_R',
         [
           [0, -215, -20],
           [6, -235, -190 * lift],
-          [12, -225, -265 * lift],
-          [air * 0.5, -215, -275 * lift],
-          [reach, -225, -235 * lift],
+          [14, -222, -268 * lift],
+          [apex, -140, -335 * lift],
+          [43, -200, -285 * lift],
+          [reach, -232, -228 * lift],
           [air, -252, -50],
         ] as Key3[],
         air,

@@ -27,6 +27,8 @@ import {
   runningMovement,
   type RunnerMotion,
 } from './RunningConstants';
+/** Stage px (at body scale 1) the landing dust sits behind the body. */
+const LANDING_DUST_BEHIND = 78;
 export class RunningEvent implements PlayableArenaEvent {
   id = 'running';
   private ctx!: EventContext;
@@ -104,10 +106,12 @@ export class RunningEvent implements PlayableArenaEvent {
       if (
         runPhysics(c, m, dt, time, runningMovement(this.ctx.options.movement))
       )
+        // Presentation only: the landing dust kicks up behind the heels, so
+        // it never sits on the runner's ground shadow.
         this.ctx.emit({
           kind: 'effect',
           name: 'dust',
-          x: c.body.x,
+          x: c.body.x - LANDING_DUST_BEHIND * c.body.scale,
           y: c.body.y,
           intensity: 0.3,
         });

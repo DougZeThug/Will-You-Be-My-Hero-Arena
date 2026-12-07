@@ -80,7 +80,8 @@ export class EffectsManager {
       } else if (c.name === 'block')
         this.impact.burst(c.x, c.y, u, T.teal, 1.3, 1500);
       else if (c.name === 'dust')
-        this.impact.puff(c.x, c.y + 4, u, 0.7 + 0.8 * i, c.y + 24);
+        // Small, and behind the characters on its ground line.
+        this.impact.puff(c.x, c.y + 2, u, 0.42 + 0.5 * i, c.y + 16);
       // Bag contacts: the puff sits under the bag (depth 1300), the ring over it.
       else if (c.name === 'hole') {
         this.impact.star(c.x, c.y - 10, u, 0.7, 1500);
