@@ -1,0 +1,287 @@
+{
+  "note": "DERIVED rig layers cut by matched/cut.mjs from the byte-preserved profile drawing. Review proof only. See README.md here for what is invented.",
+  "source": "source-art/dan-matched-views/dan_profile_right_review.png",
+  "sourceSha256": "89d74acfadc15ee35abef61ed24c73c5b628c4ea9de91a945a6d3d85b496f020",
+  "sizePx": [
+    802,
+    1960
+  ],
+  "drawOrderBackToFront": [
+    "farArm",
+    "farShin",
+    "farFoot",
+    "farThigh",
+    "nearShin",
+    "nearFoot",
+    "nearThigh",
+    "pelvis",
+    "head",
+    "torso",
+    "nearUpperArm",
+    "nearForearm",
+    "nearHand"
+  ],
+  "joints": {
+    "shoulder": [
+      305,
+      475
+    ],
+    "elbow": [
+      282,
+      765
+    ],
+    "wrist": [
+      358,
+      1005
+    ],
+    "neck": [
+      385,
+      350
+    ],
+    "hip": [
+      360,
+      1040
+    ],
+    "kneeNear": [
+      302,
+      1385
+    ],
+    "kneeFar": [
+      440,
+      1360
+    ],
+    "ankleNear": [
+      230,
+      1845
+    ],
+    "ankleFar": [
+      472,
+      1800
+    ]
+  },
+  "pieces": [
+    {
+      "name": "nearHand",
+      "file": "pieces/nearHand.png",
+      "x": 314,
+      "y": 971,
+      "width": 132,
+      "height": 186,
+      "pivot": [
+        358,
+        1005
+      ],
+      "parent": "nearForearm",
+      "sourcePixels": 19258,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 0,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "nearForearm",
+      "file": "pieces/nearForearm.png",
+      "x": 228,
+      "y": 710,
+      "width": 184,
+      "height": 330,
+      "pivot": [
+        282,
+        765
+      ],
+      "parent": "nearUpperArm",
+      "sourcePixels": 32960,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 0,
+      "inventedInkPixels": 758
+    },
+    {
+      "name": "nearUpperArm",
+      "file": "pieces/nearUpperArm.png",
+      "x": 196,
+      "y": 403,
+      "width": 213,
+      "height": 418,
+      "pivot": [
+        305,
+        475
+      ],
+      "parent": "torso",
+      "sourcePixels": 60872,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 0,
+      "inventedInkPixels": 1270
+    },
+    {
+      "name": "torso",
+      "file": "pieces/torso.png",
+      "x": 201,
+      "y": 345,
+      "width": 316,
+      "height": 635,
+      "pivot": [
+        360,
+        1040
+      ],
+      "parent": "pelvis",
+      "sourcePixels": 85836,
+      "inventedTiledPixels": 48340,
+      "inventedSmearedPixels": 25108,
+      "inventedInkPixels": 2082
+    },
+    {
+      "name": "head",
+      "file": "pieces/head.png",
+      "x": 215,
+      "y": 18,
+      "width": 327,
+      "height": 406,
+      "pivot": [
+        385,
+        350
+      ],
+      "parent": "torso",
+      "sourcePixels": 85419,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 4490,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "pelvis",
+      "file": "pieces/pelvis.png",
+      "x": 226,
+      "y": 880,
+      "width": 300,
+      "height": 417,
+      "pivot": [
+        360,
+        1040
+      ],
+      "parent": null,
+      "sourcePixels": 65932,
+      "inventedTiledPixels": 43218,
+      "inventedSmearedPixels": 1515,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "nearThigh",
+      "file": "pieces/nearThigh.png",
+      "x": 232,
+      "y": 1227,
+      "width": 223,
+      "height": 225,
+      "pivot": [
+        360,
+        1040
+      ],
+      "parent": null,
+      "sourcePixels": 23336,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 10267,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "nearFoot",
+      "file": "pieces/nearFoot.png",
+      "x": 98,
+      "y": 1828,
+      "width": 330,
+      "height": 109,
+      "pivot": [
+        230,
+        1845
+      ],
+      "parent": null,
+      "sourcePixels": 26617,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 0,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "nearShin",
+      "file": "pieces/nearShin.png",
+      "x": 117,
+      "y": 1319,
+      "width": 254,
+      "height": 569,
+      "pivot": [
+        302,
+        1385
+      ],
+      "parent": null,
+      "sourcePixels": 67623,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 0,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "farThigh",
+      "file": "pieces/farThigh.png",
+      "x": 342,
+      "y": 1223,
+      "width": 184,
+      "height": 196,
+      "pivot": [
+        360,
+        1040
+      ],
+      "parent": null,
+      "sourcePixels": 13098,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 12717,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "farFoot",
+      "file": "pieces/farFoot.png",
+      "x": 398,
+      "y": 1788,
+      "width": 318,
+      "height": 105,
+      "pivot": [
+        472,
+        1800
+      ],
+      "parent": null,
+      "sourcePixels": 25788,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 0,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "farShin",
+      "file": "pieces/farShin.png",
+      "x": 314,
+      "y": 1282,
+      "width": 256,
+      "height": 555,
+      "pivot": [
+        440,
+        1360
+      ],
+      "parent": null,
+      "sourcePixels": 58984,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 8332,
+      "inventedInkPixels": 0
+    },
+    {
+      "name": "farArm",
+      "file": "pieces/farArm.png",
+      "x": 508,
+      "y": 959,
+      "width": 47,
+      "height": 169,
+      "pivot": [
+        360,
+        1040
+      ],
+      "parent": "torso",
+      "sourcePixels": 4266,
+      "inventedTiledPixels": 0,
+      "inventedSmearedPixels": 61,
+      "inventedInkPixels": 0
+    }
+  ],
+  "keptDrawingPixels": 526448,
+  "unassignedDrawingPixels": 0
+}
