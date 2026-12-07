@@ -626,6 +626,66 @@ export async function testLiveThrow({ check }) {
       'The landing is decided at the release input, not at the launch step',
     ),
   );
+  // A count can never outlast the watchdog that guards a markerless clip.
+  check(() => assert.equal(human(40, () => 10000).toFlight, 59));
+  // Precision mode is latched at the release input with the window: one that
+  // runs out between the release and the launch still narrows the scatter,
+  // exactly as one that is still running does.
+  const precise = (wait, activate = true) => {
+    const s = new ArenaSession(config('counted-precision', false));
+    for (let i = 0; i < 96; i++) s.advance(1 / 60);
+    const c = s.characters[0];
+    c.planThrowRelease = () => 12;
+    if (activate) {
+      s.inject('p0', 'modifierRight', 1);
+      s.advance(1 / 60);
+      s.inject('p0', 'modifierRight', 0);
+    } else s.advance(1 / 60);
+    const on = c.abilities.enabled('precisionMode', s.time);
+    for (let i = 0; i < wait; i++) s.advance(1 / 60);
+    s.inject('p0', 'charge', 1);
+    for (let i = 0; i < 40; i++) s.advance(1 / 60);
+    s.inject('p0', 'charge', 0);
+    s.advance(1 / 60);
+    const atRelease = c.abilities.enabled('precisionMode', s.time);
+    let guard = 0;
+    while (c.substate !== 'flight' && guard++ < 60) s.advance(1 / 60);
+    const out = {
+      on,
+      atRelease,
+      atLaunch: c.abilities.enabled('precisionMode', s.time),
+      // Rounded: the session clock sums 1/60 steps, so the power differs in
+      // its last bits between runs of different length.
+      target: [
+        +s.event.flight.target.x.toFixed(6),
+        +s.event.flight.target.y.toFixed(6),
+      ],
+    };
+    s.destroy();
+    return out;
+  };
+  const expiring = precise(134),
+    running = precise(10),
+    plain = precise(10, false);
+  check(() => assert.equal(expiring.on, true));
+  check(() =>
+    assert.deepEqual(
+      [expiring.atRelease, expiring.atLaunch],
+      [true, false],
+      'Precision mode runs out between the release and the launch',
+    ),
+  );
+  check(() =>
+    assert.deepEqual([running.atRelease, running.atLaunch], [true, true]),
+  );
+  check(() =>
+    assert.deepEqual(
+      expiring.target,
+      running.target,
+      'The scatter is the one precision mode gave at the release',
+    ),
+  );
+  check(() => assert.notDeepEqual(plain.target, running.target));
   // A pause during the counted steps holds the count with the clock.
   {
     const s = new ArenaSession(config('counted-pause', false));

@@ -80,6 +80,9 @@ export class PrecisionEvent implements PlayableArenaEvent {
   private perfect = false;
   private releasePower = 0;
   private releaseWindow = 0;
+  /** Precision mode at the release action (it narrows the scatter). Latched
+   * with the window, so the throw does not depend on when the bag leaves. */
+  private releasePrecision = false;
   /** The AI's seeded timing error for the throw in progress (drawn once per throw). */
   private aiError?: { throw: number; value: number };
   /** Fixed steps until a counted throw fires (a character whose presentation
@@ -150,6 +153,10 @@ export class PrecisionEvent implements PlayableArenaEvent {
     if (a === 'release') {
       this.releasePower = this.power();
       this.releaseWindow = this.window();
+      this.releasePrecision = c.abilities.enabled(
+        'precisionMode',
+        this.ctx.time(),
+      );
       this.perfect =
         timingGrade(this.releasePower, this.ideal(), this.releaseWindow)
           .grade === 'perfect';
@@ -157,12 +164,17 @@ export class PrecisionEvent implements PlayableArenaEvent {
       this.throwAt = this.ctx.time();
       c.startAction(SHOTS[this.shot].clip);
       // WHEN the bag leaves only: a rig that times its own swing reports the
-      // step its hand lets go; power and the landing are already decided.
+      // step its hand lets go. Power, window and precision are fixed above;
+      // the scatter is drawn at the launch, in the same RNG order as ever.
+      // The count never outlasts the watchdog.
       const steps = c.planThrowRelease?.();
       this.launchIn =
         steps === undefined || !Number.isFinite(steps)
           ? undefined
-          : Math.max(1, Math.round(steps));
+          : Math.min(
+              Math.ceil(THROW_TIMEOUT * 60),
+              Math.max(1, Math.round(steps)),
+            );
       this.message = this.perfect
         ? 'Perfect release'
         : this.releasePower < this.ideal()
@@ -215,7 +227,7 @@ export class PrecisionEvent implements PlayableArenaEvent {
       spread =
         (1 - accuracy) *
         22 *
-        (c.abilities.enabled('precisionMode', this.ctx.time()) ? 0.4 : 1),
+        (this.releasePrecision ? 0.4 : 1),
       // Inside the window the miss grows linearly to an edge offset that still
       // lands in the hole after the widest scatter, with a pixel to spare.
       // The hole is the drawn ellipse, so drift and scatter are measured in
