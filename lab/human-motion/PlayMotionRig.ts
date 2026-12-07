@@ -312,7 +312,8 @@ export class PlayMotionRig implements CharacterRig {
     // A new facing starts a paper flip from whatever is drawn now.
     if (frame.facing !== this.flip.to)
       this.flip = { to: frame.facing, from: this.drawn, at: frame.time };
-    this.drawn = this.flipFacing(frame.time);
+    // Reduced motion: the new facing is drawn at once, with no paper flip.
+    this.drawn = frame.reduced ? frame.facing : this.flipFacing(frame.time);
     // Reduced motion can flip mid-match: re-read it every drive, not just at
     // build, so the organic/secondary layer follows the live setting.
     this.animator!.organicEnabled = !frame.reduced;

@@ -159,7 +159,8 @@ export class CharacterPresentation {
   }
   private shownFacing(time: number) {
     const facing = this.facing ?? 1,
-      u = clamp((time - this.flipAt) / 0.1),
+      // Reduced motion: the facing changes at once, with no paper flip.
+      u = this.reduced ? 1 : clamp((time - this.flipAt) / 0.1),
       f = this.flipFrom + (facing - this.flipFrom) * smoothstep(u);
     return u >= 1
       ? facing
@@ -186,7 +187,10 @@ export class CharacterPresentation {
     const view = chooseView(this.character, this.finished),
       value = () => {
         const to = this.view === 'front' ? 1 : 0,
-          u = clamp((time - this.viewAt) / VIEW_TURN_SECONDS);
+          // Reduced motion: the view switches at once, with no paper flip.
+          u = this.reduced
+            ? 1
+            : clamp((time - this.viewAt) / VIEW_TURN_SECONDS);
         return this.viewFrom + (to - this.viewFrom) * u;
       };
     if (this.view === undefined) {

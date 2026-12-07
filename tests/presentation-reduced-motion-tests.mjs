@@ -467,4 +467,57 @@ export const Geom = {
     );
     pres.destroy();
   }
+
+  // --- 5. Reduced motion switches the drawn view at once (no paper flip). --
+  // A driven rig turns from profile to the front cut-out when its character
+  // finishes. Without reduced motion the profile is still closing one step
+  // later; with it the profile is already shut and the front view fully open.
+  for (const reduced of [false, true]) {
+    const driveRig = stubDriveRig(chainable());
+    const scene = stubScene();
+    const character = makeCharacter({}, { substate: 'running' });
+    const pres = new CharacterPresentation(
+      scene,
+      loaded,
+      character,
+      0,
+      provider(driveRig),
+      reduced,
+    );
+    pres.update(5, 1, 0);
+    check(() => assert.equal(driveRig._calls.viewWidth, 1));
+    character.substate = 'finished';
+    pres.update(5 + 1 / 60, 1, 0);
+    const frontRoot = scene._calls.find((c) => c.kind === 'container').obj;
+    if (reduced) {
+      check(() =>
+        assert.equal(
+          driveRig._calls.viewWidth,
+          0,
+          'reduced motion: the profile view closes at once',
+        ),
+      );
+      check(() =>
+        assert.ok(
+          Math.abs(frontRoot.scale.x - 1) < 1e-9,
+          `reduced motion: the front view is fully open at once (got x=${frontRoot.scale.x})`,
+        ),
+      );
+    } else {
+      pres.update(5 + 3 / 60, 1, 0);
+      check(() =>
+        assert.ok(
+          driveRig._calls.viewWidth > 0.5 && driveRig._calls.viewWidth < 1,
+          `without reduced motion the view still turns (width ${driveRig._calls.viewWidth})`,
+        ),
+      );
+    }
+    // A finished event keeps a still-standing character facing the camera
+    // even after its substate returns to neutral.
+    pres.finished = true;
+    character.substate = 'neutral';
+    pres.update(6, 1, 0);
+    check(() => assert.equal(driveRig._calls.viewWidth, 0));
+    pres.destroy();
+  }
 }
