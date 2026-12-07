@@ -12,6 +12,7 @@ import { PERFORMANCE_CLIPS } from '../performance/ClipNames';
 import { LIVE_THROW, LiveThrowClock } from '../performance/LiveThrowClock';
 import { LiveStepGait } from '../performance/LiveStepGait';
 import { RECEDE } from '../objects/CardPortal';
+import { characterReach } from '../presentation/ScoreCallout';
 import {
   chooseView,
   viewWidths,
@@ -544,6 +545,12 @@ export class CharacterPresentation {
   }
   get heldObjectLayer() {
     return this.rig.heldObjectLayer;
+  }
+  /** The space the drawn character can occupy (for the score callout). */
+  reach() {
+    return characterReach(
+      this.front && this.view === 'front' ? this.front : this.rig,
+    );
   }
   /** Where this character's striking hand is drawn now (world px), for a
    * hit effect placed at the fist; undefined while the view is turning. */

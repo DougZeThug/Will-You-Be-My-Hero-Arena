@@ -29,7 +29,7 @@ import { addBackdrop, tagCharacterRuntime } from './stage';
 import { ArenaHud } from '../presentation/ArenaHud';
 import { phaseLabel } from '../presentation/ArenaTheme';
 import { ArenaEnvironment } from '../presentation/ArenaEnvironment';
-import { ScoreCallout } from '../presentation/ScoreCallout';
+import { ScoreCallout, characterReach } from '../presentation/ScoreCallout';
 import {
   finalStamp,
   scoreMoment,
@@ -240,7 +240,13 @@ export class ArenaScene extends Phaser.Scene {
         direction,
         p.reduced || p.low,
       );
-    this.callout.update(moment, still);
+    this.callout.update(
+      moment,
+      still,
+      moment
+        ? this.characters.flatMap((c) => characterReach(c.rig) ?? [])
+        : [],
+    );
     this.hud.update({
       event: p.sport,
       time,

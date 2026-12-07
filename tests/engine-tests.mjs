@@ -68,6 +68,18 @@ export async function testEngine({check,setup,m,s,a}){
  const impact=await import('../.test-build/engine/effects/ImpactEffects.mjs');
  check(()=>assert.equal(impact.still(.1,true),impact.still(.9,true)));
  check(()=>assert.equal(impact.still(1.2,true),1.2));check(()=>assert.equal(impact.still(-.1,true),-.1));check(()=>assert.equal(impact.still(.6,false),.6));
+ // The score callout keeps off the characters: no shift when nobody stands
+ // under the sign, the smallest clearing shift otherwise, always inside the
+ // view and under the sign, and the same place while a figure hops or crouches.
+ const placement=await import('../.test-build/engine/presentation/callout-placement.mjs');
+ {const at={x:640,y:262},size={w:300,h:70},limits={left:0,right:1280,top:148},hit=(q,b)=>q.x-size.w/2<b.x+b.w&&q.x+size.w/2>b.x&&q.y-size.h<b.y+b.h&&q.y>b.y;
+  check(()=>assert.deepEqual(placement.placeCallout(at,size,[],limits),at));
+  const side=placement.reachBox({x:250,y:620},330);check(()=>assert.deepEqual(placement.placeCallout(at,size,[side],limits),at,'a thrower at the side leaves the callout alone'));
+  for(let x=380;x<=900;x+=20){const box=placement.reachBox({x,y:600},300),q=placement.placeCallout(at,size,[box],limits);
+   check(()=>assert.ok(!hit(q,box),'callout clears a character standing at x '+x));
+   check(()=>assert.ok(q.y<=at.y&&q.y-size.h>=limits.top-1e-9&&q.x-size.w/2>=limits.left&&q.x+size.w/2<=limits.right));}
+  check(()=>assert.deepEqual(placement.reachBox({x:500,y:600},300),placement.reachBox({x:500,y:600},310),'a crouch does not resize the box'));
+  check(()=>assert.equal(placement.reachBox({x:NaN,y:600},300),undefined));}
  // Win confetti: a pure function of the stamp's age, and no piece is still
  // visible by the time it has fallen to the court (it fades over the fence).
  const confetti=await import('../.test-build/engine/presentation/confetti.mjs');

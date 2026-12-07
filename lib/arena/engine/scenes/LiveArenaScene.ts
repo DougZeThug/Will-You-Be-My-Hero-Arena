@@ -339,7 +339,11 @@ export class LiveArenaScene extends Phaser.Scene {
         delta / 1000,
       );
     }
-    this.callout.update(this.moment, this.options.reduced);
+    this.callout.update(
+      this.moment,
+      this.options.reduced,
+      this.moment ? this.actors.flatMap((a) => a.reach() ?? []) : [],
+    );
     this.shownScores = this.session.characters.map((c) => c.score);
     this.hud.update({
       event: this.session.config.event as ArenaEventStyle,
