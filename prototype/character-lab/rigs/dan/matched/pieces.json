@@ -63,16 +63,16 @@
     {
       "name": "nearHand",
       "file": "pieces/nearHand.png",
-      "x": 311,
+      "x": 314,
       "y": 971,
-      "width": 138,
-      "height": 189,
+      "width": 132,
+      "height": 186,
       "pivot": [
         358,
         1005
       ],
       "parent": "nearForearm",
-      "sourcePixels": 20664,
+      "sourcePixels": 19258,
       "inventedTiledPixels": 0,
       "inventedSmearedPixels": 0,
       "inventedInkPixels": 0
@@ -82,14 +82,14 @@
       "file": "pieces/nearForearm.png",
       "x": 228,
       "y": 710,
-      "width": 189,
+      "width": 184,
       "height": 330,
       "pivot": [
         282,
         765
       ],
       "parent": "nearUpperArm",
-      "sourcePixels": 34018,
+      "sourcePixels": 32960,
       "inventedTiledPixels": 0,
       "inventedSmearedPixels": 0,
       "inventedInkPixels": 758
@@ -106,7 +106,7 @@
         475
       ],
       "parent": "torso",
-      "sourcePixels": 61165,
+      "sourcePixels": 60872,
       "inventedTiledPixels": 0,
       "inventedSmearedPixels": 0,
       "inventedInkPixels": 1270
@@ -123,10 +123,10 @@
         1040
       ],
       "parent": "pelvis",
-      "sourcePixels": 84847,
-      "inventedTiledPixels": 48893,
-      "inventedSmearedPixels": 25544,
-      "inventedInkPixels": 2104
+      "sourcePixels": 85836,
+      "inventedTiledPixels": 48340,
+      "inventedSmearedPixels": 25108,
+      "inventedInkPixels": 2082
     },
     {
       "name": "head",
@@ -157,26 +157,26 @@
         1040
       ],
       "parent": null,
-      "sourcePixels": 64164,
-      "inventedTiledPixels": 0,
-      "inventedSmearedPixels": 46501,
+      "sourcePixels": 65932,
+      "inventedTiledPixels": 43218,
+      "inventedSmearedPixels": 1515,
       "inventedInkPixels": 0
     },
     {
       "name": "nearThigh",
       "file": "pieces/nearThigh.png",
       "x": 232,
-      "y": 1224,
-      "width": 226,
-      "height": 228,
+      "y": 1227,
+      "width": 223,
+      "height": 225,
       "pivot": [
         360,
         1040
       ],
       "parent": null,
-      "sourcePixels": 23665,
+      "sourcePixels": 23336,
       "inventedTiledPixels": 0,
-      "inventedSmearedPixels": 11071,
+      "inventedSmearedPixels": 10267,
       "inventedInkPixels": 0
     },
     {
@@ -201,14 +201,14 @@
       "file": "pieces/nearShin.png",
       "x": 117,
       "y": 1319,
-      "width": 256,
+      "width": 254,
       "height": 569,
       "pivot": [
         302,
         1385
       ],
       "parent": null,
-      "sourcePixels": 67711,
+      "sourcePixels": 67623,
       "inventedTiledPixels": 0,
       "inventedSmearedPixels": 0,
       "inventedInkPixels": 0
@@ -216,18 +216,18 @@
     {
       "name": "farThigh",
       "file": "pieces/farThigh.png",
-      "x": 338,
-      "y": 1220,
-      "width": 188,
-      "height": 199,
+      "x": 342,
+      "y": 1223,
+      "width": 184,
+      "height": 196,
       "pivot": [
         360,
         1040
       ],
       "parent": null,
-      "sourcePixels": 12822,
+      "sourcePixels": 13098,
       "inventedTiledPixels": 0,
-      "inventedSmearedPixels": 14138,
+      "inventedSmearedPixels": 12717,
       "inventedInkPixels": 0
     },
     {
@@ -251,17 +251,17 @@
       "name": "farShin",
       "file": "pieces/farShin.png",
       "x": 314,
-      "y": 1281,
+      "y": 1282,
       "width": 256,
-      "height": 556,
+      "height": 555,
       "pivot": [
         440,
         1360
       ],
       "parent": null,
-      "sourcePixels": 58655,
+      "sourcePixels": 58984,
       "inventedTiledPixels": 0,
-      "inventedSmearedPixels": 8865,
+      "inventedSmearedPixels": 8332,
       "inventedInkPixels": 0
     },
     {

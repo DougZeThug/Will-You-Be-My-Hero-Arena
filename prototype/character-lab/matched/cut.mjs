@@ -133,8 +133,8 @@ for (const id of ids) {
         edge = next;
       }
     };
-    grow(9, (j) => lum(j) < 100); // its ink outline
-    grow(3, () => true); // the anti-aliased rim outside the ink
+    grow(7, (j) => lum(j) < 60); // its ink outline (not dark cloth beside it)
+    grow(2, () => true); // the anti-aliased rim outside the ink
     return mask;
   };
 
@@ -280,13 +280,18 @@ for (const id of ids) {
       }
     const invented = new Uint8Array(N);
     if (piece.tile) {
-      const [x0, x1] = piece.tile,
-        w = x1 - x0;
+      // mirrored tiling of a visible strip of the same garment: columns x0..x1 repeated
+      // sideways, or rows y0..y1 repeated up and down
+      const { axis, range: [t0, t1] } = piece.tile,
+        w = t1 - t0;
       for (let i = 0; i < N; i++) {
         if (state[i] !== 2) continue;
         const x = i % W,
-          t = (((x - x0) % (2 * w)) + 2 * w) % (2 * w),
-          q = i - x + x0 + (t < w ? t : 2 * w - 1 - t);
+          y = (i - x) / W,
+          v = axis === 'y' ? y : x,
+          t = (((v - t0) % (2 * w)) + 2 * w) % (2 * w),
+          u = t0 + (t < w ? t : 2 * w - 1 - t),
+          q = axis === 'y' ? u * W + x : y * W + u;
         if (owner[q] === k && state[q] === 1) {
           copy(i, q, true);
           state[i] = 3;
