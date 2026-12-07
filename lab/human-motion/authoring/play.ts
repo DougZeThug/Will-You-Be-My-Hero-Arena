@@ -344,14 +344,18 @@ export function addPlayRunning(library: LibraryBuilder, id: string) {
  * `foot_target_R` is the front foot, semantic `left`. Offsets are source
  * units from the guard stance; negative x is behind, negative y is up.
  */
-export function addPlayFighting(library: LibraryBuilder) {
+export function addPlayFighting(library: LibraryBuilder, id: string) {
+  // Doug is loose and whips further; Dan stays tight and regathers sooner.
+  const loose = id === 'doug' ? 1.12 : 0.9;
   for (const heavy of [false, true]) {
     const end = heavy ? 44 : 30,
       // Frames: back foot down, front foot up, front foot down.
       back = heavy ? 7 : 5,
       lift = back + 1,
       front = heavy ? 14 : 10,
-      k = heavy ? 1 : 0.45;
+      k = heavy ? 1 : 0.45,
+      // Arm and head follow-through, by character.
+      a = k * loose;
     library.athletic(
       heavy ? 'combat.heavyHit.play' : 'combat.hit.play',
       end,
@@ -399,8 +403,8 @@ export function addPlayFighting(library: LibraryBuilder) {
             ],
         neck: [
           [0, -1.5],
-          [3, 3 * k],
-          [8, -7 * k],
+          [3, 3 * a],
+          [8, -7 * a],
           [end * 0.5, -2],
           [end, -1.5],
         ],
@@ -409,8 +413,8 @@ export function addPlayFighting(library: LibraryBuilder) {
               [0, -1.5],
               [2, 6],
               [5, 2],
-              [9, -16],
-              [13, -14],
+              [9, -16 * loose],
+              [13, -14 * loose],
               [22, -3],
               [31, 2],
               [end, -1.5],
@@ -419,8 +423,8 @@ export function addPlayFighting(library: LibraryBuilder) {
               [0, -1.5],
               [2, 3],
               [4, 0],
-              [7, -9],
-              [10, -8],
+              [7, -9 * loose],
+              [10, -8 * loose],
               [17, -1],
               [23, 1],
               [end, -1.5],
@@ -428,29 +432,29 @@ export function addPlayFighting(library: LibraryBuilder) {
         // The guard is knocked open: the arms trail the torso, then regather.
         upper_arm_L: [
           [0, -50],
-          [3, -50 - 24 * k],
-          [9, -50 + 22 * k],
+          [3, -50 - 24 * a],
+          [9, -50 + 22 * a],
           [end * 0.6, -50 - 6 * k],
           [end, -50],
         ],
         forearm_L: [
           [0, -110],
-          [4, -110 + 46 * k],
-          [11, -110 + 20 * k],
+          [4, -110 + 46 * a],
+          [11, -110 + 20 * a],
           [end * 0.62, -110 - 8 * k],
           [end, -110],
         ],
         upper_arm_R: [
           [0, -32],
-          [4, -32 - 20 * k],
-          [10, -32 + 20 * k],
+          [4, -32 - 20 * a],
+          [10, -32 + 20 * a],
           [end * 0.62, -32 - 5 * k],
           [end, -32],
         ],
         forearm_R: [
           [0, -92],
-          [5, -92 + 40 * k],
-          [12, -92 + 12 * k],
+          [5, -92 + 40 * a],
+          [12, -92 + 12 * a],
           [end * 0.64, -92 - 8 * k],
           [end, -92],
         ],
@@ -482,9 +486,9 @@ export function addPlayFighting(library: LibraryBuilder) {
           'pelvis',
           [
             [0, 0, 16],
-            [4, -16 * k, 16 + 40 * k],
-            [9, -22 * k, 16 + 50 * k],
-            [front + 4, -8 * k, 16 + 26 * k],
+            [4, -12 * k, 16 + 26 * k],
+            [9, -16 * k, 16 + 32 * k],
+            [front + 4, -6 * k, 16 + 18 * k],
             [end * 0.8, 0, 16 + 4 * k],
             [end, 0, 16],
           ],

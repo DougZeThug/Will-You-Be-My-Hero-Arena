@@ -133,7 +133,7 @@ export class PlayMotionRig implements CharacterRig {
         directional: true,
         extend: (library, id) => {
           addPlayRunning(library, id);
-          addPlayFighting(library);
+          addPlayFighting(library, id);
         },
         // Fighters close distance in short guarded steps (the proof's own
         // tuning); only runners need the long Play stride.
