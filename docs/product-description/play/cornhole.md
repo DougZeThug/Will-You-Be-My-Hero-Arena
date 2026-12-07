@@ -126,7 +126,7 @@ When it lands:
   A pushed bag can drop into the hole. It then scores 3 for *its* owner, who may be the opponent.
 - **Roll.** A **Roll** that nudges one or more bags curls around them once: it stops 16 pixels nearer the front edge, however many bags it nudged. That can carry it off the board.
 - **Scores.** Every player's score is recomputed from their bags. The caption announces only the thrown bag's own result.
-- **Effects.** The thrower plays a celebration or a miss reaction. A hole gives a hole sound and a small camera punch; anything else gives a board-impact sound.
+- **Effects.** The thrower plays a celebration or a miss reaction. A hole gives a hole sound and a small camera punch; anything else gives a board-impact sound. A bag that scores also stamps Watch's callout on the court for about 1.3 s ("+3 IN THE HOLE!" or "+1 ON THE BOARD"), and the thrower's nameplate score pulses. With Reduced motion the callout appears still and the score does not pulse.
 
 After 1.2 seconds the next player's turn starts. After everyone has thrown four bags, the match finishes:
 - **The winners** are every player with the highest score, and they all celebrate.

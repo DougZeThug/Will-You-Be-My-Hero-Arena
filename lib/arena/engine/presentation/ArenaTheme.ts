@@ -36,9 +36,10 @@ export const EVENT_PRESENTATION = {
     unit: 'SHOTS',
     accent: 0xdc846c,
   },
-  running: { title: 'RUNNING', unit: '%', accent: 0x9cbd9a },
+  // The two Play events carry the names the menus and the toolbar use.
+  running: { title: 'CLUBHOUSE DASH', unit: '%', accent: 0x9cbd9a },
   fighting: {
-    title: 'FIGHTING',
+    title: 'BACKYARD BRAWL',
     unit: 'HP',
     accent: 0xd78e76,
   },
@@ -65,8 +66,9 @@ export interface PresentationState {
   protectedPoints?: { x: number; y: number; radius: number }[];
   players: PresentationPlayer[];
   action?: { label: string; value: number; target?: number; window?: number };
-  /** The stamped FINAL banner ("DOUG WINS"), `age` seconds after it lands. */
-  banner?: { text: string; sub?: string; age: number };
+  /** The stamped FINAL banner ("DOUG WINS"), `age` seconds after it lands.
+   * `win` marks a won match (not a draw). */
+  banner?: { text: string; sub?: string; age: number; win?: boolean };
   /** Reduced motion: stamps appear without the scale-in. */
   reduced?: boolean;
 }

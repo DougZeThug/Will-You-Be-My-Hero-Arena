@@ -2,8 +2,15 @@ import * as Phaser from 'phaser';
 import { ARENA_THEME as T } from './ArenaTheme';
 import { SCORE_CALLOUT_SECONDS, type ScoreMoment } from './score-moments';
 
-/** The stamped "+3 IN THE HOLE!" over a scoring contact. World space, so it
- * stays by the board when the camera follows a throw; drawn only from the
+/** Where the callout stamps, in every sport: centred under the hanging sign,
+ * inside its posts. That patch of backdrop is clear of the scoring target, the
+ * other lane's equipment, the fence signs and both players' heads in all four
+ * recorded sports and in Play cornhole; the ring and puff mark the contact
+ * itself. The stamp is held to the width between the posts. */
+const CALLOUT_AT = { x: 640, y: 262 },
+  CALLOUT_MAX_WIDTH = 318;
+/** The stamped "+3 IN THE HOLE!" for a scoring contact. World space, so it
+ * moves with the court when the camera punches in; drawn only from the
  * moment's age, so a seek or replay shows the same frame. */
 export class ScoreCallout {
   private text: Phaser.GameObjects.Text;
@@ -11,7 +18,7 @@ export class ScoreCallout {
     this.text = scene.add
       .text(0, 0, '', {
         fontFamily: T.font,
-        fontSize: '34px',
+        fontSize: '40px',
         color: '#fff6df',
         stroke: '#121615',
         strokeThickness: 6,
@@ -38,11 +45,12 @@ export class ScoreCallout {
     const camera = this.text.scene.cameras.main,
       viewW = camera.width / camera.zoom,
       left = camera.scrollX + (camera.width - viewW) / 2,
-      half = this.text.width / 2 + 16,
-      x = Math.min(Math.max(moment.x, left + half), left + viewW - half);
+      fit = Math.min(1, CALLOUT_MAX_WIDTH / Math.max(1, this.text.width)),
+      half = (this.text.width * fit) / 2 + 16,
+      x = Math.min(Math.max(CALLOUT_AT.x, left + half), left + viewW - half);
     this.text
-      .setPosition(x, moment.y - 44 - rise)
-      .setScale(reduced ? 1 : 1 + 0.5 * (1 - stampIn) ** 2)
+      .setPosition(x, CALLOUT_AT.y - rise)
+      .setScale(fit * (reduced ? 1 : 1 + 0.5 * (1 - stampIn) ** 2))
       .setAlpha(reduced ? 1 : Math.max(0, fade));
   }
   destroy() {

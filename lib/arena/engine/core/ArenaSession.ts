@@ -179,8 +179,18 @@ export class ArenaSession {
               ? (frame.values[id as Intent] as number)
               : 0,
           );
-        else if (value && (value.x || value.y))
-          frame.values[id as Intent] = value;
+        else if (value) {
+          // A pushed on-screen stick replaces the device's vector. A stick
+          // let go (a zero vector) must stop the character too, so it is
+          // written whenever the device itself holds no direction: a
+          // keyboard that never pressed a direction has no vector at all,
+          // and without one the last stick push stayed in force. A direction
+          // still held on the device keeps winning over the released stick.
+          const own = frame.values[id as Intent],
+            ownHeld = typeof own === 'object' && !!(own.x || own.y);
+          if (value.x || value.y || !ownHeld)
+            frame.values[id as Intent] = value;
+        }
       }
       if (
         Object.values(overlay.values).some((v) =>

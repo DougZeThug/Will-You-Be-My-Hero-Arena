@@ -350,6 +350,9 @@ p {
   bottom: 0;
   left: 0;
   right: 0;
+  /* Narrow stages: the two captions keep a gap and wrap instead of running on. */
+  flex-wrap: wrap;
+  gap: 2px 14px;
   background: var(--ink);
   color: var(--paper);
   padding: 10px 15px;
@@ -1173,8 +1176,13 @@ footer b {
 .spectator-clean .arena-layout {
   display: block;
 }
-.spectator-clean .club-stage {
-  height: calc(100dvh - 10px);
+/* The clean view fits the 16:9 stage inside the window in both dimensions and
+   centres it, so the stage's own mute / clean-view buttons stay on screen. */
+.spectator-clean .club-stage,
+.spectator-clean .club-stage.in-contest {
+  width: min(100%, calc((100dvh - 10px) * 16 / 9));
+  height: auto;
+  margin-inline: auto;
   border: 0;
   box-shadow: none;
 }
@@ -1732,9 +1740,6 @@ footer b {
   footer > div > span {
     font-size: 11px;
   }
-  .spectator-clean .club-stage {
-    height: calc(100dvh - 8px);
-  }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .club-stage,
@@ -1749,9 +1754,6 @@ footer b {
   }
   .lobby-title h1 {
     font-size: 38px;
-  }
-  .spectator-clean .club-stage {
-    height: calc(100dvh - 8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1854,9 +1856,6 @@ body {
   .stage-top,
   .in-contest .stage-top {
     top: 117px;
-  }
-  .spectator-clean .club-stage {
-    height: calc(100dvh - 8px);
   }
 }
 /* Finished character packs, created in Codex and installed without source edits. */

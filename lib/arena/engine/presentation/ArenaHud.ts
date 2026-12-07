@@ -38,7 +38,7 @@ const LARGE_PANEL: PlayerPanelLayout = {
   name: { dx: 19, dy: 25, size: 26, maxWidth: 205 },
   score: { dx: 278, dy: 38, size: 49, maxWidth: 55 },
   status: { dx: 19, dy: 65, size: 13, maxWidth: 218 },
-  progress: { dx: 19, dy: 42, meterDy: 44 },
+  progress: { dx: 19, dy: 42, meterDy: 41 },
   dimInactiveName: true,
 };
 const COMPACT_PANEL: PlayerPanelLayout = {
@@ -50,6 +50,47 @@ const COMPACT_PANEL: PlayerPanelLayout = {
   status: { dx: 15, dy: 33, size: 13, maxWidth: 220 },
   dimInactiveName: false,
 };
+/** The FINAL banner hangs under the sign, no wider than the sign, so it stays
+ * between the posts and clear of both players' heads (a taller card's cap
+ * reaches about x 480, y 200 on the left). `y` is a fraction of the height. */
+const BANNER = { y: 0.285, maxWidth: 318 };
+/** A win's confetti: flat paper rectangles in the printed palette, thrown up
+ * from behind the stamp and gone in CONFETTI.seconds. Every piece is a pure
+ * function of the banner's age (no particle state), so pausing, seeking and
+ * replaying draw the same frame. Offsets are HUD px from the banner's centre. */
+const CONFETTI = { pieces: 40, seconds: 1.6, gravity: 620, drag: 2.4 };
+const CONFETTI_COLORS = [T.cream, T.gold, T.teal, T.orange];
+const noise = (i: number, k: number) => {
+  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+export function confettiAt(age: number) {
+  if (!(age >= 0 && age < CONFETTI.seconds)) return [];
+  // Distance covered under drag by a unit launch speed.
+  const reach = (1 - Math.exp(-CONFETTI.drag * age)) / CONFETTI.drag,
+    alpha = Math.min(1, (CONFETTI.seconds - age) / 0.35);
+  return Array.from({ length: CONFETTI.pieces }, (_, i) => {
+    const side = noise(i, 1) * 2 - 1,
+      flutter = Math.cos(age * (7 + 9 * noise(i, 5)) + 6.28 * noise(i, 6));
+    return {
+      x: side * 120 + (side * 330 + (noise(i, 2) - 0.5) * 160) * reach,
+      y:
+        -(300 + 420 * noise(i, 3)) * reach +
+        0.5 * CONFETTI.gravity * age * age * (0.55 + 0.45 * noise(i, 4)),
+      angle: 6.28 * noise(i, 7) + age * (noise(i, 8) - 0.5) * 9,
+      // A flat piece turning over: its width swings through edge-on.
+      w: (7 + 5 * noise(i, 9)) * Math.max(0.18, Math.abs(flutter)),
+      h: 11 + 6 * noise(i, 10),
+      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      alpha,
+    };
+  });
+}
+/** The action meter (release timing): its width, and its gap below a plate. */
+const METER_W = 294,
+  METER_GAP = 12;
+/** Height of the health / stamina bar under a name. */
+const METER_H = 10;
 /** The "DOUG'S PICK" sub-label beside a card name. */
 const OWNER_SIZE = 13;
 const OWNER_GAP = 9;
@@ -57,13 +98,19 @@ const OWNER_GAP = 9;
 const TILT = Phaser.Math.DegToRad(1);
 const SIGN = { x: 475, y: 53, w: 330, h: 86 };
 const INK = '#121615';
+/** A board is fully printed once a projectile is this far (HUD px) from it,
+ * and never thinner than the floor while one crosses it. */
+const FADE_GAP = 48,
+  FADE_FLOOR = 0.5;
 const layoutFor = (playerCount: number) =>
   playerCount > 2 ? COMPACT_PANEL : LARGE_PANEL;
 const panelOrigin = (layout: PlayerPanelLayout, i: number) => ({
   x: PANEL_X[i % 2],
   y: 24 + Math.floor(i / 2) * layout.rowStep,
 });
-/** A printed card: hard orange offset shadow, ink face, cream 2px edge. */
+/** A printed card: hard orange offset shadow, ink face, cream 2px edge. The
+ * shadow is only the strip that shows past the face, so a board that fades
+ * for a passing ball thins to clear ink instead of to orange under ink. */
 const printedCard = (
   g: Phaser.GameObjects.Graphics,
   x: number,
@@ -74,7 +121,8 @@ const printedCard = (
 ) =>
   g
     .fillStyle(T.orange, 1)
-    .fillRect(x + shadow, y + shadow, w, h)
+    .fillRect(x + w, y + shadow, shadow, h)
+    .fillRect(x + shadow, y + h, w - shadow, shadow)
     .fillStyle(T.ink, 1)
     .fillRect(x, y, w, h)
     .lineStyle(2, T.cream, 1)
@@ -109,9 +157,14 @@ export class ArenaHud {
   private bannerFace: Phaser.GameObjects.Graphics;
   private bannerText: Phaser.GameObjects.Text;
   private bannerSub: Phaser.GameObjects.Text;
+  /** Paper confetti thrown from behind the stamp for a win. */
+  private confetti: Phaser.GameObjects.Graphics;
+  /** Scale that holds the banner between the sign's posts. */
+  private bannerFit = 1;
   private stamp = '';
   private state?: PresentationState;
-  private visibility = { header: true, players: [true, true, true, true] };
+  /** Opacity of the sign and of each nameplate (1 = clear of every projectile). */
+  private fade = { header: 1, players: [1, 1, 1, 1] };
   constructor(
     private scene: Phaser.Scene,
     private height = 720,
@@ -170,8 +223,10 @@ export class ArenaHud {
     this.meter = scene.add.graphics();
     this.root.add(this.meter);
     this.meterLabel = text(this.root, 44, height - 74, 15);
+    this.confetti = scene.add.graphics();
+    this.root.add(this.confetti);
     this.banner = scene.add
-      .container(640, Math.round(height * 0.3))
+      .container(640, Math.round(height * BANNER.y))
       .setRotation(Phaser.Math.DegToRad(-4))
       .setVisible(false);
     this.bannerFace = scene.add.graphics();
@@ -197,24 +252,35 @@ export class ArenaHud {
     const points = (state.protectedPoints ?? []).map((p) => ({
       x: (p.x - camera.scrollX) * zoom + 640 * (1 - zoom),
       y: (p.y - camera.scrollY) * zoom + this.height * 0.5 * (1 - zoom),
-      r: p.radius * zoom + 12,
+      r: p.radius * zoom,
     }));
-    const clear = (x: number, y: number, w: number, h: number) =>
-      !points.some(
-        (p) =>
-          p.x + p.r > x &&
-          p.x - p.r < x + w &&
-          p.y + p.r > y &&
-          p.y - p.r < y + h,
-      );
-    this.visibility = {
-      header: clear(SIGN.x, SIGN.y, SIGN.w, SIGN.h),
+    // A board in a projectile's way thins out instead of switching off: its
+    // opacity eases with the gap between the board and the nearest projectile.
+    // Read from this frame's state only, so a seek draws the same board.
+    const fade = (x: number, y: number, w: number, h: number) => {
+      let gap = FADE_GAP;
+      for (const p of points)
+        gap = Math.min(
+          gap,
+          Math.hypot(
+            Math.max(x - p.x, 0, p.x - (x + w)),
+            Math.max(y - p.y, 0, p.y - (y + h)),
+          ) - p.r,
+        );
+      const u = bounded(gap / FADE_GAP);
+      return FADE_FLOOR + (1 - FADE_FLOOR) * u * u * (3 - 2 * u);
+    };
+    const panels = layoutFor(state.players.length);
+    this.fade = {
+      header: fade(SIGN.x, SIGN.y, SIGN.w, SIGN.h),
       players: this.players.map((_, i) => {
-        const layout = layoutFor(state.players.length),
-          { x, y } = panelOrigin(layout, i);
-        return clear(x, y, PANEL_W, layout.height);
+        const { x, y } = panelOrigin(panels, i);
+        return fade(x, y, PANEL_W, panels.height);
       }),
     };
+    this.sign.setAlpha(this.fade.header);
+    for (const [i, labels] of this.players.entries())
+      labels.plate.setAlpha(this.fade.players[i]);
     this.root
       .setScale(1 / zoom)
       .setPosition(640 * (1 - 1 / zoom), this.height * 0.5 * (1 - 1 / zoom));
@@ -223,7 +289,6 @@ export class ArenaHud {
       ...state,
       time: 0,
       protectedPoints: undefined,
-      visibility: this.visibility,
       action: undefined,
       banner: state.banner && `${state.banner.text}|${state.banner.sub ?? ''}`,
       players: state.players.map((p) => ({
@@ -238,8 +303,10 @@ export class ArenaHud {
       this.stamp = stamp;
       const theme = EVENT_PRESENTATION[state.event];
       this.title.setText(theme.title);
+      this.title.setScale(
+        Math.min(1, (SIGN.w - 36) / Math.max(1, this.title.width)),
+      );
       this.phase.setText(state.phase.toUpperCase());
-      this.sign.setVisible(this.visibility.header);
       // Small printed placard inside the existing hanging sign.
       this.signFace.clear();
       printedCard(this.signFace, -SIGN.w / 2, -SIGN.h / 2, SIGN.w, SIGN.h, 4)
@@ -257,10 +324,10 @@ export class ArenaHud {
           oy = -h / 2;
         labels.plate
           .setPosition(x + PANEL_W / 2, y + h / 2)
-          .setVisible(!!p && this.visibility.players[i]);
+          .setVisible(!!p);
         labels.owner.setVisible(!!p?.owner);
         labels.face.clear();
-        if (!p || !this.visibility.players[i]) continue;
+        if (!p) continue;
         const { scoreBox, progress } = layout;
         printedCard(labels.face, ox, oy, PANEL_W, h, layout.shadow);
         labels.face
@@ -337,14 +404,14 @@ export class ArenaHud {
         } else if (p.meter !== undefined) {
           labels.face
             .fillStyle(0x3d4440)
-            .fillRect(ox + progress.dx, oy + progress.meterDy, 190, 4);
+            .fillRect(ox + progress.dx, oy + progress.meterDy, 190, METER_H);
           labels.face
             .fillStyle(color)
             .fillRect(
               ox + progress.dx,
               oy + progress.meterDy,
               190 * bounded(p.meter),
-              4,
+              METER_H,
             );
         }
       }
@@ -358,6 +425,7 @@ export class ArenaHud {
         this.bannerSub.setY(this.bannerText.height / 2 - subH / 2 + 2);
         const w = Math.max(this.bannerText.width, this.bannerSub.width) + 56,
           h = this.bannerText.height + subH + 18;
+        this.bannerFit = Math.min(1, BANNER.maxWidth / w);
         this.bannerFace
           .clear()
           .fillStyle(T.ink, 1)
@@ -378,16 +446,41 @@ export class ArenaHud {
       );
     if (state.banner) {
       const u = Math.min(1, Math.max(0, state.banner.age / 0.18));
-      this.banner.setScale(state.reduced ? 1 : 1 + 0.6 * (1 - u) ** 2);
+      this.banner.setScale(
+        this.bannerFit * (state.reduced ? 1 : 1 + 0.6 * (1 - u) ** 2),
+      );
     }
+    this.confetti.clear();
+    if (state.banner?.win && !state.reduced)
+      for (const c of confettiAt(state.banner.age)) {
+        this.confetti
+          .save()
+          .translateCanvas(640 + c.x, this.height * BANNER.y + c.y)
+          .rotateCanvas(c.angle)
+          .fillStyle(c.color, c.alpha)
+          .fillRect(-c.w / 2, -c.h / 2, c.w, c.h)
+          .restore();
+      }
     this.meter.clear();
     this.meterLabel.setVisible(!!state.action);
     if (state.action) {
+      // Docked under the active player's nameplate (the lowest plate on that
+      // side), so it never covers the thrower's feet or card on the court.
       const a = state.action,
-        x = 24,
-        y = this.height - 96;
-      this.meterLabel.setText(a.label.toUpperCase());
-      printedCard(this.meter, x, y, 294, 74, 4);
+        layout = layoutFor(state.players.length),
+        active = Math.max(
+          0,
+          state.players.findIndex((p) => p.active),
+        ),
+        side = active % 2,
+        rows = Math.ceil((state.players.length - side) / 2),
+        x = PANEL_X[side] + (side ? PANEL_W - METER_W : 0),
+        y =
+          panelOrigin(layout, (Math.max(1, rows) - 1) * 2 + side).y +
+          layout.height +
+          METER_GAP;
+      this.meterLabel.setText(a.label.toUpperCase()).setPosition(x + 20, y + 22);
+      printedCard(this.meter, x, y, METER_W, 74, 4);
       this.meter.fillStyle(0x2c312e).fillRect(x + 20, y + 39, 254, 13);
       this.meter
         .fillStyle(T.gold)
@@ -411,7 +504,7 @@ export class ArenaHud {
   }
   snapshot() {
     return this.state
-      ? structuredClone({ ...this.state, visibility: this.visibility })
+      ? structuredClone({ ...this.state, fade: this.fade })
       : null;
   }
   destroy() {

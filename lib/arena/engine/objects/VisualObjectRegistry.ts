@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser';
 import type { VisualObject } from '../core/LiveTypes';
 import { SPORT_STAGE } from '../../sport-stage';
 import { placeInLayer } from './placeInLayer';
+import { ARENA_THEME as T } from '../presentation/ArenaTheme';
 
 export interface VisualPresentation {
   setVisible(value: boolean): void;
@@ -97,27 +98,58 @@ registerVisualObject('finish', (scene) => {
     },
   };
 });
+/** Hurdles and bars are flat printed paper, like the HUD's cards: a hard ink
+ * offset shadow, a cream 2 px outer edge, an ink line and a flat colour. */
+const PRINT = { edge: 2, line: 2, shadowX: 5, shadowY: 4 };
 registerVisualObject('obstacle', (scene, o) => {
-  const g = scene.add
-    .graphics()
-    .fillStyle(0x211d16, 0.2)
-    .fillEllipse(0, 3, 64, 12)
-    .lineStyle(4, 0x171b15)
-    .fillStyle(o.color ?? 0xffcf25);
-  if ((o.height ?? 0) > 70)
-    g.fillRect(-30, -93, 60, 17)
-      .strokeRect(-30, -93, 60, 17)
-      .lineBetween(-25, -78, -25, 0)
-      .lineBetween(25, -78, 25, 0);
-  else
-    g.fillTriangle(-27, 0, 0, -(o.height ?? 42), 27, 0).strokeTriangle(
-      -27,
-      0,
-      0,
-      -(o.height ?? 42),
-      27,
-      0,
-    );
+  const g = scene.add.graphics(),
+    color = o.color ?? T.gold,
+    outer = PRINT.edge + PRINT.line;
+  if ((o.height ?? 0) > 70) {
+    // A bar on two posts. `grow` widens every edge by that many px.
+    const posts = (grow: number, dx = 0, dy = 0) => {
+        for (const x of [-25, 25])
+          g.fillRect(x - 2 - grow + dx, -78 + dy, 4 + grow * 2, 78);
+      },
+      bar = (grow: number, dx = 0, dy = 0) =>
+        g.fillRect(
+          -30 - grow + dx,
+          -93 - grow + dy,
+          60 + grow * 2,
+          17 + grow * 2,
+        );
+    g.fillStyle(T.ink);
+    posts(PRINT.edge, PRINT.shadowX, PRINT.shadowY);
+    bar(outer, PRINT.shadowX, PRINT.shadowY);
+    g.fillStyle(T.cream);
+    posts(PRINT.edge);
+    bar(outer);
+    g.fillStyle(T.ink);
+    posts(0);
+    bar(PRINT.line);
+    g.fillStyle(color);
+    bar(0);
+  } else {
+    // A triangle, grown about its incentre so every edge moves out evenly.
+    const h = o.height ?? 42,
+      side = Math.hypot(27, h),
+      r = (27 * h) / (27 + side),
+      tri = (grow: number, dx = 0, dy = 0) => {
+        const k = (r + grow) / r,
+          at = (x: number, y: number) =>
+            [x * k + dx, -r + (y + r) * k + dy] as const,
+          [a, b, c] = [at(-27, 0), at(0, -h), at(27, 0)];
+        g.fillTriangle(a[0], a[1], b[0], b[1], c[0], c[1]);
+      };
+    g.fillStyle(T.ink);
+    tri(outer, PRINT.shadowX, PRINT.shadowY);
+    g.fillStyle(T.cream);
+    tri(outer);
+    g.fillStyle(T.ink);
+    tri(PRINT.line);
+    g.fillStyle(color);
+    tri(0);
+  }
   return {
     setVisible: (visible) => {
       g.setVisible(visible);

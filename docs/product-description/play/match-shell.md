@@ -120,7 +120,8 @@ The event decides when the match is over:
 
 At that step:
 - **The caption's seconds stop** at the finish time and stay there while the result shows.
-- **The sign's phase** reads **FINISHED · PRACTICE**. In cornhole and the Brawl the winners celebrate now. In the Dash nobody celebrates at the end: each runner celebrated as they crossed the line.
+- **The sign's phase** reads **FINAL · PRACTICE**; in cornhole the nameplates read **0 BAGS LEFT · FINAL**, as in Watch.
+- **The stage stamps the result**, as Watch does: an orange banner under the sign reading "DOUG WINS" with the character's short name, or "DRAW", over a smaller **PRACTICE**. A win also throws Watch's short paper confetti from behind the banner. With Reduced motion the banner appears without the stamp-in or the confetti. In cornhole and the Brawl the winners celebrate now. In the Dash nobody celebrates at the end: each runner celebrated as they crossed the line.
 - **The result** replaces the control panels. It reads "{name} wins" for a single winner, using the character's short name, for example "Dan wins". Anything else reads **Draw**: a cornhole tie, a Dash dead heat or a Dash nobody finished in time, a Brawl level on health at the time limit, or a double knockout.
 - **Play again** starts a new match with exactly the same setup and a new seed. It goes back through **Opening the cards…** with sound off. It does not write the bindings again.
 - **Choose another event** and **Back to setup** both return to Play setup with every choice kept, including the event. Despite its name, **Choose another event** changes nothing by itself.
@@ -154,9 +155,9 @@ Nothing about the match is kept anywhere.
 - **At 720 px wide and below** the small line is removed, so screen readers no longer get the stamina, energy or device.
 
 **The sign and nameplates.**
-- **The sign** reads **CORNHOLE**, **RUNNING** or **FIGHTING** over the phase, for example **AIMING · PRACTICE**, **PAUSED · PRACTICE** or **FINISHED · PRACTICE**.
-- **The nameplates.** Players 1 and 3 are on the left, players 2 and 4 on the right. Each plate shows the first name and a big number: cornhole points, Dash percent or Brawl health. Under it are a status line and either bag pips (cornhole), a stamina bar (Dash) or a health bar (Brawl). With three or four players the plates are smaller and have no pips or bars.
-- **Hiding.** A plate or the sign disappears while a bag passes behind it, so they never cover the play.
+- **The sign** reads **CORNHOLE**, **CLUBHOUSE DASH** or **BACKYARD BRAWL** over the phase. Cornhole names the turn's phase, for example **AIMING · PRACTICE**. The Dash and the Brawl read **READY · PRACTICE** before the start and plain **PRACTICE** while playing. Every event reads **FINAL · PRACTICE** at the end and **PAUSED · PRACTICE** while paused.
+- **The nameplates.** Players 1 and 3 are on the left, players 2 and 4 on the right. Each plate shows the first name and a big number: cornhole points, Dash percent or Brawl health. Under it are either bag pips (cornhole), a stamina bar (Dash) or a health bar (Brawl), and a status line: the turn's phase or **WAITING** in cornhole, **STAMINA {N}** in the Dash and **ENERGY {N}** in the Brawl. With three or four players the plates are smaller and have no pips or bars.
+- **Fading.** A plate or the sign fades to half strength while a bag passes it and eases back as the bag moves away, so they never cover the play and never switch off.
 
 **Control panels.** There is one for each player who is not an AI player, in slot order. Each label reads the player's name, their move keys and the event's hint:
 - **Move keys:** "W A S D move", "T F G H move", "Left stick move" or "Move pad move", following the device family.
@@ -227,7 +228,7 @@ See [accessibility](../cross-cutting/accessibility.md).
 ## Edge cases
 
 - **After the result** the match is still live underneath, but the caption's seconds stay at the finish time and nothing can pause it: **Pause game** is disabled, and the pause keys, switching windows, a controller disconnecting and a graphics loss all leave the result on screen. No event accepts moves any more, but **Celebrate** (**Taunt** in the Brawl) still plays.
-- **Two names for the same event.** The toolbar says **Clubhouse Dash** and **Backyard Brawl**; the in-canvas sign says **RUNNING** and **FIGHTING**.
+- **One name for each event (changed).** The in-canvas sign used to say **RUNNING** and **FIGHTING**; it now says **CLUBHOUSE DASH** and **BACKYARD BRAWL**, as the toolbar does.
 - **The caption and the result.** In the Brawl both read "{name} wins" or **Draw**. In the Dash the caption reads **Finish — race complete**, "Dead heat — race complete" or **Time limit**, while the result reads "{name} wins" or **Draw**.
 - **Short and full names.** The result uses the character's short name ("Doug wins"). The rig error uses the full card name ("Doug Weidensaul").
 - **Telling people from AI.** The tile's "· AI" is clipped with the score strip, so only the missing control panel shows which players are AI.

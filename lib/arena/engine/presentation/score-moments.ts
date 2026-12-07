@@ -75,5 +75,6 @@ export function finalStamp(rec: Recording, time: number) {
         ? `PLAYING ${character.toUpperCase()}'S CARD`
         : undefined,
     age: time - at,
+    win: !!winner,
   };
 }

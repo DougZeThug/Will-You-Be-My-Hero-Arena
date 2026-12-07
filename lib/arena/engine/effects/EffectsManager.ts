@@ -5,6 +5,7 @@ import {
   CONTACT_GOLD,
   CONTACT_MISS,
   ImpactEffects,
+  STILL_FRAME,
   still,
 } from './ImpactEffects';
 const LIFE: Record<string, number> = {
@@ -15,6 +16,19 @@ const LIFE: Record<string, number> = {
   hole: 0.6,
   miss: 0.45,
 };
+/** A landed hit's star pops in at full size, holds for about six frames and is
+ * gone in four more, so it marks the blow without hiding the fighters. Returns
+ * the star atlas progress (1 = over). Reduced motion holds one settled frame. */
+const HIT_STAR_HOLD = 0.1,
+  HIT_STAR_FADE = 0.07;
+const hitStar = (age: number, reduced: boolean) =>
+  age >= HIT_STAR_HOLD + HIT_STAR_FADE
+    ? 1
+    : reduced
+      ? STILL_FRAME
+      : age < HIT_STAR_HOLD
+        ? 0.3 + 0.2 * (age / HIT_STAR_HOLD)
+        : 0.5 + 0.5 * ((age - HIT_STAR_HOLD) / HIT_STAR_FADE);
 /** Live (Play) effect cues drawn as the same cartoon frames Watch uses: a star
  * and ring for a landed hit, a cool ring for a block, puffy dust where feet or
  * a bag meet the ground. Ages advance with real frame time, so effects keep
@@ -55,7 +69,13 @@ export class EffectsManager {
       // Ground effects sort with the characters (depth = ground y); hits and
       // blocks draw in front of both fighters.
       if (c.name === 'hit') {
-        this.impact.star(c.x, c.y, u, 0.45 + 0.4 * i, 1500);
+        this.impact.star(
+          c.x,
+          c.y,
+          hitStar(c.age, reduced),
+          0.45 + 0.4 * i,
+          1500,
+        );
         this.impact.burst(c.x, c.y, u * 1.2, T.gold, 1.2 + i, 1501);
       } else if (c.name === 'block')
         this.impact.burst(c.x, c.y, u, T.teal, 1.3, 1500);
