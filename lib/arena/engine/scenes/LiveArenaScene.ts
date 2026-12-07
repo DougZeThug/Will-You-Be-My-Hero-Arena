@@ -42,6 +42,9 @@ const LANDING_CALLOUT: Record<string, string | undefined> = {
  * least this far apart (world px): a front-view cut-out is about a body wide,
  * and the rules let fighters stand closer than that. */
 const FINISH_SPACING = 175;
+/** A drawn striking hand this far (world px) from the rules' contact point
+ * is not the blow's contact (a puppet mid-pose, a view turn). */
+const STRIKE_REACH = { x: 110, y: 130 };
 export class LiveBootScene extends CharacterBootScene {
   constructor(
     private session: ArenaSession,
@@ -76,6 +79,8 @@ export class LiveArenaScene extends Phaser.Scene {
   /** Seconds since the event finished (the stamp's age); -1 while it runs. */
   private finishedFor = -1;
   private unsubscribe?: () => void;
+  /** Hit and block cues of this frame, placed once the rigs are posed. */
+  private strikes: ArenaCue[] = [];
   constructor(
     private session: ArenaSession,
     private options: LiveOptions,
@@ -130,7 +135,18 @@ export class LiveArenaScene extends Phaser.Scene {
       this.callout = new ScoreCallout(this);
       this.shownScores = this.session.characters.map((c) => c.score);
       this.unsubscribe = this.session.onCue((cue) => {
-        this.effects.cue(cue);
+        if (cue.kind === 'effect' && cue.name === 'guard') {
+          const actor = this.actorOf(cue.player);
+          if (actor) actor.guardHit = this.session.time;
+        }
+        // A strike's burst waits for this frame's poses (see update).
+        if (
+          cue.kind === 'effect' &&
+          cue.player &&
+          (cue.name === 'hit' || cue.name === 'block')
+        )
+          this.strikes.push(cue);
+        else this.effects.cue(cue);
         this.landed(cue);
         if (cue.kind === 'camera' && !this.options.reduced)
           this.cameraRig.cue(cue.intensity);
@@ -214,6 +230,24 @@ export class LiveArenaScene extends Phaser.Scene {
           : view.phase;
     return word ? `${word} · PRACTICE` : 'PRACTICE';
   }
+  private actorOf(player?: string) {
+    return this.actors[
+      this.session.characters.findIndex((c) => c.id === player)
+    ];
+  }
+  /** A hit's burst goes on the attacker's drawn striking hand, as posed for
+   * this frame (the cue fires during the step, before the rigs are driven).
+   * The rules' own point is kept when the hand is not a plausible contact. */
+  private placeStrikes() {
+    for (const cue of this.strikes.splice(0)) {
+      const hand = this.actorOf(cue.player)?.strikePoint(),
+        near =
+          hand &&
+          Math.abs(hand.x - cue.x!) < STRIKE_REACH.x &&
+          Math.abs(hand.y - cue.y!) < STRIKE_REACH.y;
+      this.effects.cue(near ? { ...cue, x: hand.x, y: hand.y } : cue);
+    }
+  }
   /** Presentation only: once the event has its result, everyone still
    * standing faces the camera, and characters within a body width of each
    * other are drawn apart. A knocked-out fighter stays where they fell; the
@@ -252,6 +286,7 @@ export class LiveArenaScene extends Phaser.Scene {
     this.actors.forEach((a) =>
       a.update(this.session.time, alpha, this.session.hitStopSteps),
     );
+    this.placeStrikes();
     this.objects.forEach((o) => o.setVisible(false));
     view.objects.forEach((o) => {
       const actor =

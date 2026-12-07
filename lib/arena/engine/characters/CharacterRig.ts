@@ -40,6 +40,9 @@ export interface RigDriveFrame {
   reduced: boolean;
   /** Presentation-only whole-figure squash (volume-preserving scales). */
   squash: { x: number; y: number };
+  /** Session time of the latest blow this character caught on its guard
+   * (presentation cue; the rules start no clip for a blocked hit). */
+  guardHit?: number;
 }
 /** What a performance rig offers live Play beyond recorded playback. The
  * host implements it; Watch never calls it. */

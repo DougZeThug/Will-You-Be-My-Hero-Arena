@@ -66,16 +66,17 @@ const SLIDE_RISE_LEAD = 0.08;
  * feet do not slide) and actions start from the simulation's own clip starts.
  */
 export type PlayMotionEvent = 'running' | 'fighting';
-/** Play combat actions → the Human Motion combat vocabulary. The proof has a
- * near-arm jab and heavy punch; the bigger Play attacks reuse the heavy. */
+/** Play combat actions → the Human Motion combat vocabulary. The light
+ * attacks use the proof's near-arm jab; every bigger attack throws the Play
+ * heavy strike (the proof's heavy punch is barely larger than its jab). */
 const COMBAT: Record<string, string> = {
   'combat.jab': 'jab',
   'combat.cross': 'jab',
-  'combat.heavy': 'heavy',
-  'combat.uppercut': 'heavy',
-  'combat.finisher': 'heavy',
-  'combat.special': 'heavy',
-  'combat.grapple': 'heavy',
+  'combat.heavy': 'play.heavy',
+  'combat.uppercut': 'play.heavy',
+  'combat.finisher': 'play.heavy',
+  'combat.special': 'play.heavy',
+  'combat.grapple': 'play.heavy',
   'combat.dodge': 'dodge',
   'combat.block': 'block',
   'combat.hit': 'combat.hit.play',
@@ -109,6 +110,7 @@ export class PlayMotionRig implements CharacterRig {
   /** Revision of a reaction that is held on its last pose instead of handing
    * back to the stance (the knockdown). */
   private held?: number;
+  private guardHit?: number;
   private pace?: {
     revision: number;
     steps: { at: number; rate: number; handBack?: number; phase?: number }[];
@@ -294,6 +296,19 @@ export class PlayMotionRig implements CharacterRig {
       this.flip = { to: frame.facing, from: frame.facing, at: frame.time };
     }
     this.squash = frame.squash;
+    // A blow caught on the guard: a short recoil over the held block (the
+    // simulation starts no clip for it).
+    if (frame.guardHit !== this.guardHit) {
+      this.guardHit = frame.guardHit;
+      if (
+        frame.guardHit !== undefined &&
+        frame.substate === 'blocking' &&
+        this.planner!.request('play.blockRecoil', true)
+      )
+        // A reaction replaces the action under it: put the guard back so
+        // the recoil settles into the block, not the open stance.
+        this.planner!.request('block', true);
+    }
     // A new facing starts a paper flip from whatever is drawn now.
     if (frame.facing !== this.flip.to)
       this.flip = { to: frame.facing, from: this.drawn, at: frame.time };

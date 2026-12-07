@@ -19,6 +19,8 @@ export const SLIDE_HIPS_AHEAD = 300;
 export const SLIDE_HEAD_TRAIL = 130;
 /** Jump air phase in clip frames; `PlayMotionRig` fits it to the airtime. */
 export const JUMP_FRAMES = 60;
+/** Clip frame of the heavy strike's full extension (its `active` phase). */
+export const HEAVY_ACTIVE_FRAME = 20;
 /** Knockdown length in clip frames; its last pose is the seated one. */
 export const KNOCKDOWN_FRAMES = 46;
 
@@ -364,6 +366,17 @@ export function addPlayRunning(library: LibraryBuilder, id: string) {
   );
 }
 
+/** A closed fist throughout a Play combat clip, as the proof's strikes and
+ * guard show (the default hand surface is the relaxed palm). */
+function fists(library: LibraryBuilder, id: string, end: number) {
+  const native = library.native.find((c) => c.name === 'v2_' + id);
+  if (native)
+    native.slot = ['grip', 'open', 'relaxed'].map((name) => ({
+      name,
+      colorFrame: [{ duration: end, value: { aM: name === 'grip' ? 100 : 0 } }],
+    }));
+}
+
 /** Hit reactions for Play fighting. The simulation owns the knockback travel
  * (an impulse that decays over about half a second); these clips pose the
  * body inside it. The front foot stays locked through the impact while the
@@ -514,14 +527,182 @@ export function addPlayFighting(library: LibraryBuilder, id: string) {
         technique: 'impact',
       },
       [
+        // Driven back over the feet, sinking only briefly: the height comes
+        // back with the front foot's replant, so the reaction reads as a
+        // stagger and not as a squat.
         smoothTranslate(
           'pelvis',
           [
             [0, 0, 16],
-            [4, -12 * k, 16 + 26 * k],
-            [9, -16 * k, 16 + 32 * k],
-            [front + 4, -6 * k, 16 + 18 * k],
-            [end * 0.8, 0, 16 + 4 * k],
+            [4, -18 * k, 16 + 22 * k],
+            [9, -26 * k, 16 + 24 * k],
+            [front + 4, -8 * k, 16 + 8 * k],
+            [end * 0.8, 0, 16 + 2 * k],
+            [end, 0, 16],
+          ],
+          end,
+        ),
+        // Back foot: picked up high and put down well behind, whatever it
+        // was doing when the blow landed (a foot caught mid-step is carried
+        // from where it is into the same step back).
+        smoothTranslate(
+          'foot_target_L',
+          [
+            [0, 0, 0],
+            [Math.round(back / 2), -70 * k, -74 * k],
+            [back - 1, -132 * k, 0],
+            [back, -132 * k, 0],
+            [end, -40 * k, 0],
+          ],
+          end,
+        ),
+        // Front foot: holds through the impact, then is lifted and replanted
+        // under the body.
+        smoothTranslate(
+          'foot_target_R',
+          [
+            [0, 0, 0],
+            [lift, 78 * k, 0],
+            [Math.round((lift + front) / 2), 22 * k, -52 * k],
+            [front - 1, -38 * k, 0],
+            [front, -38 * k, 0],
+            [end, 0, 0],
+          ],
+          end,
+        ),
+      ],
+    );
+  }
+  // The heavy strike (heavy, finisher, power strike, uppercut, grapple): a
+  // visibly bigger blow than the proof's jab. The weight goes back and the
+  // striking arm is cocked behind the shoulder, the front foot steps into the
+  // punch as the hips and chest drive through, the arm overshoots past full
+  // extension and the body is carried over the front foot, then the foot is
+  // drawn back under the guard. `PlayMotionRig` fits the wind-up so that the
+  // `active` phase (full extension) lands on the simulation's hit step, and
+  // the recovery so that the clip ends with the simulation's.
+  {
+    const end = 60,
+      wind = 12,
+      hit = HEAVY_ACTIVE_FRAME;
+    library.athletic(
+      'play.heavy',
+      end,
+      {
+        pelvis: [
+          [0, 0],
+          [wind, -5],
+          [hit - 2, 5],
+          [hit + 4, 7],
+          [40, 1],
+          [end, 0],
+        ],
+        spine_lower: [
+          [0, 0],
+          [wind, -3],
+          [hit, 3],
+          [hit + 5, 4],
+          [46, 0],
+          [end, 0],
+        ],
+        spine_mid: [
+          [0, 0],
+          [wind, -5],
+          [hit, 5],
+          [hit + 5, 6],
+          [44, 0],
+          [end, 0],
+        ],
+        chest: [
+          [0, 2],
+          [wind, -11 * loose],
+          [hit - 3, -2],
+          [hit, 12],
+          [hit + 5, 16 * loose],
+          [38, 6],
+          [end, 2],
+        ],
+        // The head stays on the target while the torso coils and drives.
+        neck: [
+          [0, -1.5],
+          [wind, 5],
+          [hit, -6],
+          [hit + 5, -8],
+          [end, -1.5],
+        ],
+        head: [
+          [0, -1.5],
+          [wind, 3],
+          [hit, -4],
+          [end, -1.5],
+        ],
+        upper_arm_L: [
+          [0, -50],
+          [wind, 18 * loose],
+          [hit - 3, -30],
+          [hit, -104],
+          [hit + 4, -116],
+          [hit + 10, -96],
+          [42, -62],
+          [end, -50],
+        ],
+        forearm_L: [
+          [0, -110],
+          [wind, -128],
+          [hit - 3, -90],
+          [hit, -8],
+          [hit + 5, -14],
+          [hit + 11, -50],
+          [44, -108],
+          [end, -110],
+        ],
+        // The guard hand reaches out as a counterweight, then snaps back to
+        // the chin as the blow goes through.
+        upper_arm_R: [
+          [0, -32],
+          [wind, -60],
+          [hit, -6],
+          [hit + 6, 0],
+          [42, -26],
+          [end, -32],
+        ],
+        forearm_R: [
+          [0, -92],
+          [wind, -66],
+          [hit, -108],
+          [hit + 6, -112],
+          [44, -94],
+          [end, -92],
+        ],
+        hand_L: [
+          [0, 58],
+          [end, 58],
+        ],
+      },
+      [
+        ['startup', 0],
+        ['active', hit / 60],
+        ['recovery', (hit + 5) / 60],
+      ],
+      [
+        { name: 'footPlant', foot: 'right', at: 0 },
+        { name: 'footPlant', foot: 'left', at: 0 },
+        { name: 'footRelease', foot: 'left', at: wind / 60 },
+        { name: STEP_PLANT, foot: 'left', at: (hit - 1) / 60 },
+        { name: 'footRelease', foot: 'left', at: 38 / 60 },
+        { name: STEP_PLANT, foot: 'left', at: 48 / 60 },
+      ],
+      { technique: 'strike', moveControl: 0, fade: 0.06 },
+      [
+        smoothTranslate(
+          'pelvis',
+          [
+            [0, 0, 16],
+            [wind, -26, 30],
+            [hit - 3, -8, 26],
+            [hit, 14, 14],
+            [hit + 5, 22, 18],
+            [40, 8, 18],
             [end, 0, 16],
           ],
           end,
@@ -530,10 +711,7 @@ export function addPlayFighting(library: LibraryBuilder, id: string) {
           'foot_target_L',
           [
             [0, 0, 0],
-            [Math.round(back / 2), -60 * k, -48 * k],
-            [back - 1, -112 * k, 0],
-            [back, -112 * k, 0],
-            [end, -40 * k, 0],
+            [end, 0, 0],
           ],
           end,
         ),
@@ -541,16 +719,99 @@ export function addPlayFighting(library: LibraryBuilder, id: string) {
           'foot_target_R',
           [
             [0, 0, 0],
-            [lift, 78 * k, 0],
-            [Math.round((lift + front) / 2), 26 * k, -36 * k],
-            [front - 1, -30 * k, 0],
-            [front, -30 * k, 0],
+            [wind, 0, 0],
+            [hit - 4, 20, -34],
+            [hit - 1, 48, 0],
+            [38, 48, 0],
+            [43, 24, -28],
+            [48, 0, 0],
             [end, 0, 0],
           ],
           end,
         ),
       ],
     );
+    fists(library, 'play.heavy', end);
+  }
+  // A blow caught on the guard: the arms give and the body rocks back over
+  // feet that stay planted (no foot markers), then the guard closes again.
+  // Short and small: a blocked hit is not a camera beat.
+  {
+    const end = 18;
+    library.athletic(
+      'play.blockRecoil',
+      end,
+      {
+        pelvis: [
+          [0, 0],
+          [4, -2],
+          [end, 0],
+        ],
+        chest: [
+          [0, 2],
+          [3, -5],
+          [8, -3],
+          [end, 2],
+        ],
+        head: [
+          [0, -1.5],
+          [4, 2.5],
+          [end, -1.5],
+        ],
+        upper_arm_L: [
+          [0, -64],
+          [3, -64 - 13 * loose],
+          [9, -68],
+          [end, -64],
+        ],
+        forearm_L: [
+          [0, -106],
+          [3, -106 - 17 * loose],
+          [10, -110],
+          [end, -106],
+        ],
+        upper_arm_R: [
+          [0, -55],
+          [4, -55 - 12 * loose],
+          [10, -52],
+          [end, -55],
+        ],
+        forearm_R: [
+          [0, -104],
+          [4, -116],
+          [end, -104],
+        ],
+        hand_L: [
+          [0, 58],
+          [end, 58],
+        ],
+      },
+      [
+        ['impact', 0],
+        ['recovery', 8 / 60],
+      ],
+      [],
+      {
+        layer: 'reaction',
+        priority: 10,
+        fade: 0.04,
+        moveControl: 0.25,
+        technique: 'impact',
+      },
+      [
+        smoothTranslate(
+          'pelvis',
+          [
+            [0, 0, 16],
+            [4, -14, 22],
+            [10, -6, 19],
+            [end, 0, 16],
+          ],
+          end,
+        ),
+      ],
+    );
+    fists(library, 'play.blockRecoil', end);
   }
   // The knockout: driven back off the front foot, down onto the seat behind
   // the back foot (which stays planted, knee up), the front leg kicked out

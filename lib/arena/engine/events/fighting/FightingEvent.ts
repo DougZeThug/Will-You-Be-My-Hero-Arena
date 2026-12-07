@@ -128,17 +128,23 @@ export class FightingEvent implements PlayableArenaEvent {
             : this.components.get(hit.attacker.id)!.attack === 'chargedSpecial'
               ? `${attacker} lands a charged power strike on ${target}`
               : attacker + ' hits ' + target;
-      // Presentation only: the burst sits where the blow meets the body, at
-      // chest height on the attacker's side, so it never covers the face.
+      // Presentation only: the burst names the attacker, so the scene can
+      // put it on the drawn striking hand; the point given here (where the
+      // blow meets the body, on the attacker's side) is the fallback.
       this.ctx.emit({
         kind: 'effect',
         name: hit.blocked ? 'block' : 'hit',
+        player: hit.attacker.id,
         x:
           hit.target.body.x +
           34 * Math.sign(hit.attacker.body.x - hit.target.body.x),
         y: hit.target.body.y - 170,
         intensity: hit.damage / 30,
       });
+      // A blow caught on a guard that holds: the defender's rig recoils
+      // (a cue with no position draws nothing itself).
+      if (hit.blocked && !guardBroken)
+        this.ctx.emit({ kind: 'effect', name: 'guard', player: hit.target.id });
       // A landed blow is a camera beat; a block is not.
       if (!hit.blocked)
         this.ctx.emit({

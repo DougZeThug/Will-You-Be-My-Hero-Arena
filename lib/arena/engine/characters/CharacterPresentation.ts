@@ -68,6 +68,8 @@ export class CharacterPresentation {
    * each other. `body.x` is never changed; the drawn shift eases in. */
   nudge = 0;
   private shift = 0;
+  /** Session time of the latest blocked blow (set by the scene's cue). */
+  guardHit?: number;
   constructor(
     scene: Phaser.Scene,
     loaded: LoadedCharacter,
@@ -327,6 +329,7 @@ export class CharacterPresentation {
       substate: c.substate,
       reduced: this.reduced,
       squash: this.reduced ? { x: 1, y: 1 } : this.squash(shown),
+      guardHit: this.guardHit,
     });
     this.driven = true;
     // The rig draws its soles above the body's ground line: the shadow goes
@@ -541,6 +544,13 @@ export class CharacterPresentation {
   }
   get heldObjectLayer() {
     return this.rig.heldObjectLayer;
+  }
+  /** Where this character's striking hand is drawn now (world px), for a
+   * hit effect placed at the fist; undefined while the view is turning. */
+  strikePoint() {
+    if (this.rig.drive && this.view !== 'side') return undefined;
+    const p = this.hand();
+    return Number.isFinite(p.x) && Number.isFinite(p.y) ? p : undefined;
   }
   hand() {
     const local = this.rig.socketTransform?.('throwingHand') ?? {
