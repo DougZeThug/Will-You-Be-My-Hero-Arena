@@ -113,3 +113,10 @@ verify `cornhole-performance` and the normal Watch flow. Follow
 chain, baseline, identities, and launch commands. The earlier weighted-rig and
 legacy paper review surfaces were removed in the simplification pass; see git
 history before that commit.
+
+Archived originals stay in the tree even though the Lab pages that used them
+were removed in the December 2026 simplification pass: Dan's source artwork
+(`lab/assets/dan-source/`), the original editor export
+(`lab/loongbones/assets/editor-export-20260912/`), the Human Motion
+`performance-v2`/`upgrade-v1` exports and the rig import READMEs. Keep them
+byte-preserved with their provenance.
