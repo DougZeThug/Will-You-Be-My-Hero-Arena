@@ -142,6 +142,13 @@ for repeated approval. Do not publish, deploy, rewrite history, delete user
 data, change protected art, or broaden a runtime migration without an explicit
 request.
 
+Keep code inside the lint budgets in `.oxlintrc.json` (complexity 15, depth 4,
+4 params, 60-line functions, 300-line files, no nested ternaries or `!`
+assertions). They report as warnings so each simplification pass can ratchet
+them down; new code must not add warnings. Prefer discriminated unions keyed by
+`kind` over optional-member bags, and exhaustive `switch`es over flag checks.
+`pnpm metrics` reports code lines and branch points per area.
+
 Use the smallest relevant checks while iterating. Documentation-only routing
 changes do not require the full runtime suite. Runtime changes should normally
 run `pnpm typecheck`, `pnpm test`, `pnpm build`, relevant browser scenarios, and

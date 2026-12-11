@@ -69,7 +69,12 @@ function values(id: string, pairs: [string, unknown][]) {
     const dt = document.createElement('dt'),
       dd = document.createElement('dd');
     dt.textContent = label;
-    dd.textContent = String(value ?? '—');
+    dd.textContent =
+      value === null || value === undefined
+        ? '—'
+        : typeof value === 'object'
+          ? JSON.stringify(value)
+          : String(value as string | number | boolean);
     list.appendChild(dt);
     list.appendChild(dd);
   }

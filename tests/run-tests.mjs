@@ -145,8 +145,8 @@ const ranked = {
   policy: { ...state.policy },
 };
 const first = await repo.commit(ranked),
-  second = await repo.commit(ranked),
-  parallel = await Promise.all([repo.commit(ranked), repo.commit(ranked)]);
+  second = await repo.commit(ranked);
+await Promise.all([repo.commit(ranked), repo.commit(ranked)]);
 check(() => assert.equal(second.existing, true));
 check(() => assert.deepEqual(first.recording, second.recording));
 check(() =>
@@ -1021,7 +1021,7 @@ await (
 ).testEngine({ check, setup, m, s, a });
 await (
   await import('./sport-mechanics-tests.mjs')
-).testSportMechanics({ check, setup, m, s, a });
+).testSportMechanics({ check, m, a });
 await (
   await import('./watch-lane-depth-tests.mjs')
 ).testWatchLaneDepth({ check, m, s, a });

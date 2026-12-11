@@ -10,10 +10,10 @@ export interface CharacterPack {
  files:Record<string,{data:string;sha256:string}>;
  provenance:{method:string;source:string;createdAt:string};
 }
-const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export function validateCharacterPack(input:unknown):CharacterPack {
  if(!object(input)||input.format!=='wybmh-character'||input.version!==1)throw Error('Choose a finished .arena-character.json pack made by Codex. A card image alone is not a character pack.');
- const p=input as CharacterPack,c=p.card;
+ const p=input as unknown as CharacterPack,c=p.card;
  if(!object(c)||!/^card-[a-z0-9][a-z0-9-]{2,70}$/.test(c.id)||['card-dan','card-doug'].includes(c.id))throw Error('The pack needs a unique character ID; original characters cannot be replaced.');
  if(!/^[a-f0-9]{16}$/.test(p.revision))throw Error('The character pack revision is invalid.');
  for(const key of ['name','subtitle','signature','description','rarity','asset'] as const)if(typeof c[key]!=='string'||!c[key].trim()||c[key].length>(key==='description'?1000:120))throw Error('The pack needs a valid '+key+'.');

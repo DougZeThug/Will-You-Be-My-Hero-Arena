@@ -88,7 +88,7 @@ export class FrameTelemetry {
     capacity = 240,
   ) {
     this.capacity = Math.max(30, Math.min(3600, Math.floor(capacity)));
-    const bind = (name: string, callback: (...args: any[]) => void) => {
+    const bind = (name: string, callback: (...args: never[]) => void) => {
       game.events.on(name, callback);
       this.cleanup.push(() => game.events.off(name, callback));
     };

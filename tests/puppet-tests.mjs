@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 
 export async function testPuppets({check,setup,m,s,a,testPack,packs}){
- const motion=await import('../.test-build/puppet-motion.mjs'),geometry=await import('../.test-build/puppet-geometry.mjs'),personality=await import('../.test-build/personality.mjs'),timeline=await import('../.test-build/match-timeline.mjs');
+ const motion=await import('../.test-build/puppet-motion.mjs'),geometry=await import('../.test-build/puppet-geometry.mjs'),personality=await import('../.test-build/personality.mjs');
  const builtins=JSON.parse(fs.readFileSync('lib/arena/puppet-assets.json','utf8'));
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  for(const asset of Object.values(builtins)){
@@ -27,7 +27,7 @@ export async function testPuppets({check,setup,m,s,a,testPack,packs}){
    check(()=>assert.ok(Math.abs(leg.end.y+22)<1e-6));
   }
  }
- for(const [name,clip] of Object.entries(motion.CHOREOGRAPHY)){
+ for(const name of Object.keys(motion.CHOREOGRAPHY)){
   const first=motion.sampleChoreography(name,.37);motion.sampleChoreography(name,.93);motion.sampleChoreography(name,.08);
   check(()=>assert.deepEqual(motion.sampleChoreography(name,.37),first,'GSAP seeking must be reproducible: '+name));
   check(()=>assert.deepEqual(motion.sampleChoreography(name,1),motion.REST,'Gesture must recover to the shared rest pose: '+name));
