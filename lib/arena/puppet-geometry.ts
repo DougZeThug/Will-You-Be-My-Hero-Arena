@@ -1,6 +1,7 @@
-import {type PuppetPose,type CharacterChoreography} from './puppet-motion';
+import {type PuppetPose,type CharacterChoreography,type Choreography} from './puppet-motion';
 import {softReachDrop} from './engine/performance/KneeReach';
 import {clamp01,smoothstep} from './math';
+import {atlasRect,failures,int,isRecord,num,nums,optional,text,type Check} from './validate';
 export const PUPPET_PARTS=['head','torso','upperL','upperR','foreL','foreR','thighL','thighR','shinL','shinR','footL','footR'] as const;
 export type PuppetPart=typeof PUPPET_PARTS[number];
 export interface PuppetPiece {rect:[number,number,number,number];pivot:[number,number];span?:number}
@@ -107,51 +108,70 @@ export function puppetJoints(p:PuppetPose,asset:Pick<PuppetAsset,'arm'|'leg'|'ve
  };
  return {hip,neck,shoulderL,shoulderR,leftArm:arm(shoulderL,{x:p.handLX,y:p.handLY},-1),rightArm:arm(shoulderR,{x:p.handRX,y:p.handRY},1),leftLeg:frontLeg(hipL,{x:p.footLX,y:p.footLY},...asset.leg,1),rightLeg:frontLeg(hipR,{x:p.footRX,y:p.footRY},...asset.leg,-1)};
 }
+const CHANNELS=['idle','entrance','success','miss','windup'];
+const EASE=/^(none|sine\.(in|out|inOut)|power[1-4]\.(in|out|inOut))$/;
+const SKIN_PARTS=['head','torso','armL','armR','legL','legR'] as const;
+type Pair=[number,number];
 export function puppetAssetErrors(input:unknown):string[]{
- if(!input||typeof input!=='object'||Array.isArray(input))return ['puppet must be an articulated asset object.'];
- const p=input as PuppetAsset,errors:string[]=[];
- if(![1,2].includes(p.version)||typeof p.url!=='string'||!p.url.startsWith('/assets/'))errors.push('puppet needs a supported version and an /assets/ atlas URL.');
- if(!Number.isInteger(p.width)||!Number.isInteger(p.height)||p.width<1||p.height<1||p.width>4096||p.height>4096)errors.push('puppet atlas dimensions must be integers from 1–4096.');
- for(const key of ['arm','leg','headSize','torsoSize','footSize'] as const)if(!Array.isArray(p[key])||p[key].length!==2||p[key].some(v=>!Number.isFinite(v)||v<10||v>220))errors.push('Invalid puppet.'+key+'.');
- if(p.keyColor!==undefined&&JSON.stringify(p.keyColor)!=='[255,0,255]')errors.push('Use a magenta [255,0,255] puppet key or a transparent PNG.');
- for(const part of PUPPET_PARTS){const piece=p.pieces?.[part];if(!piece||!Array.isArray(piece.rect)||piece.rect.length!==4||piece.rect.some(v=>!Number.isInteger(v))||piece.rect[0]<0||piece.rect[1]<0||piece.rect[2]<1||piece.rect[3]<1||piece.rect[0]+piece.rect[2]>p.width||piece.rect[1]+piece.rect[3]>p.height)errors.push('Invalid puppet rectangle: '+part);if(!piece||!Array.isArray(piece.pivot)||piece.pivot.length!==2||piece.pivot.some(v=>!Number.isFinite(v)||v<0||v>1))errors.push('Invalid puppet pivot: '+part);if(piece?.span!==undefined&&(!Number.isFinite(piece.span)||piece.span<.3||piece.span>1))errors.push('Invalid puppet joint span: '+part);}
- if(p.version===2){
-  const pair=(v:unknown,low:number,high:number)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(n)&&n>=low&&n<=high);
-  for(const part of ['head','torso','armL','armR','legL','legR'] as const){
-   const s=p.skin?.[part],r=s?.rect;
-   if(!s||!Array.isArray(r)||r.length!==4||r.some(n=>!Number.isInteger(n))||r[0]<0||r[1]<0||r[2]<1||r[3]<1||r[0]+r[2]>p.width||r[1]+r[3]>p.height){errors.push('Invalid continuous skin rectangle: '+part);continue;}
-   if(part==='head'||part==='torso'){
-    if(!pair(s.anchor,.05,.95)||!pair(s.size,10,220))errors.push('Invalid skin anchor/size: '+part);
-   }else{
-    if(!pair(s.root,0,1)||!pair(s.joint,0,1)||!pair(s.end,0,1)||s.joint![1]-s.root![1]<.12||s.end![1]-s.joint![1]<.12||s.end![1]>.96||!Number.isFinite(s.width)||s.width!<10||s.width!>100)errors.push('Invalid continuous limb registration: '+part);
-    if(s.start!==undefined&&(!Number.isFinite(s.start)||s.start<0||s.start>.4))errors.push('Invalid skin overlap: '+part);
-   }
-  }
- }
- if(p.choreography!==undefined){
-  if(!p.choreography||typeof p.choreography!=='object'||Array.isArray(p.choreography))errors.push('Invalid character choreography.');
-  else for(const [channel,clip] of Object.entries(p.choreography)){
-   if(!['idle','entrance','success','miss','windup'].includes(channel)||!clip||typeof clip.label!=='string'||!clip.label.trim()||clip.label.length>160||!Array.isArray(clip.keys)||clip.keys.length<2||clip.keys.length>24){errors.push('Invalid choreography clip: '+channel);continue;}
-   if(clip.keys[0]?.at!==0||clip.keys.at(-1)?.at!==1)errors.push(channel+' must span normalized time 0–1.');
-   for(const [i,key] of clip.keys.entries()){
-    if(!key||!Number.isFinite(key.at)||key.at<0||key.at>1||(i>0&&key.at<=clip.keys[i-1].at)||!key.pose||typeof key.pose!=='object'||Array.isArray(key.pose)){errors.push('Invalid choreography key: '+channel);continue;}
-    if(key.ease!==undefined&&!/^(none|sine\.(in|out|inOut)|power[1-4]\.(in|out|inOut))$/.test(key.ease))errors.push('Unsupported choreography easing: '+channel);
-    for(const [name,value] of Object.entries(key.pose)){const range=POSE_BOUNDS[name];if(!range||!Number.isFinite(value)||value<range[0]||value>range[1])errors.push('Out-of-bounds choreography joint: '+name);}
-   }
-  }
- }
- if(p.joined!==undefined){
-  const j=p.joined,r=j?.rect,rect=Array.isArray(r)&&r.length===4&&r.every(Number.isInteger)&&r[0]>=0&&r[1]>=0&&r[2]>0&&r[3]>0&&r[0]+r[2]<=p.width&&r[1]+r[3]<=p.height;
-  const point=(v:unknown)=>rect&&Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)&&v[0]>=0&&v[1]>=0&&v[0]<=r![2]&&v[1]<=r![3];
-  if(p.version!==2||!rect||!point(j?.hip)||!point(j?.neck)||!Number.isFinite(j?.scale)||j.scale<.05||j.scale>1||!Array.isArray(j.arms)||j.arms.length!==2)errors.push('Invalid joined shoulder surface registration.');
-  else for(const [i,arm] of j.arms.entries()){
-   if(!arm||![arm.root,arm.elbow,arm.palm].every(point)){errors.push('Invalid joined arm landmarks.');continue;}
-   const length=(a:[number,number],b:[number,number])=>Math.hypot(a[0]-b[0],a[1]-b[1])*j.scale;
-   if((i===0?arm.root[0]>=j.hip[0]:arm.root[0]<=j.hip[0])||[length(arm.root,arm.elbow),length(arm.elbow,arm.palm)].some(v=>v<25||v>120))errors.push('Invalid joined arm proportions or side.');
-  }
-  if(j?.posture!==undefined){const v=j.posture;if(!v||!Number.isFinite(v.width)||v.width<.7||v.width>1.2||!Number.isFinite(v.torsoHeight)||v.torsoHeight<.75||v.torsoHeight>1.2||!Number.isFinite(v.shoulderDrop)||v.shoulderDrop<0||v.shoulderDrop>25||!Number.isFinite(v.hipLift)||v.hipLift<0||v.hipLift>25)errors.push('Invalid joined rest posture.');}
- }
- return errors;
+ if(!isRecord(input))return ['puppet must be an articulated asset object.'];
+ const p=input as unknown as PuppetAsset;
+ return [
+  ...failures([
+   [[1,2].includes(p.version)&&typeof p.url==='string'&&p.url.startsWith('/assets/'),'puppet needs a supported version and an /assets/ atlas URL.'],
+   [int(p.width,1,4096)&&int(p.height,1,4096),'puppet atlas dimensions must be integers from 1–4096.'],
+   ...(['arm','leg','headSize','torsoSize','footSize'] as const).map((key):Check=>[nums(p[key],2,10,220),'Invalid puppet.'+key+'.']),
+   [optional(p.keyColor,(k)=>JSON.stringify(k)==='[255,0,255]'),'Use a magenta [255,0,255] puppet key or a transparent PNG.'],
+   ...PUPPET_PARTS.flatMap((part):Check[]=>{const piece=p.pieces?.[part];return [
+    [!!piece&&atlasRect(piece.rect,p.width,p.height),'Invalid puppet rectangle: '+part],
+    [!!piece&&nums(piece.pivot,2,0,1),'Invalid puppet pivot: '+part],
+    [optional(piece?.span,(s)=>num(s,.3,1)),'Invalid puppet joint span: '+part],
+   ];}),
+  ]),
+  ...(p.version===2?SKIN_PARTS.flatMap((part)=>skinErrors(p,part)):[]),
+  ...(p.choreography===undefined?[]:choreographyErrors(p.choreography)),
+  ...(p.joined===undefined?[]:joinedErrors(p)),
+ ];
 }
+function skinErrors(p:PuppetAsset,part:typeof SKIN_PARTS[number]):string[]{
+ const s=p.skin?.[part];
+ if(!s||!atlasRect(s.rect,p.width,p.height))return ['Invalid continuous skin rectangle: '+part];
+ if(part==='head'||part==='torso')return failures([[nums(s.anchor,2,.05,.95)&&nums(s.size,2,10,220),'Invalid skin anchor/size: '+part]]);
+ const {root,joint,end}=s;
+ const limb=nums(root,2,0,1)&&nums(joint,2,0,1)&&nums(end,2,0,1)&&joint[1]-root[1]>=.12&&end[1]-joint[1]>=.12&&end[1]<=.96&&num(s.width,10,100);
+ return failures([[limb,'Invalid continuous limb registration: '+part],[optional(s.start,(v)=>num(v,0,.4)),'Invalid skin overlap: '+part]]);
+}
+function choreographyErrors(choreography:unknown):string[]{
+ if(!isRecord(choreography))return ['Invalid character choreography.'];
+ return Object.entries(choreography).flatMap(([channel,clip])=>clipErrors(channel,clip as Choreography|undefined));
+}
+function clipErrors(channel:string,clip:Choreography|undefined):string[]{
+ const keys=clip?.keys;
+ if(!CHANNELS.includes(channel)||!text(clip?.label,160)||!Array.isArray(keys)||keys.length<2||keys.length>24)return ['Invalid choreography clip: '+channel];
+ return [
+  ...failures([[keys[0]?.at===0&&keys.at(-1)?.at===1,channel+' must span normalized time 0–1.']]),
+  ...keys.flatMap((key,i)=>keyErrors(channel,key,keys[i-1])),
+ ];
+}
+function keyErrors(channel:string,key:Choreography['keys'][number]|undefined,previous:{at:number}|undefined):string[]{
+ if(!key||!num(key.at,0,1)||(previous&&key.at<=previous.at)||!isRecord(key.pose))return ['Invalid choreography key: '+channel];
+ return failures([
+  [optional(key.ease,(e)=>EASE.test(e)),'Unsupported choreography easing: '+channel],
+  ...Object.entries(key.pose).map(([name,value]):Check=>{const range=POSE_BOUNDS[name];return [!!range&&num(value,range[0],range[1]),'Out-of-bounds choreography joint: '+name];}),
+ ]);
+}
+function joinedErrors(p:PuppetAsset):string[]{
+ const j=p.joined,r=j?.rect,rect=num(p.width)&&num(p.height)&&atlasRect(r,p.width,p.height);
+ const point=(v:unknown):v is Pair=>rect&&Array.isArray(v)&&v.length===2&&num(v[0],0,r[2])&&num(v[1],0,r[3]);
+ const posture=j?.posture===undefined?[]:failures([[postureOk(j.posture),'Invalid joined rest posture.']]);
+ if(!j||p.version!==2||!point(j.hip)||!point(j.neck)||!num(j.scale,.05,1)||!Array.isArray(j.arms)||j.arms.length!==2)return ['Invalid joined shoulder surface registration.',...posture];
+ const length=(a:Pair,b:Pair)=>Math.hypot(a[0]-b[0],a[1]-b[1])*j.scale;
+ const arms=j.arms.flatMap((arm,i):string[]=>{
+  if(!arm||![arm.root,arm.elbow,arm.palm].every(point))return ['Invalid joined arm landmarks.'];
+  const wrongSide=i===0?arm.root[0]>=j.hip[0]:arm.root[0]<=j.hip[0];
+  return failures([[!wrongSide&&[length(arm.root,arm.elbow),length(arm.elbow,arm.palm)].every((v)=>v>=25&&v<=120),'Invalid joined arm proportions or side.']]);
+ });
+ return [...arms,...posture];
+}
+const postureOk=(v:JoinedSkin['posture'])=>!!v&&num(v.width,.7,1.2)&&num(v.torsoHeight,.75,1.2)&&num(v.shoulderDrop,0,25)&&num(v.hipLift,0,25);
 const POSE_BOUNDS:Record<string,[number,number]>={hipX:[-40,40],hipY:[-215,-135],body:[-25,25],head:[-25,25],shrug:[-12,12],handLX:[-200,200],handLY:[-400,-70],handRX:[-200,200],handRY:[-400,-70],wristL:[-100,100],wristR:[-100,100],palmL:[.5,1],palmR:[.5,1],footLX:[-80,20],footLY:[-70,-22],footRX:[-20,80],footRY:[-70,-22],footL:[-25,25],footR:[-25,25],turn:[.65,1.1]};
 

@@ -1,5 +1,6 @@
 import {type MotionPersonality,type AssetManifest,type PersonalityMoves,type PersonalityPreset} from './model';
 import catalog from './motion-catalog.json';
+import {failures,int,isRecord,num,optional,text,type Check} from './validate';
 
 export const PERSONALITIES=catalog.presets;
 export const MOTION_CHOICES=catalog.moves;
@@ -10,18 +11,22 @@ export const DOUG_PERSONALITY:MotionPersonality={preset:'showboat',energy:1.08,t
 export const DEFAULT_PERSONALITY:MotionPersonality={preset:'focused',energy:1,tempo:1,seed:0};
 const owns=(object:object,key:PropertyKey)=>Object.prototype.hasOwnProperty.call(object,key);
 export function personalityErrors(input:unknown):string[]{
- if(!input||typeof input!=='object'||Array.isArray(input))return ['personality must be an object.'];
- const p=input as MotionPersonality,errors:string[]=[];
- if(!owns(PERSONALITIES,p.preset))errors.push('personality.preset must be a supported style from the motion catalog.');
- if(!Number.isFinite(p.energy)||p.energy<.5||p.energy>1.4)errors.push('personality.energy must be between 0.5 and 1.4.');
- if(!Number.isFinite(p.tempo)||p.tempo<.85||p.tempo>1.2)errors.push('personality.tempo must be between 0.85 and 1.2.');
- if(!Number.isInteger(p.seed)||p.seed<0||p.seed>1000000)errors.push('personality.seed must be a whole number from 0 to 1000000.');
- if(p.name!==undefined&&(typeof p.name!=='string'||!p.name.trim()||p.name.length>80))errors.push('personality.name must be 1–80 characters.');
- if(p.moves!==undefined){
-  if(!p.moves||typeof p.moves!=='object'||Array.isArray(p.moves))errors.push('personality.moves must be an object.');
-  else for(const [channel,choice] of Object.entries(p.moves))if(!owns(MOTION_CHOICES,channel)||typeof choice!=='string'||!owns(MOTION_CHOICES[channel as keyof PersonalityMoves],choice))errors.push('Unsupported personality.moves.'+channel+'.');
- }
- return errors;
+ if(!isRecord(input))return ['personality must be an object.'];
+ const p=input as unknown as MotionPersonality;
+ return [
+  ...failures([
+   [owns(PERSONALITIES,p.preset),'personality.preset must be a supported style from the motion catalog.'],
+   [num(p.energy,.5,1.4),'personality.energy must be between 0.5 and 1.4.'],
+   [num(p.tempo,.85,1.2),'personality.tempo must be between 0.85 and 1.2.'],
+   [int(p.seed,0,1000000),'personality.seed must be a whole number from 0 to 1000000.'],
+   [optional(p.name,(n)=>text(n,80)),'personality.name must be 1–80 characters.'],
+  ]),
+  ...(p.moves===undefined?[]:movesErrors(p.moves)),
+ ];
+}
+function movesErrors(moves:unknown):string[]{
+ if(!isRecord(moves))return ['personality.moves must be an object.'];
+ return failures(Object.entries(moves).map(([channel,choice]):Check=>[owns(MOTION_CHOICES,channel)&&typeof choice==='string'&&owns(MOTION_CHOICES[channel as keyof PersonalityMoves],choice),'Unsupported personality.moves.'+channel+'.']));
 }
 export function personalityMoves(p:MotionPersonality):PersonalityMoves{return {...PERSONALITIES[p.preset].moves,...p.moves} as PersonalityMoves;}
 export function personalityLabel(p:MotionPersonality){return p.name??PERSONALITIES[p.preset].label;}
