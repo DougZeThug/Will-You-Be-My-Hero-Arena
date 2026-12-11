@@ -73,7 +73,7 @@ export class PrecisionEvent implements PlayableArenaEvent {
   private throwAt = 0;
   private shot: ShotId = 'flat';
   private aim = { x: 0, y: 0 };
-  private flight?: PrecisionFlight;
+  private flight?: PrecisionFlight | undefined;
   private bags: PrecisionBag[] = [];
   private message = 'Cards to court';
   private complete = false;

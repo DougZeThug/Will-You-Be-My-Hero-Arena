@@ -14,7 +14,7 @@ export class MotionPlanner {
   readonly graph = new AnimationGraph();
   readonly gaitResponse = new GaitResponse();
   readonly clips: Map<string, MotionClip>;
-  strideFit?: StrideFit;
+  strideFit?: StrideFit | undefined;
   /** A reversal's plant, committed from the plant speed through its recovery. */
   private pivoting = false;
   idle = 'idle';

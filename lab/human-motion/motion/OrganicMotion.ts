@@ -92,7 +92,7 @@ function driveAt(s: OrganicState, t: number) {
 /** Bounded performance over authored motion. No limb lengths, skin weights or game results change. */
 export class OrganicMotion {
   private channels = new Map<string, DampedMotion>();
-  private previousState?: OrganicState;
+  private previousState?: OrganicState | undefined;
   private gaze = new DampedMotion();
   private impact = new DampedMotion();
   private balance?: BalanceState;
@@ -125,7 +125,7 @@ export class OrganicMotion {
     return this.channels.get(name)!.update(target, dt, settle, damping);
   }
   update(input: {
-    state?: OrganicState;
+    state?: OrganicState | undefined;
     pose: MotionPose;
     dt: number;
     time: number;

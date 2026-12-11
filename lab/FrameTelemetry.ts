@@ -72,10 +72,10 @@ export function summarizeTiming(values: readonly number[]): TimingSummary {
 export class FrameTelemetry {
   private mode: TelemetryMode = 'realtime';
   private histories = { realtime: history(), manual: history() };
-  private metrics?: RenderMetrics;
+  private metrics?: RenderMetrics | undefined;
   private counters = emptyCounters();
   private lastCounterSample = -Infinity;
-  private previousFrame?: number;
+  private previousFrame?: number | undefined;
   private updateStart = 0;
   private renderStart = 0;
   private pending: Sample = { frame: 0, update: 0, render: 0 };

@@ -15,7 +15,7 @@ import {
 } from '../../../equipment-geometry';
 export class CornholeEvent implements ArenaEvent {
   readonly sport = 'cornhole' as const;
-  private recording?: Recording;
+  private recording?: Recording | undefined;
   initialize(recording: Recording) {
     if (recording.setup.sport !== 'cornhole')
       throw Error('Cornhole requires a cornhole recording.');

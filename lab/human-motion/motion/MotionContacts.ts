@@ -11,7 +11,7 @@ export type ContactName =
 export class MotionContacts {
   private active = new Map<
     ContactName,
-    { since: number; point?: Vec2; expires?: number }
+    { since: number; point?: Vec2 | undefined; expires?: number }
   >();
   private history: {
     name: string;
@@ -27,7 +27,7 @@ export class MotionContacts {
     time: number,
     contact: ContactName,
     active: boolean,
-    point?: Vec2,
+    point?: Vec2 | undefined,
   ) {
     if (active)
       this.active.set(contact, {

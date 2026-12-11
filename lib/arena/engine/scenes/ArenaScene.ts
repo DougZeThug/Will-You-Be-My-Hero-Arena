@@ -57,7 +57,7 @@ export class ArenaScene extends Phaser.Scene {
   private loadMs = 0;
   private cards: CardPortal[] = [];
   private projectiles = new Map<string, Projectile>();
-  private director?: BattleDirector;
+  private director?: BattleDirector | undefined;
   private event!: ArenaEvent;
   private kit!: Equipment;
   private effects!: ImpactEffects;

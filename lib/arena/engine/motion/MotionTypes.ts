@@ -48,7 +48,7 @@ export interface MotionClip {
   gait?: { stance: number; referenceScale: number; lift: number };
   /** Permit authored heel/forefoot roll with a fixed support point. Other clips keep sole locks. */
   footContactRoll?: boolean;
-  mask?: string[];
+  mask?: string[] | undefined;
   moveControl?: number;
   technique?:
     | 'underhand'

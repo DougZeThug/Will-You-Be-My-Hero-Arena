@@ -29,8 +29,8 @@ export type Intro = ReturnType<CardPortal['entrance']>;
 
 export interface ReleasedBagOptions {
   depthed: boolean;
-  landAt?: number;
-  touch?: { x: number; y: number };
+  landAt?: number | undefined;
+  touch?: { x: number; y: number } | undefined;
   layer?: Phaser.GameObjects.Container;
   hand?: { x: number; y: number; scale?: number };
 }

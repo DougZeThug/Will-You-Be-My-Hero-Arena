@@ -32,17 +32,17 @@ export class LabRuntime {
   private status: 'loading' | 'ready' | 'error' = 'loading';
   private errors: string[] = [];
   private scenario = resolveScenario('cornhole-performance');
-  private recorded?: ArenaGame;
-  private live?: LiveArenaGame;
-  private record?: ReturnType<typeof createRecording>;
-  private clock?: PlaybackClock;
-  private telemetry?: FrameTelemetry;
+  private recorded?: ArenaGame | undefined;
+  private live?: LiveArenaGame | undefined;
+  private record?: ReturnType<typeof createRecording> | undefined;
+  private clock?: PlaybackClock | undefined;
+  private telemetry?: FrameTelemetry | undefined;
   private checkpoints: Checkpoint[] = [];
   private mode: 'manual' | 'realtime' = 'manual';
   private timestamp = 0;
   private chain: Promise<unknown> = Promise.resolve();
-  private virtualPad?: PadSnapshot | null;
-  private originalPadDescriptor?: PropertyDescriptor;
+  private virtualPad?: PadSnapshot | null | undefined;
+  private originalPadDescriptor?: PropertyDescriptor | undefined;
   private padOverride = false;
   constructor(private host: HTMLElement) {}
   private get game(): Phaser.Game | undefined {

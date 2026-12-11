@@ -3,7 +3,7 @@ interface ToneSpec {
   type: OscillatorType;
   frequency: number;
   /** Exponential pitch glide to `to` Hz, reaching it `after` seconds in. */
-  glide?: { to: number; after: number };
+  glide?: { to: number; after: number } | undefined;
   /** Gain at the start of the tone. */
   gain: number;
   /** Linear gain rise to `to`, reached `after` seconds in. */
