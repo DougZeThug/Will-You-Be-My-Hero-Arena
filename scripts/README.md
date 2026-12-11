@@ -18,6 +18,7 @@ Build, serve, test
 - `check-unreferenced-scripts.mjs`: this directory's reference check
   (`pnpm check:scripts`).
 - `qa-server.mjs`: owned QA server helper and `browserLaunchOptions`.
+- `metrics.mjs`: code lines and branch points per area (`pnpm metrics`).
 - `source-fingerprint.mjs`: source hash stamped into builds and reviews.
 - `performance-revision.mjs`: reads the shipped cornhole runtime revision.
 

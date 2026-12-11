@@ -14,7 +14,7 @@ const pairs:Record<string,string[]>={idle:['idle_focused','idle_heelTap'],entran
 class ActorScene extends Phaser.Scene {
  private actors:CharacterController[]=[];constructor(){super('Arena');}
  create({characters}:{characters:LoadedCharacter[]}){this.actors=characters.map((c,i)=>new CharacterController(this,i as 0|1,c));status.textContent='Ready';}
- update(_time:number,delta:number){if(playing&&!capturing)seconds=(seconds+Math.min(.04,delta/1000))%4;
+ override update(_time:number,delta:number){if(playing&&!capturing)seconds=(seconds+Math.min(.04,delta/1000))%4;
   for(const [i,c] of this.actors.entries()){
    c.place(i?1350:450,950,2,1);
    if(['flat','airmail','roll','slide'].includes(current)){const a=previewAttempt('cornhole',c.personality),d:DirectedAction={attemptId:a.id,actor:i as 0|1,shot:current as DirectedAction['shot'],ritual:null,reaction:i?'chest_tap':'celebrate_nod',idle:'idle_breathe',context:BASE_CONTEXT,tempo:1,reactionDelay:.05};c.throw(a,d,seconds,false);}

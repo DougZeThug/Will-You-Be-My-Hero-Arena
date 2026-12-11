@@ -147,7 +147,7 @@ export class MotionScene extends Phaser.Scene {
       else this.session.assign(a.id, new GamepadDevice(i, bindingsFor(i)));
     }
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     if (!this.ready || this.session.paused) return;
     this.session.advance((delta / 1000) * this.rate);
     this.renderState();

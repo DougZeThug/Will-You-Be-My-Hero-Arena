@@ -282,7 +282,7 @@ export class ProofScene extends Phaser.Scene {
       },
     };
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     if (!this.ready || !this.playing) return;
     this.frameTimes.push(delta);
     if (this.frameTimes.length > 300) this.frameTimes.shift();

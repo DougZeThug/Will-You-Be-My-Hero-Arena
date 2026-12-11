@@ -79,11 +79,12 @@ export function chargeAction(map: EventActionMap) {
           : undefined,
     };
   }
+  return undefined;
 }
 export class ComboRecognizer {
   private history: { intent: Intent; time: number }[] = [];
   push(signal: InputSignal, combos: ComboDefinition[] = []) {
-    if (signal.phase !== 'pressed') return;
+    if (signal.phase !== 'pressed') return undefined;
     this.history = this.history.filter((p) => signal.at - p.time < INPUT_THRESHOLDS.comboHistorySeconds);
     this.history.push({ intent: signal.intent, time: signal.at });
     for (const combo of combos) {
@@ -97,6 +98,7 @@ export class ComboRecognizer {
         return combo.command;
       }
     }
+    return undefined;
   }
   clear() {
     this.history = [];

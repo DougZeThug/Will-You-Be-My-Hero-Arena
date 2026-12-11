@@ -16,6 +16,7 @@
     "check:performance-provider": "node scripts/check-performance-provider-dependencies.mjs",
     "check:scripts": "node scripts/check-unreferenced-scripts.mjs",
     "typecheck": "tsc --noEmit",
+    "metrics": "node scripts/metrics.mjs",
     "lab": "node node_modules/vite/bin/vite.js --config lab/vite.config.ts",
     "test:browser": "node scripts/browser-tests.mjs",
     "test:browser:visual": "node scripts/browser-tests.mjs --visual",

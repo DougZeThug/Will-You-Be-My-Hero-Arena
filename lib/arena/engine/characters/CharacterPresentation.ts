@@ -64,7 +64,7 @@ export class CharacterPresentation {
       provider?.create(scene, loaded, character.profile, {
         lane: index,
         scale: character.body.scale,
-      }) ?? createCharacterRig(scene, loaded, character.profile, true);
+      }) ?? createCharacterRig(scene, loaded);
     if (this.rig.performance) {
       this.setReduced(this.reduced);
       character.setPresentedHand(() => this.hand());
@@ -76,7 +76,7 @@ export class CharacterPresentation {
       });
     }
     if (this.rig.drive) {
-      this.front = createCharacterRig(scene, loaded, character.profile, true);
+      this.front = createCharacterRig(scene, loaded);
       this.front.hideShadow?.();
     }
     this.rig.hideShadow?.();

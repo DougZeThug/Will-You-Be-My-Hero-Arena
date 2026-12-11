@@ -214,7 +214,7 @@ export class RigReviewScene extends Phaser.Scene {
       },
     });
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     if (!this.ready || !this.playing) return;
     this.times.push(delta);
     if (this.times.length > 300) this.times.shift();

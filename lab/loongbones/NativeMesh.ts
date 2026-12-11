@@ -7,7 +7,7 @@ export class NativeMesh extends Phaser.GameObjects.Mesh {
     super(scene, 0, 0, '__WHITE');
     this.hideCCW = false;
   }
-  preUpdate() {} // The proof's single game clock owns the evaluated vertices.
+  override preUpdate() {} // The proof's single game clock owns the evaluated vertices.
   configure(
     key: string,
     positions: number[],

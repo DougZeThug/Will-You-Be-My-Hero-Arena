@@ -385,7 +385,7 @@ export class ArenaScene extends Phaser.Scene {
       },
     });
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     if (!this.loaded) return;
     const p = this.bridge.current;
     p.clock.advance(delta / 1000);

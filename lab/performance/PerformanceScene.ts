@@ -298,7 +298,7 @@ export class PerformanceScene extends Phaser.Scene {
         .strokeRect(b.x, b.y, b.width, b.height);
     }
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     if (!this.ready || !this.playing) return;
     this.timings.push(delta);
     if (this.timings.length > 300) this.timings.shift();

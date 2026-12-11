@@ -3,20 +3,20 @@ import { dragonBones as db } from './vendor/dragonBones';
 import { NativeMesh } from './NativeMesh';
 
 export class NativeAtlas extends db.TextureAtlasData {
-  static toString() {
+  static override toString() {
     return '[class ArenaProof.NativeAtlas]';
   }
   key = '';
   createTexture() {
     return db.BaseObject.borrowObject(NativeTexture);
   }
-  protected _onClear() {
+  protected override _onClear() {
     super._onClear();
     this.key = '';
   }
 }
 class NativeTexture extends db.TextureData {
-  static toString() {
+  static override toString() {
     return '[class ArenaProof.NativeTexture]';
   }
 }
@@ -25,7 +25,7 @@ class NativeTexture extends db.TextureData {
  * Skinning follows upstream Phaser/Pixi Slot.ts (MIT; vendor/LICENSE).
  * All image quads use the full evaluated matrix, including skew and reflection. */
 export class NativeSlot extends db.Slot {
-  static toString() {
+  static override toString() {
     return '[class ArenaProof.NativeSlot]';
   }
   private drawable!: NativeMesh;

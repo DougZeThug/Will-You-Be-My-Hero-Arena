@@ -358,7 +358,6 @@ export class NativeAnimator {
   /** Pin supported feet to their world contact and let released feet decay. */
   private applyFootLocks(
     planner: MotionPlanner,
-    motor: CharacterMotor,
     dt: number,
     gait: ReturnType<MotionPlanner['graph']['get']>,
   ) {
@@ -550,7 +549,7 @@ export class NativeAnimator {
         );
     }
     this.captureContacts(planner, motor, events);
-    this.applyFootLocks(planner, motor, dt, gait);
+    this.applyFootLocks(planner, dt, gait);
     // Preserve foot targets when a run settles into a taller standing pose.
     // Lower the pelvis within the real leg reach instead of stretching shins
     // or silently moving the planted ankle. Release this correction gradually.

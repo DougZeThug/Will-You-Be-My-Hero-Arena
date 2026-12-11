@@ -201,7 +201,7 @@ export class LoongBonesAdapter implements CharacterAnimationRuntime {
   evaluate(
     graph: AnimationGraph,
     dt: number,
-    time: number,
+    _time: number,
     target: Vec2 | undefined,
     held: boolean,
   ) {

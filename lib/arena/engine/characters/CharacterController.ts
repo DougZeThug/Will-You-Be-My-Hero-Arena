@@ -56,7 +56,7 @@ export class CharacterController {
     this.personality = resolvePersonality(loaded.asset, loaded.asset.cardId);
     this.rig =
       provider?.create(scene, loaded, this.profile, { lane: actor }) ??
-      createCharacterRig(scene, loaded, this.profile);
+      createCharacterRig(scene, loaded);
     this.rig.root
       .setPosition(this.base.x, this.base.y)
       .setDepth(actor ? 30 : 40);

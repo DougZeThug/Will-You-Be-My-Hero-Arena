@@ -85,7 +85,7 @@ export class CharacterStage extends Phaser.Scene {
     else c.clip(clip.id, Math.min(1, seconds / clip.duration), false);
     this.inspector?.render();
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     this.renderAt(
       this.playing ? this.seconds + Math.min(0.1, delta / 1000) : this.seconds,
     );
