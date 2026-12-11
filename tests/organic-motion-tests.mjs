@@ -93,7 +93,6 @@ export async function testOrganicMotion({ check }) {
         contacts: ['left', 'right'],
         velocity: { x: 0, y: 0 },
         acceleration: { x: 0, y: 0 },
-        aim: { x: 0, y: 0 },
         recoverySeconds: 0.3,
       });
       check(() =>

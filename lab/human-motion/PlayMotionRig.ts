@@ -262,7 +262,7 @@ export class PlayMotionRig implements CharacterRig {
       dt,
       events,
       frame.time,
-      { aim: { x: 0, y: 0 }, landingCompression: this.contacts.compression },
+      { landingCompression: this.contacts.compression },
     );
     // Sort with the other lane objects by ground line, as the puppet does.
     animator.actor.setDepth(frame.y + 20);

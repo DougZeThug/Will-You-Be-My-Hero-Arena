@@ -87,11 +87,9 @@ export function addHandAttachments(id: CharacterId, arm: any) {
   }
 }
 
-export function handExposure(state: GraphState | undefined, hasBall: boolean) {
+export function handExposure(state: GraphState | undefined) {
   const id = state?.clip.id ?? '',
     t = (state?.time ?? 0) + 1e-9;
-  if (id === 'gesture.fistPump' && t > 0.13 && t < 1.04)
-    return { near: 'fist', far: 'farHand' };
   if (
     id.startsWith('combat.') ||
     [
@@ -105,13 +103,6 @@ export function handExposure(state: GraphState | undefined, hasBall: boolean) {
     ].includes(id)
   )
     return { near: 'fist', far: 'farFist' };
-  if (id === 'gesture.chestTap' && t > 0.22 && t < 1.05)
-    return { near: 'chest', far: 'farHand' };
-  if (id === 'shoot' && hasBall) return { near: 'support', far: 'farSupport' };
-  if (id === 'gesture.bagFlip' && t >= 0.35 && t < 0.7)
-    return { near: 'support', far: 'farHand' };
-  if (id === 'gesture.bagFlip')
-    return { near: t < 0.4 || t >= 0.7 ? 'grip' : 'open', far: 'farHand' };
   const release = state?.clip.markers.find(
     (m) => m.name === 'equipmentRelease',
   )?.at;
@@ -147,9 +138,6 @@ export function compileHandExposures(
           started: true,
           completed: false,
         },
-        clip.id === 'shoot' &&
-          f / 60 <
-            (clip.markers.find((m) => m.name === 'equipmentRelease')?.at ?? 0),
       ),
     );
     native.slot = [
@@ -179,9 +167,8 @@ export function compileHandExposures(
 export function applyHandExposure(
   arm: db.Armature,
   state: GraphState | undefined,
-  hasBall: boolean,
 ) {
-  const choice = handExposure(state, hasBall);
+  const choice = handExposure(state);
   let changed = false;
   for (const name of ['grip', 'open', 'relaxed', ...newHandSlots, 'farHand']) {
     const slot = arm.getSlot(name)!;

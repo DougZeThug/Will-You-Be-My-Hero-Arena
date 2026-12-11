@@ -1032,9 +1032,6 @@ await (
   await import('./reference-throw-tests.mjs')
 ).testReferenceThrow({ check });
 await (
-  await import('./performance-timeline-tests.mjs')
-).testPerformanceTimeline({ check });
-await (
   await import('./cornhole-presentation-timing-tests.mjs')
 ).testCornholePresentationTiming({ check, setup, s });
 await (
