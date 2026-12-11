@@ -27,7 +27,7 @@ export class MotionContacts {
     time: number,
     contact: ContactName,
     active: boolean,
-    point?: Vec2 | undefined,
+    point?: Vec2,
   ) {
     if (active)
       this.active.set(contact, {
