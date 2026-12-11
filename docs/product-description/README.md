@@ -172,7 +172,7 @@ Progress is tracked in the [coverage table](#coverage) below.
 
 - **The development surfaces are excluded:**
   - the Arena Lab (`pnpm lab`, port 3010) and its `window.__HERO_ARENA__` console
-  - `/performance/`, `/human-motion/` and `/loongbones/*`
+  - `/performance/`
   - the `review/` pages
 
   They never ship in the production build, and `scripts/production-smoke.mjs` checks that. They can get their own description later.

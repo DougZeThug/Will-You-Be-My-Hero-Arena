@@ -32,11 +32,11 @@ test('API inputs are detached and clock operations are serialized', async ({
 test('API scenario changes refresh controls and invalid input preserves the provider', async ({
   page,
 }) => {
-  await openScenario(page, 'cornhole-recorded');
+  await openScenario(page, 'cornhole-performance');
   await page.evaluate(() =>
-    window.__HERO_ARENA__.loadScenario('character-dan'),
+    window.__HERO_ARENA__.loadScenario('basketball-recorded'),
   );
-  await expect(page.locator('#scenario')).toHaveValue('character-dan');
+  await expect(page.locator('#scenario')).toHaveValue('basketball-recorded');
   const result = await page.evaluate(() => {
     const provider = navigator.getGamepads;
     let rejected = false;
@@ -53,13 +53,13 @@ test('API scenario changes refresh controls and invalid input preserves the prov
     return { rejected, sameProvider: navigator.getGamepads === provider };
   });
   expect(result).toEqual({ rejected: true, sameProvider: true });
-  expect((await snapshot(page)).scenario.id).toBe('character-dan');
+  expect((await snapshot(page)).scenario.id).toBe('basketball-recorded');
 });
 
 test('graphics context loss is visible in diagnostic errors', async ({
   page,
 }) => {
-  await openScenario(page, 'cornhole-recorded');
+  await openScenario(page, 'cornhole-performance');
   await page
     .locator('#arena canvas')
     .evaluate((canvas) =>
@@ -84,46 +84,4 @@ test('graphics context loss pauses a live match with a notice', async ({
     .poll(async () => (await snapshot(page)).event?.notice)
     .toBe('Graphics were interrupted. Resume when the stage is back.');
   expect((await snapshot(page)).event.paused).toBe(true);
-});
-
-test('character throw inspection retains production release and full recovery timing', async ({
-  page,
-}, info) => {
-  await openScenario(page, 'character-doug');
-  await page.evaluate(() =>
-    window.__HERO_ARENA__.loadScenario('character-doug', {
-      animation: 'throw_airmail',
-    }),
-  );
-  const state = await snapshot(page);
-  const timeline = state.event.timeline;
-  expect(timeline.kind).toBe('production-throw');
-  expect(timeline.duration).toBeGreaterThan(2);
-  const release = state.checkpoints.find((point) => point.name === 'release')!;
-  const recovery = state.checkpoints.find(
-    (point) => point.name === 'recovery',
-  )!;
-  const end = state.checkpoints.find((point) => point.name === 'end')!;
-  expect(
-    timeline.markers.find(
-      (marker: { name: string }) => marker.name === 'release',
-    ).time,
-  ).toBe(release.time);
-  expect(recovery.time).toBeGreaterThan(
-    timeline.markers.find(
-      (marker: { name: string }) => marker.name === 'contact',
-    ).time,
-  );
-  expect(end.time).toBe(timeline.duration);
-  expect(end.time).toBeGreaterThan(recovery.time);
-  await checkpoint(page, 'release');
-  const released = await snapshot(page);
-  expect(released.time).toBe(release.time);
-  expect(released.characters[0].animation.clip).toBe('throw_airmail');
-  await checkpoint(page, 'end');
-  expect((await snapshot(page)).time).toBe(timeline.duration);
-  await info.attach('production-throw-timeline', {
-    body: JSON.stringify(timeline, null, 2),
-    contentType: 'application/json',
-  });
 });

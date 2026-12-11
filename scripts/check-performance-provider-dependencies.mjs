@@ -34,7 +34,7 @@ const forbiddenPaths = [
   /(^|\/)(?:controls?|inspection|panels?|capture)(?:[./-]|$)/i,
   /(^|\/)vite\.config\.[cm]?[jt]s$/,
   /(^|\/)scenarios\.[cm]?[jt]s$/,
-  /(^|\/)(?:RigInspector|Tuning)\.[cm]?[jt]sx?$/,
+  /(^|\/)Tuning\.[cm]?[jt]sx?$/,
 ];
 // Lab is also the historical location of this shared runtime. Keep that
 // production island explicit: new Lab files are denied until deliberately
@@ -269,7 +269,7 @@ function verifyAuditPolicy() {
     'lab/LabRuntime.ts',
     'configured @/* imports must participate in the graph',
   );
-  for (const name of ['lab/RigInspector.ts', 'lab/performance/Tuning.ts'])
+  for (const name of ['lab/performance/Tuning.ts'])
     assert.ok(forbiddenReason(name), `${name} must remain Lab-only`);
 }
 

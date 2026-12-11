@@ -9,16 +9,7 @@ import ts from 'typescript';
 // production code never imports Lab, so the dependency only points this way.
 const outDir = '.test-build';
 const libRoot = 'lib/arena';
-const labSources = [
-  'lab/FrameTelemetry.ts',
-  'lab/anatomy',
-  'lab/human-motion/BasketballFlight.ts',
-  'lab/human-motion/CharacterProximity.ts',
-  'lab/human-motion/PropPerformance.ts',
-  'lab/human-motion/events/ScreenBagDynamics.ts',
-  'lab/human-motion/motion',
-  'lab/human-motion/motion-tools',
-];
+const labSources = ['lab/FrameTelemetry.ts', 'lab/human-motion/motion'];
 
 // Repository-relative source path -> path inside `.test-build` (no extension
 // change). Everything else lives outside the build and is left untouched.

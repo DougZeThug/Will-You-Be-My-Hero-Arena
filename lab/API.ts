@@ -17,7 +17,6 @@ export type ArenaLabAPI = Pick<
   | 'input'
   | 'setGamepad'
   | 'restoreGamepad'
-  | 'setRigQA'
 >;
 export function createLabAPI(lab: LabRuntime): Readonly<ArenaLabAPI> {
   return Object.freeze({
@@ -37,6 +36,5 @@ export function createLabAPI(lab: LabRuntime): Readonly<ArenaLabAPI> {
     input: lab.input.bind(lab),
     setGamepad: lab.setGamepad.bind(lab),
     restoreGamepad: lab.restoreGamepad.bind(lab),
-    setRigQA: lab.setRigQA.bind(lab),
   });
 }

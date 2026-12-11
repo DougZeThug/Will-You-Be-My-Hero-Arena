@@ -32,10 +32,9 @@ For the character performance installed in normal recorded-cornhole Watch, use
 - `/?scenario=cornhole-performance` runs them in the recorded Arena scene.
 - the normal app's Watch flow is the final real-match surface.
 
-Do not substitute `character-doug` or `character-dan`; those are legacy
-connected-paper clip previews. `cornhole-recorded` is an earlier weighted-rig
-comparison. Other recorded sports, non-cornhole live Play, and `/human-motion/`
-use separate runtime paths and should be opened only when that boundary is
+The legacy preview scenarios, `/loongbones/` pages and `/human-motion/` were
+removed in the December 2026 simplification pass (see git history). Other
+recorded sports and non-cornhole live Play use separate runtime paths and should be opened only when that boundary is
 actually under review.
 
 The Lab opens paused with a manual clock. **Load / reset** uses the selected
@@ -49,12 +48,8 @@ non-destructive diagnostic freeze, unlike blur/disconnect cleanup in live play.
 | `/performance/` | Current Dan/Doug recorded-cornhole controller and native adapter in isolation |
 | `cornhole-performance` | Current recorded-cornhole performance in the real Arena scene |
 | normal Watch → cornhole | Current production entry, immutable real-match playback |
-| `character-doug`, `character-dan` | Legacy connected-paper previews only |
-| `cornhole-paper-reference` | Explicit legacy paper comparison |
-| `cornhole-recorded` | Earlier side-view weighted-rig comparison; not current Watch routing |
 | `basketball-recorded`, `football-recorded`, `beer-pong-recorded` | Other immutable Watch sports with their own presentation paths |
 | `keyboard-cornhole`, `controller-cornhole`, `running-live`, `fighting-live` | Live fixed-step Play references |
-| `/human-motion/` | Experimental multi-event Human Motion research; not installed in Play/Watch |
 
 Named scenarios pin seed, participants, and options. Keep those inputs with a
 defect report. A changed seed is a new comparison. Recorded checkpoints seek to
@@ -155,7 +150,6 @@ Local verification does not publish the site. Hosting is a separate requested ac
 
 Character anatomy work also uses the Lab's **Anatomy / rig inspection** panel: actual current joints, black silhouette, mirror and court scale. Dan's setup/idle skeleton proposals are separate, unfinished authoring views. The API adds `setRigQA(options)` and a serializable `rigQA` snapshot. The user selected LoongBones for evaluation instead of Spine; see [the active compatibility gate](LOONGBONES-COMPATIBILITY.md). **Load verified editor export** opens the user's unchanged LoongBones 1.2.3 example: its textured bones and mesh deformation pass in Phaser 3.90.0, but it has no blended skin weights or release markers. **Dan · weighted rig review** is the newer Astra-authored 30-bone foundation with seven clips, foot IK and an actual release marker. Its [review and import instructions](review/dan-weighted-v1/README.md) distinguish local success from the still-required editor round trip, hidden art and full motion review. The dedicated `__HERO_DAN_RIG__` API remains Lab-only; the approved source-fit view is still static. The [earlier pipeline plan](SPINE-PRODUCTION-PIPELINE.md) retains the anatomy/source quality requirements.
 
-For Dan's returned LoongBones export, use [the three-way rig comparison](http://127.0.0.1:3010/loongbones/dan/?sample=restored) and [the current export audit](review/dan-roundtrip-r2/README.md). The original ZIP is preserved. The editor output is playable but loses easing, idle loops and a knee constraint setting; the explicitly derived Arena restoration passes motion comparison. Future exports must be checked for these losses before integration. Do not label the restored file as unchanged editor output or overwrite edited keys to force parity.
 
 Useful final instruction for a new task:
 

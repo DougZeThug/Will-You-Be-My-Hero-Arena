@@ -1026,7 +1026,6 @@ await (
   await import('./watch-lane-depth-tests.mjs')
 ).testWatchLaneDepth({ check, m, s, a });
 await (await import('./observability-tests.mjs')).testObservability({ check });
-await (await import('./anatomy-tests.mjs')).testAnatomy({ check });
 await (await import('./human-motion-tests.mjs')).testHumanMotion({ check });
 await (await import('./organic-motion-tests.mjs')).testOrganicMotion({ check });
 await (

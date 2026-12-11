@@ -7,7 +7,7 @@ const browser = await launchBrowser();
 try {
   const page = await browser.newPage();
   await page.goto(
-    `${process.env.ARENA_LAB_URL ?? 'http://127.0.0.1:3010'}/loongbones/`,
+    `${process.env.ARENA_LAB_URL ?? 'http://127.0.0.1:3010'}/performance/`,
   );
   const manifest = {};
   for (const id of ['dan', 'doug']) {

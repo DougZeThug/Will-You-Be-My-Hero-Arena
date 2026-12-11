@@ -29,11 +29,10 @@ section on both before changing them.
 
 Do **not** route that work to:
 
-- `character-doug` or `character-dan`: legacy connected-paper clip previews.
-- `cornhole-recorded`: the earlier weighted-rig comparison, not the normal
-  Watch performance installation.
-- Human Motion V2/V3 scenes: experimental multi-event research, not Watch.
-  Play tuning belongs in `PlayMotionRig`; keep the Lab proofs' defaults.
+- the legacy previews (`character-doug`/`character-dan`, `cornhole-recorded`,
+  `cornhole-paper-reference`), the `/loongbones/` proof pages and the
+  `/human-motion/` research page: removed in the December 2026 simplification
+  pass (see git history). Play tuning belongs in `PlayMotionRig`.
 - other recorded Watch sports: separate providers/contracts that must not be
   migrated incidentally (planned next in
   [`docs/ANIMATION-ROADMAP.md`](docs/ANIMATION-ROADMAP.md)).
@@ -165,7 +164,7 @@ intentional evidence under `docs/review/`.
 | Character systems | `lib/arena/engine/characters/` |
 | Per-sport stage data (equipment, lanes, decorations); add data here, not sport switches | `lib/arena/sport-stage.ts` |
 | Shared geometry and math | `lib/arena/board-geometry.ts`, `lib/arena/math.ts` |
-| Rig-shared Lab code, Play motion planner, anatomy plans | `lab/rig-shared/`, `lab/human-motion/motion/`, `lab/anatomy/` |
+| Rig-shared Lab code, Play motion planner | `lab/rig-shared/`, `lab/human-motion/motion/` |
 | Lab scenarios | `lab/scenarios.ts`, `lab/LabRuntime.ts` |
 | Tests | `tests/`, `tests/browser/`; test, engine and live reports go to ignored `work/qa/` |
 | Scripts | `scripts/README.md` (index), `pnpm check:scripts` |

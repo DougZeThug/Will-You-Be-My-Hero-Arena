@@ -14,9 +14,6 @@ imports at the affected entry point before choosing a review scene.
   Watch flow, `/performance/`, and `cornhole-performance`. This path is
   `ArenaStage` → `performanceMatchProvider` →
   `CharacterPerformanceController` → `LoongBonesAdapter` → side-view-v3 assets.
-- **Legacy connected-paper comparison:** use `character-doug`, `character-dan`,
-  or `cornhole-paper-reference` only when the task explicitly concerns those
-  old paper rigs. They are not a proxy for current Watch animation.
 - **Other recorded Watch sports:** reproduce their own recorded scenario; they
   do not use the cornhole performance provider.
 - **Live Play:** reproduce the relevant live scenario and preserve its

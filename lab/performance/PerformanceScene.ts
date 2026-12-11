@@ -57,7 +57,7 @@ export class PerformanceScene extends Phaser.Scene {
   private recorded!: Attempt;
   private fixtureSeed = '';
   private timings: number[] = [];
-  private fixture = createRecording(resolveScenario('cornhole-recorded'))
+  private fixture = createRecording(resolveScenario('cornhole-performance'))
     .recording;
   constructor() {
     super('CharacterPerformanceLab');

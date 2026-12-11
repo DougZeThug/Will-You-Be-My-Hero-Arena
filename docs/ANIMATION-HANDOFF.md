@@ -77,8 +77,9 @@ Play running and fighting (side-view motion rig):
    airtime), slide (`authoring/play.ts`), stumble → hit, combat jab/heavy/
    dodge/block/hit, finish/win → success.
 3. Play tuning lives in `PlayMotionRig` (`PLAY_GAIT`: doubled running stride,
-   arm swing back past the hip). The Human Motion Lab proofs keep their
-   defaults (`GaitTuning`), so `/human-motion/` and its tests are unchanged.
+   arm swing back past the hip). The shared animator keeps its defaults
+   (`GaitTuning`). The `/human-motion/` research page was removed in the
+   simplification pass; see git history before that commit.
 
 View system (`lib/arena/engine/characters/CharacterView.ts`):
 `chooseView` picks the drawn angle that faces the camera: the profile rig for
@@ -99,11 +100,11 @@ Matching review routes:
 - normal app **Play → cornhole** and the `keyboard-cornhole` /
   `controller-cornhole` scenarios: live fixed-step integration checks.
 
-These are not substitutes: `character-doug` and `character-dan` are legacy
-paper previews; `cornhole-recorded` is an earlier weighted-rig comparison;
-`/human-motion/` is the research Lab whose animator Play running/fighting
-reuse (with Play tuning); Watch basketball, football and beer pong still use
-the front-view puppet and separate contracts.
+The legacy paper previews (`character-doug`, `character-dan`), the earlier
+weighted-rig comparison (`cornhole-recorded`) and the `/human-motion/` research
+Lab were removed in the simplification pass; see git history before that
+commit. Watch basketball, football and beer pong still use the front-view
+puppet and separate contracts.
 
 ## Asset, profile, and recording identity
 

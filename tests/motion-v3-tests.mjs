@@ -5,10 +5,6 @@ export async function testMotionV3({ check }) {
     await import('../.test-build/lab/human-motion/motion/StrideMatcher.mjs');
   const { MotionContacts } =
     await import('../.test-build/lab/human-motion/motion/MotionContacts.mjs');
-  const { CharacterProximity } =
-    await import('../.test-build/lab/human-motion/CharacterProximity.mjs');
-  const { advanceBasketball } =
-    await import('../.test-build/lab/human-motion/BasketballFlight.mjs');
   const { AttachmentManager } =
     await import('../.test-build/engine/equipment/AttachmentManager.mjs');
   const clips = [
@@ -73,79 +69,6 @@ export async function testMotionV3({ check }) {
   );
   contacts.update(0.2, []);
   check(() => assert.equal(contacts.snapshot().active.length, 0));
-  const body = (id, x, y = 0) => ({
-    id,
-    position: { x, y },
-    radius: 49,
-    depthRadius: 29,
-    height: 290,
-  });
-  const proximity = new CharacterProximity();
-  for (const distance of [100, 200, 1000]) {
-    const result = proximity.sweep('a', { x: 0, y: 0 }, { x: distance, y: 0 }, [
-      body('a', 0),
-      body('b', 120),
-    ]);
-    check(() =>
-      assert.ok(
-        result.position.x <= 22.001 && result.blockedX,
-        'Swept body cannot tunnel through opponent',
-      ),
-    );
-  }
-  check(() =>
-    assert.equal(
-      proximity.sweep('a', { x: 0, y: 70 }, { x: 250, y: 70 }, [
-        body('a', 0, 70),
-        body('b', 120),
-      ]).position.x,
-      250,
-    ),
-  );
-  check(() =>
-    assert.equal(
-      proximity.sweep('a', { x: 22, y: 0 }, { x: -50, y: 0 }, [
-        body('a', 22),
-        body('b', 120),
-      ]).position.x,
-      -50,
-    ),
-  );
-  const makeBall = () => ({
-    position: { x: 0, y: 0 },
-    velocity: { x: 100, y: -100 },
-    gravity: { x: 0, y: 200 },
-    age: 0,
-  });
-  const outcomes = [30, 60, 120].map((hz) => {
-    const b = makeBall();
-    let hit = false;
-    for (let k = 0; k < hz * 2; k++) {
-      b.age += 1 / hz;
-      const result = advanceBasketball(b, 1 / hz, { x: 100, y: 0 }, 4);
-      hit ||= result === 'score';
-    }
-    return { ...b, hit };
-  });
-  for (const b of outcomes) {
-    check(() => assert.ok(b.hit));
-    check(() => assert.equal(b.velocity.x, 100));
-  }
-  for (const b of outcomes)
-    check(() =>
-      assert.ok(
-        Math.abs(b.position.x - 200) < 1e-9 &&
-          Math.abs(b.position.y - 200) < 1e-9,
-      ),
-    );
-  const miss = makeBall();
-  let scored = false;
-  for (let k = 0; k < 240; k++) {
-    miss.age += 1 / 120;
-    scored ||=
-      advanceBasketball(miss, 1 / 120, { x: 250, y: 0 }, 4) === 'score';
-  }
-  check(() => assert.equal(scored, false));
   let now = 2;
   const interactions = [];
   const held = new AttachmentManager(

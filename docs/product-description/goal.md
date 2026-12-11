@@ -16,7 +16,7 @@ This repository, at commit `364e3c1`, is the product. The description was first 
 Out of scope:
 
 - the Arena Lab
-- `/performance/`, `/human-motion/` and `/loongbones/*`
+- `/performance/`
 - the `review/` pages
 - the Codex character workflow
 
