@@ -16,6 +16,7 @@ import { presentedTime } from './PresentationClock';
 import { PERFORMANCE_CLIPS } from '../performance/ClipNames';
 import {
   chooseView,
+  flipFacing,
   viewWidths,
   VIEW_TURN_SECONDS,
   type CharacterView,
@@ -131,12 +132,7 @@ export class CharacterPresentation {
     return this.shownFacing(time);
   }
   private shownFacing(time: number) {
-    const facing = this.facing ?? 1,
-      u = clamp((time - this.flipAt) / 0.1),
-      f = this.flipFrom + (facing - this.flipFrom) * smoothstep(u);
-    return u >= 1
-      ? facing
-      : Math.sign(f || facing) * Math.max(0.04, Math.abs(f));
+    return flipFacing(this.flipFrom, this.facing ?? 1, this.flipAt, time);
   }
   /** `alpha` is the session's fraction into the next fixed step: body and
    * pose are drawn between the previous and current step. `hold` is the

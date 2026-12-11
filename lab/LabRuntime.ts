@@ -1,3 +1,4 @@
+import { loadRigProvider } from '../components/arena/rig-provider';
 import type * as Phaser from 'phaser';
 import { ArenaGame } from '../lib/arena/engine/core/ArenaGame';
 import { LiveArenaGame } from '../lib/arena/engine/core/LiveArenaGame';
@@ -21,7 +22,7 @@ import {
 } from './scenarios';
 
 const INTENTS = new Set(
-  'move aim look primaryAction secondaryAction tertiaryAction specialAction modifierLeft modifierRight charge release jump dodge block interact sprint brake accelerate celebrate taunt pause up down left right'.split(
+  'move aim primaryAction secondaryAction tertiaryAction specialAction modifierLeft modifierRight charge release celebrate pause up down left right'.split(
     ' ',
   ),
 );
@@ -156,18 +157,11 @@ export class LabRuntime {
     this.timestamp = 0;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const characterRigs =
-        scenario.id === 'cornhole-performance' ||
-        (scenario.kind === 'live' && scenario.sport === 'cornhole')
-          ? await (
-              await import('./performance/provider')
-            ).performanceMatchProvider()
-          : scenario.kind === 'live' &&
-              (scenario.sport === 'running' || scenario.sport === 'fighting')
-            ? await (
-                await import('./human-motion/provider')
-              ).sideMotionProvider(scenario.sport)
-            : undefined;
+      // The same rig choice as the player app (Watch and Play).
+      const characterRigs = await loadRigProvider({
+        mode: scenario.kind === 'live' ? 'live' : 'watch',
+        sport: scenario.sport,
+      });
       await new Promise<void>((resolve, reject) => {
         timeout = setTimeout(
           () =>
@@ -392,7 +386,7 @@ export class LabRuntime {
       throw Error('Choose a human-controlled participant in a live scenario.');
     if (!INTENTS.has(intent)) throw Error('Unknown semantic input.');
     const finite = (n: number) => Number.isFinite(n) && Math.abs(n) <= 1;
-    const vector = ['move', 'aim', 'look'].includes(intent);
+    const vector = ['move', 'aim'].includes(intent);
     if (
       vector
         ? typeof value !== 'object' ||

@@ -1,3 +1,4 @@
+import { flipFacing } from '../../lib/arena/engine/characters/CharacterView';
 import * as Phaser from 'phaser';
 import { NativeAnimator } from './NativeAnimator';
 import { addPlayRunning } from './authoring/play';
@@ -33,9 +34,6 @@ const SIM_STEP = 1 / 60;
  * reach limit. The arms swing back past the hip (the proof kept both hands
  * ahead of the chest). */
 const PLAY_GAIT = { strideScale: 2, armBias: 14, armGain: 1.1 };
-/** A facing change (a cross-up) turns as a quick paper flip over this many
- * seconds of presented time instead of mirroring in one frame. */
-const FLIP_SECONDS = 0.1;
 
 /**
  * Side-view (profile) character for Play, on the Human Motion native
@@ -175,7 +173,12 @@ export class PlayMotionRig implements MotionRig {
     // A new facing starts a paper flip from whatever is drawn now.
     if (frame.facing !== this.flip.to)
       this.flip = { to: frame.facing, from: this.drawn, at: frame.time };
-    this.drawn = this.flipFacing(frame.time);
+    this.drawn = flipFacing(
+      this.flip.from,
+      this.flip.to,
+      this.flip.at,
+      frame.time,
+    );
     // Reduced motion can flip mid-match: re-read it every drive, not just at
     // build, so the organic/secondary layer follows the live setting.
     this.animator!.organicEnabled = !frame.reduced;
@@ -276,15 +279,6 @@ export class PlayMotionRig implements MotionRig {
     this.animator!.definition.scale = this.actorScale;
     this.motor!.verticalScale = display;
     this.planner!.displayScale = display;
-  }
-  /** Signed draw width of the facing flip: it eases from the old side
-   * through edge-on to the new one, never quite zero. */
-  private flipFacing(time: number) {
-    const { to, from, at } = this.flip,
-      u = Math.min(1, Math.max(0, (time - at) / FLIP_SECONDS));
-    if (u >= 1) return to;
-    const f = from + (to - from) * u * u * (3 - 2 * u);
-    return Math.sign(f || to) * Math.max(0.04, Math.abs(f));
   }
   setViewWidth(width: number) {
     this.width = width;
