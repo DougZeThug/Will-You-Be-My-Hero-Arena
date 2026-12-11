@@ -4,8 +4,6 @@ export async function testReferenceThrow({ check }) {
     await import('../.test-build/engine/equipment/AttachmentManager.mjs');
   const { sampleRoot } =
     await import('../.test-build/lab/human-motion/motion/RootCurve.mjs');
-  const { advanceBag, bagContact } =
-    await import('../.test-build/lab/human-motion/events/ScreenBagDynamics.mjs');
   for (const dt of [1 / 60, 1 / 120, 1 / 144]) {
     const a = new AttachmentManager();
     a.attach('bag');
@@ -47,55 +45,4 @@ export async function testReferenceThrow({ check }) {
     check(() =>
       assert.ok(sampleRoot(points, t).x >= 0 && sampleRoot(points, t).x <= 9),
     );
-  const make = (x, y, vx, vy) => ({
-    position: { x, y },
-    velocity: { x: vx, y: vy },
-    gravity: { x: 0, y: 940 },
-    angle: 0,
-    landed: false,
-    scored: false,
-    contact: bagContact(0, 'flat'),
-  });
-  const bag = make(323, 415, 563, -405),
-    initial = { ...bag.position };
-  advanceBag(bag, 0.1);
-  check(() => assert.ok(Math.abs(bag.position.x - (initial.x + 56.3)) < 1e-8));
-  check(() => assert.equal(bag.velocity.x, 563));
-  const phases = new Set(),
-    speeds = [];
-  let compression = 0,
-    maxContactStep = 0,
-    old = { ...bag.position };
-  for (let i = 0; i < 480; i++) {
-    advanceBag(bag, 1 / 120);
-    phases.add(bag.contact.phase);
-    compression = Math.max(compression, bag.contact.compression);
-    if (bag.contact.phase === 'board') {
-      speeds.push(Math.abs(bag.contact.tangentSpeed));
-      maxContactStep = Math.max(
-        maxContactStep,
-        Math.hypot(bag.position.x - old.x, bag.position.y - old.y),
-      );
-    }
-    old = { ...bag.position };
-  }
-  check(() => assert.ok(phases.has('board') && phases.has('hole')));
-  check(() => assert.ok(compression > 0.1 && maxContactStep < 8));
-  check(() =>
-    assert.ok(speeds.every((v, i) => !i || v <= speeds[i - 1] + 1e-6)),
-  );
-  check(() => assert.equal(bag.contact.result, 'hole'));
-  const settled = structuredClone(bag);
-  advanceBag(bag, 1);
-  check(() => assert.deepEqual(bag, settled));
-  const miss = make(323, 415, 220, -250);
-  for (let i = 0; i < 480; i++) advanceBag(miss, 1 / 120);
-  check(() =>
-    assert.equal(
-      miss.contact.result,
-      'miss',
-      'A weak launch must not be steered onto the board',
-    ),
-  );
-  check(() => assert.equal(miss.scored, false));
 }

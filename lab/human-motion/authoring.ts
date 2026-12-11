@@ -5,10 +5,7 @@ import {
 } from './authoring/builder';
 import { addLocomotion } from './authoring/locomotion';
 import type { GaitTuning } from './authoring/gait';
-import { addBasketball } from './authoring/basketball';
 import { addCombat } from './authoring/combat';
-import { addCornhole } from './authoring/cornhole';
-import { addGestures } from './authoring/gestures';
 import type { MotionMarker } from '../../lib/arena/engine/motion/MotionTypes';
 import type { CharacterId } from '../../lib/arena/engine/characters/CharacterIds';
 import { motionProfiles } from '../../lib/arena/engine/motion/MotionProfiles';
@@ -35,12 +32,8 @@ export function buildMotionLibrary(
       { layer: 'base', priority: 0, moveControl: 1 },
     );
   }
-  /* Historical source clips remain available, but V2 requests the authored reference take. */
-  addCornhole(library, id, plants);
   addLocomotion(library, id, plants, gait);
-  addBasketball(library, id, plants);
   addCombat(library, id, plants);
-  addGestures(library, id, plants);
   extend?.(library, id);
   for (const [semantic, name] of [
     ['success', motionProfiles[id].success],

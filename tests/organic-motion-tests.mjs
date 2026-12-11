@@ -10,8 +10,6 @@ export async function testOrganicMotion({ check }) {
     await import('../.test-build/lab/human-motion/motion/RecoveryMatcher.mjs');
   const { motionProfiles } =
     await import('../.test-build/engine/motion/MotionProfiles.mjs');
-  const { MotionCurves } =
-    await import('../.test-build/lab/human-motion/motion/MotionCurves.mjs');
   const values = [30, 60, 120].map((hz) => {
     const d = new DampedMotion();
     for (let i = 0; i < hz; i++) d.update(1, 1 / hz, 0.3, 0.85);
@@ -95,7 +93,6 @@ export async function testOrganicMotion({ check }) {
         contacts: ['left', 'right'],
         velocity: { x: 0, y: 0 },
         acceleration: { x: 0, y: 0 },
-        aim: { x: 0, y: 0 },
         recoverySeconds: 0.3,
       });
       check(() =>
@@ -136,19 +133,4 @@ export async function testOrganicMotion({ check }) {
   check(() =>
     assert.notDeepEqual(traces[0][80].propagation, traces[1][80].propagation),
   );
-  const curves = new MotionCurves();
-  for (let i = 0; i < 120; i++) {
-    const p = structuredClone(pose);
-    p.time = i / 60;
-    p.joints.pelvis.x += i * 0.1;
-    curves.push(p);
-  }
-  const s = curves.snapshot();
-  check(() =>
-    assert.ok(
-      s.samples.at(-1).position.pelvis.x > 0.3,
-      'Fixed normalization must retain pelvis travel',
-    ),
-  );
-  check(() => assert.ok(s.samples.at(-1).velocity.pelvis.x > 0));
 }

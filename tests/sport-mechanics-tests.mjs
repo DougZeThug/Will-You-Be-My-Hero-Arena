@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-export async function testSportMechanics({ check, setup, m, s, a }) {
+export async function testSportMechanics({ check, m, a }) {
   const { sportThrowPose } = await import('../.test-build/engine/animation/SportMechanics.mjs');
   const { puppetJoints } = await import('../.test-build/puppet-geometry.mjs');
   const { handFrame, deformHand } = await import('../.test-build/hand-geometry.mjs');

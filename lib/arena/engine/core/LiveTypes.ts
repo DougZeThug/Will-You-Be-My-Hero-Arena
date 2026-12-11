@@ -10,7 +10,7 @@ export interface PlayerSlot {
   cardId: string;
   device: 'keyboard' | 'keyboard2' | 'touch' | 'ai' | `gamepad:${number}`;
   bindings: Bindings;
-  asset?: AssetManifest;
+  asset?: AssetManifest | undefined;
 }
 export interface LiveConfig {
   event: string;
@@ -31,11 +31,11 @@ export interface VisualObject {
   kind: string;
   x: number;
   y: number;
-  width?: number;
+  width?: number | undefined;
   height?: number;
   angle?: number;
   flatten?: number;
-  owner?: string;
+  owner?: string | undefined;
   color?: number;
 }
 export interface LiveView {
@@ -47,7 +47,7 @@ export interface LiveView {
   winners: string[];
   scores: Record<string, number>;
   attempts?: Record<string, { remaining: number; total: number }>;
-  meters?: { label: string; value: number; target?: number; window?: number };
+  meters?: { label: string; value: number; target?: number; window?: number } | undefined;
   objects: VisualObject[];
   stage?: {
     equipment?: { name: string; x: number; y: number; scale: number }[];
@@ -56,7 +56,7 @@ export interface LiveView {
   metric?: 'score' | 'health';
   camera: 'static' | 'running' | 'dual';
   worldWidth: number;
-  target?: { x: number; y: number };
+  target?: { x: number; y: number } | undefined;
   active?: string;
 }
 export interface EventContext {
@@ -107,5 +107,5 @@ export interface LiveOptions {
   onError: (e: string) => void;
   sound: boolean;
   reduced: boolean;
-  characterRigs?: CharacterRigProvider;
+  characterRigs?: CharacterRigProvider | undefined;
 }

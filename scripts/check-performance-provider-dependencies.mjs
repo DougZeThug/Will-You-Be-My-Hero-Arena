@@ -34,7 +34,7 @@ const forbiddenPaths = [
   /(^|\/)(?:controls?|inspection|panels?|capture)(?:[./-]|$)/i,
   /(^|\/)vite\.config\.[cm]?[jt]s$/,
   /(^|\/)scenarios\.[cm]?[jt]s$/,
-  /(^|\/)(?:RigInspector|Tuning)\.[cm]?[jt]sx?$/,
+  /(^|\/)Tuning\.[cm]?[jt]sx?$/,
 ];
 // Lab is also the historical location of this shared runtime. Keep that
 // production island explicit: new Lab files are denied until deliberately
@@ -72,13 +72,9 @@ const playAllowedLabFiles = new Set([
   'lab/human-motion/assets/directional/doug-rear-source.png',
   'lab/human-motion/assets/hands/hand-sheet-v1.png',
   'lab/human-motion/authoring.ts',
-  'lab/human-motion/authoring/basketball.ts',
   'lab/human-motion/authoring/builder.ts',
   'lab/human-motion/authoring/combat.ts',
-  'lab/human-motion/authoring/cornhole-curves.ts',
-  'lab/human-motion/authoring/cornhole.ts',
   'lab/human-motion/authoring/gait.ts',
-  'lab/human-motion/authoring/gestures.ts',
   'lab/human-motion/authoring/locomotion.ts',
   'lab/human-motion/authoring/play.ts',
   'lab/human-motion/motion/BodyBalance.ts',
@@ -269,7 +265,7 @@ function verifyAuditPolicy() {
     'lab/LabRuntime.ts',
     'configured @/* imports must participate in the graph',
   );
-  for (const name of ['lab/RigInspector.ts', 'lab/performance/Tuning.ts'])
+  for (const name of ['lab/performance/Tuning.ts'])
     assert.ok(forbiddenReason(name), `${name} must remain Lab-only`);
 }
 

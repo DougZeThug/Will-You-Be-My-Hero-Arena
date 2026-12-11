@@ -3,7 +3,7 @@ export class ArenaAudio {
   private ctx: AudioContext | null = null;
   muted = true;
   private nodes: AudioScheduledSourceNode[] = [];
-  event(cue: { name: string; value?: string }) {
+  event(cue: { name: string; value?: string | undefined }) {
     const names: Record<
       string,
       'summon' | 'release' | 'score' | 'miss' | 'victory' | 'boardImpact'

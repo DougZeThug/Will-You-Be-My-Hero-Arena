@@ -7,7 +7,7 @@ export type EntityState =
   | 'disabled'
   | 'celebrating';
 export interface ActionPayload {
-  value?: number | Vector;
+  value?: number | Vector | undefined;
   held?: number;
   at?: number;
   [key: string]: unknown;

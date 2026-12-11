@@ -14,8 +14,9 @@ import { scoreTime } from '../../match-timeline';
 import { clamp01 } from '../../math';
 import { characterProfile } from './CharacterRegistry';
 import {
-  isAuthoredRig,
+  rigHand,
   type CharacterRig,
+  type PuppetRig,
   type SocketName,
   type CharacterRigProvider,
 } from './CharacterRig';
@@ -56,19 +57,17 @@ export class CharacterController {
     this.personality = resolvePersonality(loaded.asset, loaded.asset.cardId);
     this.rig =
       provider?.create(scene, loaded, this.profile, { lane: actor }) ??
-      createCharacterRig(scene, loaded, this.profile);
+      createCharacterRig(scene, loaded);
     this.rig.root
       .setPosition(this.base.x, this.base.y)
       .setDepth(actor ? 30 : 40);
   }
   idle(id: string, time: number, waiting: boolean, reduced: boolean) {
-    const duration = isAuthoredRig(this.rig)
-      ? this.rig.duration(id)
-      : animation(id).duration;
+    const duration = animation(id).duration;
     const pose = idlePose(id, time, this.profile, waiting, reduced),
       progress = (time / duration) % 1;
     this.observe(pose, id, progress);
-    this.rig.apply(pose, id, progress);
+    this.puppet().apply(pose);
   }
   /** Plays the finale at its authored speed, then settles into the idle
    * (it was stretched to 1.7 s whatever its length, then froze at rest). */
@@ -79,15 +78,13 @@ export class CharacterController {
     time: number,
     reduced: boolean,
   ) {
-    const duration = isAuthoredRig(this.rig)
-      ? this.rig.duration(id)
-      : animation(id).duration;
+    const duration = animation(id).duration;
     if (elapsed >= duration) {
       this.idle(idle, time, true, reduced);
       return;
     }
     const tail = smooth((elapsed - (duration - 0.3)) / 0.3);
-    if (tail <= 0 || isAuthoredRig(this.rig)) {
+    if (tail <= 0) {
       this.clip(id, elapsed / duration, reduced);
       return;
     }
@@ -97,12 +94,12 @@ export class CharacterController {
       tail,
     );
     this.observe(pose, id, elapsed / duration);
-    this.rig.apply(pose, id, elapsed / duration);
+    this.puppet().apply(pose);
   }
   clip(id: string, progress: number, reduced: boolean) {
     const pose = sampleClip(id, progress, this.profile, reduced);
     this.observe(pose, id, progress);
-    this.rig.apply(pose, id, progress);
+    this.puppet().apply(pose);
   }
   throw(
     a: Attempt,
@@ -112,7 +109,7 @@ export class CharacterController {
     legacy = this.personality,
     idleBefore?: string,
   ) {
-    if (this.rig.perform) {
+    if (this.rig.kind === 'frames') {
       this.renderedAnimation = {
         clip: 'frame:' + a.sport,
         progress: clamp01((time - a.start) / (a.end - a.start)),
@@ -129,68 +126,6 @@ export class CharacterController {
       reduced,
       idleBefore,
     );
-    if (isAuthoredRig(this.rig)) {
-      if (this.rig.continuousThrow) {
-        const clip = 'throw_' + d.shot,
-          duration = this.rig.duration(clip),
-          result = scoreTime(a) + d.reactionDelay;
-        if (time >= result) {
-          this.clip(
-            d.reaction,
-            clamp01((time - result) / (a.end - result)),
-            reduced,
-          );
-          return;
-        }
-        const start = a.releaseAt - this.rig.marker(clip, 'release'),
-          seconds = Math.max(0, time - start),
-          progress = clamp01(seconds / duration);
-        this.observe(pose, clip, progress);
-        if (time < start && this.rig.applyBlend) {
-          const idle = d.idle,
-            from = (time / this.rig.duration(idle)) % 1;
-          this.rig.applyBlend(
-            idle,
-            from,
-            clip,
-            0,
-            smooth((time - a.start) / Math.max(0.001, start - a.start)),
-          );
-        } else this.rig.apply(pose, clip, progress);
-        return;
-      }
-      const ritual = ritualDuration(a, d),
-        result = scoreTime(a) + d.reactionDelay;
-      if (d.ritual && time < a.start + ritual) {
-        this.clip(d.ritual, clamp01((time - a.start) / ritual), reduced);
-        return;
-      }
-      if (time >= result) {
-        this.clip(
-          d.reaction,
-          clamp01((time - result) / (a.end - result)),
-          reduced,
-        );
-        return;
-      }
-      const clip = 'throw_' + d.shot,
-        marker = this.rig.marker(clip, 'release'),
-        seconds =
-          time <= a.releaseAt
-            ? marker *
-              clamp01(
-                (time - a.start - ritual) /
-                  Math.max(0.001, a.releaseAt - a.start - ritual),
-              )
-            : marker +
-              (this.rig.duration(clip) - marker) *
-                clamp01(
-                  (time - a.releaseAt) / Math.max(0.001, result - a.releaseAt),
-                );
-      this.observe(pose, clip, seconds / this.rig.duration(clip));
-      this.rig.apply(pose, clip, seconds / this.rig.duration(clip));
-      return;
-    }
     const ritual = ritualDuration(a, d),
       result = scoreTime(a) + d.reactionDelay;
     const clip =
@@ -209,7 +144,7 @@ export class CharacterController {
                 Math.max(0.1, scoreTime(a) - a.start - ritual),
             );
     this.observe(pose, clip, progress);
-    this.rig.apply(pose);
+    this.puppet().apply(pose);
   }
   releaseWorld(a: Attempt, d: DirectedAction): ReleaseFrame {
     const desired = sportRelease(a.sport, d.shot);
@@ -220,22 +155,11 @@ export class CharacterController {
     });
     // The released object starts at the figure's own depth, matching hold().
     const scale = this.depth;
-    if (this.rig.releasePoint) {
+    if (this.rig.kind === 'frames') {
       const r = this.rig.releasePoint(a);
       return this.depth === 1
         ? { ...r, scale }
         : { ...at(r.x - this.base.x, r.y - this.base.y), scale };
-    }
-    if (isAuthoredRig(this.rig)) {
-      const clip = 'throw_' + d.shot,
-        hand =
-          this.rig.releaseMotion?.(clip) ??
-          this.rig.sampleSocket(
-            'throwingHand',
-            clip,
-            this.rig.marker(clip, 'release') / this.rig.duration(clip),
-          );
-      return { ...hand, ...at(hand.x, hand.y), scale };
     }
     if (this.loaded.puppet) {
       const pose = actionPose(
@@ -253,10 +177,7 @@ export class CharacterController {
     return { ...at(desired.x, desired.y), scale };
   }
   hand() {
-    const p = this.rig.socketTransform?.('throwingHand') ?? {
-      ...this.rig.socket('throwingHand'),
-      angle: 0,
-    };
+    const p = rigHand(this.rig);
     return {
       x: this.rig.root.x + p.x * this.rig.root.scaleX,
       y: this.rig.root.y + p.y * this.rig.root.scaleY,
@@ -267,15 +188,17 @@ export class CharacterController {
     this.renderedAnimation = {
       clip,
       progress,
-      pose: this.rig.family === 'paper' ? { ...pose } : null,
+      pose: this.rig.kind === 'paper' ? { ...pose } : null,
     };
   }
   debugSnapshot() {
-    const performance = this.rig.performance?.snapshot();
+    const rig = this.rig,
+      performance =
+        rig.kind === 'performance' ? rig.performance.snapshot() : undefined;
     const root = this.rig.root,
       matrix = root.getWorldTransformMatrix();
     const socket = (name: SocketName) => {
-      if (this.rig.sockets && !this.rig.sockets.includes(name)) return null;
+      if (rig.kind === 'frames' && name !== 'throwingHand') return null;
       try {
         const local = this.rig.socket(name),
           world = matrix.transformPoint(local.x, local.y);
@@ -289,9 +212,15 @@ export class CharacterController {
       cardId: this.loaded.asset.cardId,
       name: this.profile.name,
       rig:
-        this.rig.backend ??
-        (this.rig.family === 'paper' ? 'connected-paper' : 'frame-pack'),
-      rigDetails: this.rig.debugInfo?.() ?? null,
+        rig.kind === 'paper'
+          ? 'connected-paper'
+          : rig.kind === 'frames'
+            ? 'frame-pack'
+            : rig.backend,
+      rigDetails:
+        rig.kind === 'performance' || rig.kind === 'motion'
+          ? rig.debugInfo()
+          : null,
       root: {
         x: root.x,
         y: root.y,
@@ -320,6 +249,11 @@ export class CharacterController {
         waist: socket('waist'),
       },
     });
+  }
+  /** Pose-driven rigs only; the performance rig plays semantic actions. */
+  private puppet(): PuppetRig {
+    if (this.rig.kind === 'paper' || this.rig.kind === 'frames') return this.rig;
+    throw Error('Performance rig requires semantic action playback');
   }
   /** `squash` is a cartoon vertical offset (see SquashStretch); area is kept. */
   place(x = this.base.x, y = this.base.y, scale = 1, alpha = 1, squash = 0) {

@@ -20,14 +20,14 @@ interface SkinDefinition {
   influence(x: number, y: number, owner: string): Influence;
   /** Optional convex material boundary in source pixels. Clip geometry, not
    * just the occupancy mask: a coarse occupied cell otherwise leaks its UVs. */
-  boundary?: Vec[];
+  boundary?: Vec[] | undefined;
   /** Convex source-space regions behind another layer (e.g. sleeve interior).
    * Subtract geometry so opaque interior paint cannot cover the inserted arm. */
-  cutouts?: Vec[][];
+  cutouts?: Vec[][] | undefined;
   /** Explicit material partitions prevent a triangle from stretching across
    * two independently moving limbs. Boundaries partition, rather than paint,
    * the source image; each polygon is convex in source coordinates. */
-  materials?: { name: string; boundary: Vec[] }[];
+  materials?: { name: string; boundary: Vec[] }[] | undefined;
 }
 /** Alpha-aware topology with separate vertices across anatomical ownership
  * seams. Keeps sleeve joins blended without letting fingertips drag the shirt. */

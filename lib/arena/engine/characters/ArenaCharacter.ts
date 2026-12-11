@@ -39,7 +39,7 @@ export class ArenaCharacter implements ControllableEntity {
   stats: CharacterStats;
   abilities: AbilityComponent;
   private components: CharacterComponent[] = [];
-  private presentedHand?: () => { x: number; y: number };
+  private presentedHand?: (() => { x: number; y: number }) | undefined;
   private lastX?: number;
   /** Ground speed from actual displacement (px/s). Fighters move by intent,
    * not velocity, and aiming shuffles have no velocity at all; driving the

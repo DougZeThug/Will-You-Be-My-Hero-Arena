@@ -1,5 +1,5 @@
 import type { CharacterRigProvider } from '../../lib/arena/engine/characters/CharacterRig';
-import { verifyAssetHash } from '../loongbones/arena/assetHash';
+import { loadRigFiles, verifyRigFiles } from '../loongbones/arena/assetHash';
 import { sideDefinitions } from '../loongbones/side-rig/definitions';
 import { PlayMotionRig, type PlayMotionEvent } from './PlayMotionRig';
 import { HAND_TEXTURE_KEY } from './HandAttachments';
@@ -28,29 +28,14 @@ const rear = { dan: danRear, doug: dougRear };
 export async function sideMotionProvider(
   event: PlayMotionEvent,
 ): Promise<CharacterRigProvider> {
-  await Promise.all(
-    sideDefinitions.flatMap((d) =>
-      Object.entries(files[d.id as keyof typeof files]).map(
-        async ([kind, url]) => {
-          const original = d[kind as 'skeleton' | 'atlas' | 'texture'];
-          await verifyAssetHash(url, d.hashes[original], {
-            load: 'Cannot load side rig asset ' + url,
-            mismatch: 'Side rig asset hash mismatch: ' + original,
-          });
-        },
-      ),
-    ),
-  );
+  await verifyRigFiles(sideDefinitions, files, 'Side rig');
   return {
     preload(scene) {
       if (!scene.textures.exists(HAND_TEXTURE_KEY))
         scene.load.image(HAND_TEXTURE_KEY, handSheet);
+      loadRigFiles(scene, sideDefinitions, files);
       for (const d of sideDefinitions) {
-        const id = d.id as keyof typeof files,
-          urls = files[id];
-        scene.load.json(d.key + '-skeleton', urls.skeleton);
-        scene.load.json(d.key + '-atlas', urls.atlas);
-        scene.load.image(d.key + '-texture', urls.texture);
+        const id = d.id as keyof typeof rear;
         scene.load.image(rearSourceKey(id), rear[id]);
       }
     },

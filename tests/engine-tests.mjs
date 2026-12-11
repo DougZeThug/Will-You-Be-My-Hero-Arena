@@ -36,7 +36,7 @@ export async function testEngine({check,setup,m,s,a}){
   engine.seek(rec.duration);engine.advance(0,e=>events.push(e.id));const count=events.length;
   engine.advance(.01,e=>events.push(e.id),false);check(()=>assert.equal(events.length,count,'Seeking and pause do not emit historical sounds'));
   for(const attempt of rec.attempts){
-   const d=rec.direction.actions[attempt.index],character=characters[attempt.actor],release={x:122,y:d.shot==='airmail'?-246:-214};
+   const d=rec.direction.actions[attempt.index],character=characters[attempt.actor];
    const pose=poses.actionPose(attempt,d,attempt.releaseAt,character.profile),hand=geometry.puppetJoints(pose,character.asset.puppet).rightArm.end;
    const from={x:225+hand.x,y:610-attempt.actor*133+hand.y};
    const first=physics.sampleBag(attempt,d.shot,from,attempt.releaseAt);

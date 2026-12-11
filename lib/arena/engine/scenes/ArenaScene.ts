@@ -57,7 +57,7 @@ export class ArenaScene extends Phaser.Scene {
   private loadMs = 0;
   private cards: CardPortal[] = [];
   private projectiles = new Map<string, Projectile>();
-  private director?: BattleDirector;
+  private director?: BattleDirector | undefined;
   private event!: ArenaEvent;
   private kit!: Equipment;
   private effects!: ImpactEffects;
@@ -108,9 +108,15 @@ export class ArenaScene extends Phaser.Scene {
       );
       tagCharacterRuntime(
         this.game.canvas,
-        this.characters.find((c) => c.rig.performance)?.rig.debugInfo?.()
-          .runtimeRevision,
-        this.characters.map((character) => character.rig.backend ?? 'paper'),
+        this.characters
+          .map((c) => c.rig)
+          .find((rig) => rig.kind === 'performance')
+          ?.debugInfo().runtimeRevision,
+        this.characters.map(({ rig }) =>
+          rig.kind === 'performance' || rig.kind === 'motion'
+            ? rig.backend
+            : 'paper',
+        ),
       );
       const context: SceneContext = {
         options: () => this.bridge.current,
@@ -206,7 +212,8 @@ export class ArenaScene extends Phaser.Scene {
         time - previousPerformanceTime > 0.3)
     ) {
       this.playback.discontinuity();
-      this.characters.forEach((c) => c.rig.performance?.reset());
+      for (const { rig } of this.characters)
+        if (rig.kind === 'performance') rig.performance.reset();
     }
     this.performanceTime = time;
     const p = this.bridge.current,
@@ -223,7 +230,11 @@ export class ArenaScene extends Phaser.Scene {
     for (const [i, c] of this.characters.entries()) {
       // Back-lane figures share the equipment's lane depth, except rigs that
       // already apply it themselves (cornhole performance and weighted rigs).
-      c.depth = characterDepthScale(p.sport, i, !!c.rig.laneDepthApplied);
+      c.depth = characterDepthScale(
+        p.sport,
+        i,
+        c.rig.kind === 'performance',
+      );
       c.place();
       this.playback.character(c, i, time, frame);
     }
@@ -385,7 +396,7 @@ export class ArenaScene extends Phaser.Scene {
       },
     });
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     if (!this.loaded) return;
     const p = this.bridge.current;
     p.clock.advance(delta / 1000);

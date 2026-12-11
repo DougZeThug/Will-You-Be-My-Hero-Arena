@@ -46,7 +46,7 @@ export class ArenaSession {
     clip: string;
     name: string;
     at: number;
-    data?: string;
+    data?: string | undefined;
   }[] = [];
   private listeners = new Set<(cue: ArenaCue) => void>();
   constructor(readonly config: LiveConfig) {

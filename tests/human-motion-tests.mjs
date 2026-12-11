@@ -12,8 +12,6 @@ export async function testHumanMotion({ check }) {
     await import('../.test-build/engine/equipment/AttachmentManager.mjs');
   const { validateHumanRig, SIDE_RIG_BONES } =
     await import('../.test-build/engine/motion/HumanSkeleton.mjs');
-  const { importReference, retargetReference, retargetMotion } =
-    await import('../.test-build/lab/human-motion/motion-tools/ReferenceMotion.mjs');
   const motor = new CharacterMotor(
     motionProfiles.dan,
     { x: 0, y: 0 },
@@ -148,62 +146,6 @@ export async function testHumanMotion({ check }) {
   check(() =>
     assert.ok(
       validateHumanRig([]).missing.some((m) => m.semantic === 'rightHand'),
-    ),
-  );
-  const ref = {
-    schema: 'arena-motion-reference-v1',
-    source: { kind: 'synthetic unit fixture, not observed human motion' },
-    warnings: [],
-    samples: [
-      {
-        timestamp: 0,
-        detected: true,
-        normalized: {
-          rightShoulder: { x: 0, y: 0 },
-          rightElbow: { x: 1, y: 0 },
-          rightWrist: { x: 2, y: 0 },
-        },
-      },
-    ],
-  };
-  check(() => assert.equal(importReference(ref).samples.length, 1));
-  const timed = retargetMotion(
-    {
-      ...ref,
-      samples: [
-        ref.samples[0],
-        { ...ref.samples[0], timestamp: 2, detected: false },
-      ],
-    },
-    {},
-    { speed: 2, markers: [{ name: 'release', at: 1 }] },
-  );
-  check(() => assert.equal(timed.duration, 1));
-  check(() => assert.equal(timed.markers[0].at, 0.5));
-  check(() => assert.equal(timed.samples[1].joints, null));
-  check(() => assert.throws(() => retargetMotion(ref, {}, { speed: 0 })));
-  check(() =>
-    assert.throws(() =>
-      importReference({ ...ref, samples: [ref.samples[0], ref.samples[0]] }),
-    ),
-  );
-  const retarget = retargetReference(
-    ref.samples[0],
-    {
-      rightShoulder: { x: 0, y: 0 },
-      rightElbow: { x: 0, y: 50 },
-      rightWrist: { x: 0, y: 100 },
-    },
-    1,
-  );
-  check(() =>
-    assert.ok(
-      Math.abs(
-        Math.hypot(
-          retarget.joints.rightWrist.x - retarget.joints.rightElbow.x,
-          retarget.joints.rightWrist.y - retarget.joints.rightElbow.y,
-        ) - 50,
-      ) < 1e-6,
     ),
   );
   // A reversed sprint keeps its gait through the deceleration slide; the

@@ -67,13 +67,13 @@ export class CharacterPerformanceController {
   state: PerformanceState = 'idle';
   time = 0;
   private serial = 0;
-  private active?: Active;
+  private active?: Active | undefined;
   private queue: Pending[] = [];
   private listeners = new Set<(event: PerformanceEvent) => void>();
   private history: PerformanceEvent[] = [];
   private destroyed = false;
   private dispatching = false;
-  private observation?: PerformanceObservation;
+  private observation?: PerformanceObservation | undefined;
 
   constructor(
     readonly runtime: CharacterAnimationRuntime,

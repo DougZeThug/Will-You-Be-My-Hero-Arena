@@ -18,8 +18,8 @@ import type { PerformanceObservation } from '../../performance/PerformanceTypes'
  * event's facts; the performance owns release time and the sampled hand frame.
  * No raw skeleton access, independent timeout, or scoring write. */
 export class CornholePerformancePlayback {
-  release?: ReleaseKinematics;
-  frame?: ProjectileFrame;
+  release?: ReleaseKinematics | undefined;
+  frame?: ProjectileFrame | undefined;
   resultRevealed = false;
   contactAt: number | null = null;
   actionId: number | null = null;

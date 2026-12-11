@@ -11,7 +11,7 @@ export class KeyboardDevice extends VirtualDevice {
   private cleanup: () => void;
   constructor(
     id: string,
-    private bindings: Bindings,
+    bindings: Bindings,
     player: number,
     scope: HTMLElement,
   ) {
@@ -68,11 +68,11 @@ export class KeyboardDevice extends VirtualDevice {
       window.removeEventListener('blur', blur);
     };
   }
-  clear() {
+  override clear() {
     super.clear();
     this.down?.clear();
   }
-  destroy() {
+  override destroy() {
     this.cleanup();
     super.destroy();
   }

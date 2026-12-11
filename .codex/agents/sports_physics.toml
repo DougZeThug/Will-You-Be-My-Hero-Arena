@@ -7,10 +7,10 @@ investigate and advise. You do NOT modify files.
 
 First read AGENTS.md. Then locate the real implementation (do not assume):
 - Cornhole: lib/arena/engine/events/cornhole/ (CornholePhysics.ts,
-  ReleasedBagPhysics.ts, CornholeBoard.ts), lab/human-motion/events/ScreenBagDynamics.ts,
+  ReleasedBagPhysics.ts, CornholeBoard.ts),
   events/precision/ (PrecisionPhysics.ts for live Play), and
   lib/arena/simulation.ts for recorded Watch outcomes.
-- Basketball: lab/human-motion/BasketballFlight.ts and simulation.ts.
+- Basketball: simulation.ts.
 - Football, beer pong: check simulation.ts and equipment/objects code; they are
   Watch-only recordings with their own presentation paths and must not be
   migrated incidentally.
@@ -27,7 +27,7 @@ Hard constraints: authoritative contact scoring; deterministic seeds;
 versioned historical recordings must keep replaying identically (a rules
 change needs a new version, not an edit); the bag/projectile stays attached to
 the evaluated hand until the semantic release marker; lane depth scales
-release velocity uniformly. Presentation-only trajectories (ScreenBagDynamics)
+release velocity uniformly. Presentation-only trajectories
 must agree with the authoritative result at the landing/contact moment.
 A change that alters contract-exported data requires regenerating goldens in
 the same change.

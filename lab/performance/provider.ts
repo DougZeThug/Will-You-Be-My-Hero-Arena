@@ -5,7 +5,7 @@ import { boardDepthScale } from '../../lib/arena/equipment-geometry';
 import { LoongBonesAdapter } from './LoongBonesAdapter';
 import { performanceDefinitions } from './definitions';
 import { SIDE_RIG_SOCKETS } from '../loongbones/arena/sideRigSockets';
-import { verifyAssetHash } from '../loongbones/arena/assetHash';
+import { loadRigFiles, verifyRigFiles } from '../loongbones/arena/assetHash';
 import { queueReleaseHands } from './ReleaseHands';
 import danSkeleton from '../loongbones/assets/cornhole-side-v3/dan_ske.json?url';
 import danAtlas from '../loongbones/assets/cornhole-side-v3/dan_tex.json?url';
@@ -20,28 +20,11 @@ const files = {
 
 /** URL imports bundle the original hash-checked assets into the player build. */
 export async function performanceMatchProvider(): Promise<CharacterRigProvider> {
-  await Promise.all(
-    performanceDefinitions.flatMap((d) =>
-      Object.entries(files[d.id as keyof typeof files]).map(
-        async ([kind, url]) => {
-          const original = d[kind as 'skeleton' | 'atlas' | 'texture'];
-          await verifyAssetHash(url, d.hashes[original], {
-            load: 'Cannot load performance asset ' + url,
-            mismatch: 'Performance asset hash mismatch: ' + original,
-          });
-        },
-      ),
-    ),
-  );
+  await verifyRigFiles(performanceDefinitions, files, 'Performance');
   return {
     preload(scene) {
       queueReleaseHands(scene);
-      for (const d of performanceDefinitions) {
-        const urls = files[d.id as keyof typeof files];
-        scene.load.json(d.key + '-skeleton', urls.skeleton);
-        scene.load.json(d.key + '-atlas', urls.atlas);
-        scene.load.image(d.key + '-texture', urls.texture);
-      }
+      loadRigFiles(scene, performanceDefinitions, files);
     },
     create(scene, character, _profile, placement) {
       const d = performanceDefinitions.find(
@@ -62,14 +45,11 @@ export async function performanceMatchProvider(): Promise<CharacterRigProvider> 
       );
       const performance = new CharacterPerformanceController(runtime, profile);
       return {
+        kind: 'performance',
         root: runtime.root,
         backend: 'loongbones-performance',
-        laneDepthApplied: true,
         performance,
         heldObjectLayer: runtime.heldObjectLayer,
-        apply() {
-          throw Error('Performance rig requires semantic action playback');
-        },
         socket(name) {
           const q = runtime.inspect().joints[SIDE_RIG_SOCKETS[name]];
           return runtime.root.getWorldTransformMatrix().applyInverse(q.x, q.y);

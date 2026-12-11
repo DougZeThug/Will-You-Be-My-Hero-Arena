@@ -2,7 +2,7 @@ import {REST,type Choreography,type PuppetPose} from '../../puppet-motion';
 import {animationEase} from '../../animation-easing';
 import {puppetOverlap} from './PuppetOverlap';
 import {clamp01} from '../../math';
-type Sampled={at:number;pose:PuppetPose;ease?:string};
+type Sampled={at:number;pose:PuppetPose;ease?:string|undefined};
 const cache=new WeakMap<Choreography,Sampled[]>();
 /** Explicit accents (`power2.out`, `power3.in`, `sine.out`…) retime their
  * segment: a strike accelerates into contact, a leap decelerates into its apex.

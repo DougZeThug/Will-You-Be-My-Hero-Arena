@@ -4,8 +4,6 @@ export async function testAnimationUpgrade({ check }) {
     await import('../.test-build/engine/motion/AnimationGraph.mjs');
   const { chestContactWeight } =
     await import('../.test-build/engine/motion/ContactEnvelope.mjs');
-  const { PropPerformance } =
-    await import('../.test-build/lab/human-motion/PropPerformance.mjs');
   const clip = {
     id: 'throw',
     native: 'throw',
@@ -55,12 +53,4 @@ export async function testAnimationUpgrade({ check }) {
   check(() => assert.equal(chestContactWeight(49 / 60), 1));
   check(() => assert.equal(chestContactWeight(0.66), 0));
   check(() => assert.equal(chestContactWeight(1.1), 0));
-  const prop = new PropPerformance();
-  prop.toss({ x: 0, y: 0, angle: 0 }, 0.3, 1);
-  prop.update(0.1);
-  prop.cancel();
-  prop.update(0.3);
-  check(() => assert.equal(prop.flight, null));
-  check(() => assert.equal(prop.catches, 0));
-  check(() => assert.equal(prop.cancellations, 1));
 }

@@ -87,32 +87,6 @@ export function prepareArmature(
       'Human rig missing ' +
         validation.missing.map((m) => m.semantic).join(', '),
     );
-  // Optional two-hand target. Existing topology and anatomical bind transforms stay untouched.
-  arm.bone.push({
-    name: 'equipment_target',
-    parent: 'root',
-    transform: { x: 0, y: -230 },
-  });
-  arm.ik.push({
-    name: 'equipment_hand',
-    bone: 'forearm_R',
-    target: 'equipment_target',
-    chain: 1,
-    bendPositive: false,
-    weight: 0,
-  });
-  arm.bone.push(
-    { name: 'chest_contact', parent: 'chest', transform: { x: -37, y: 34 } },
-    { name: 'chest_target', parent: 'root', transform: { x: 0, y: -300 } },
-  );
-  arm.ik.push({
-    name: 'chest_hand',
-    bone: 'forearm_L',
-    target: 'chest_target',
-    chain: 1,
-    bendPositive: false,
-    weight: 0,
-  });
   return {
     arm,
     repairedFootWeights,

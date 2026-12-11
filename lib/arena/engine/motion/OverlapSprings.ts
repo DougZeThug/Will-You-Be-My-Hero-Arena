@@ -37,7 +37,7 @@ export function bakeOverlap(
   let x = signal[0],
     v = 0;
   const passes = loop ? 2 : 1,
-    out = new Array<number>(signal.length).fill(0),
+    out = Array.from<number>({ length: signal.length }).fill(0),
     // Loop tables include a duplicate end sentinel for interpolation. Simulate
     // only the unique samples so the sentinel does not become a phantom hold.
     sampleCount = loop ? signal.length - 1 : signal.length;

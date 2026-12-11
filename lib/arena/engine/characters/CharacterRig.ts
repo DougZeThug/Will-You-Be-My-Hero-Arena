@@ -1,7 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { PuppetPose } from '../../puppet-motion';
 import type { XY } from '../events/ArenaEvent';
-import type { ReleaseFrame } from '../events/ArenaEvent';
 import type { Attempt, MotionPersonality } from '../../model';
 import type { LoadedCharacter } from '../scenes/CharacterAssetLoader';
 import type { CharacterProfile } from './CharacterProfile';
@@ -41,61 +40,60 @@ export interface RigDriveFrame {
   /** Presentation-only whole-figure squash (volume-preserving scales). */
   squash: { x: number; y: number };
 }
-export interface CharacterRig {
+interface RigBase {
   readonly root: Phaser.GameObjects.Container;
-  drive?(frame: RigDriveFrame): void;
-  /** Horizontal draw width during a view turn (1 = open, 0 = edge-on). */
-  setViewWidth?(width: number): void;
-  readonly backend?: string;
-  /** Legacy rig family, for rigs that declare no `backend`: the connected
-   * paper mesh or the installed pose-pack frames. */
-  readonly family?: 'paper' | 'frames';
-  /** The rig has authored timelines (see AuthoredCharacterRig). */
-  readonly authored?: boolean;
-  /** Sockets the rig can answer; absent means all of them. */
-  readonly sockets?: readonly SocketName[];
-  /** The rig already draws itself at the court lane depth (feet, shadow,
-   * sockets), so the controller must not scale its root by it again. */
-  readonly laneDepthApplied?: boolean;
-  readonly performance?: CharacterPerformanceController;
-  readonly heldObjectLayer?: Phaser.GameObjects.Container;
-  debugInfo?(): Record<string, unknown>;
-  /** The rig draws its own ground shadow; hides it when the presentation
-   * draws one instead. */
-  hideShadow?(): void;
-  /** The rig plays a whole throw from the attempt itself (pose-pack frames). */
-  perform?(
+  socket(name: SocketName): XY;
+  destroy(): void;
+}
+/** The connected-paper puppet: posed from the shared puppet clips. */
+export interface PaperRig extends RigBase {
+  readonly kind: 'paper';
+  apply(pose: PuppetPose): void;
+  /** Hides the rig's own foot shadow when the presentation draws one. */
+  hideShadow(): void;
+}
+/** Installed pose-pack frames: plays a whole throw from the attempt itself.
+ * Only the throwing hand is a real socket. */
+export interface FrameRig extends RigBase {
+  readonly kind: 'frames';
+  apply(pose: PuppetPose): void;
+  perform(
     a: Attempt,
     time: number,
     personality: MotionPersonality,
     reduced: boolean,
   ): void;
-  /** Where that rig puts the release, in unscaled world space. */
-  releasePoint?(a: Attempt): XY;
-  apply(pose: PuppetPose, clip?: string, progress?: number): void;
-  socket(name: SocketName): XY;
-  socketTransform?(name: SocketName): XY & { angle: number };
-  destroy(): void;
+  /** Where the throw releases, in unscaled world space. */
+  releasePoint(a: Attempt): XY;
 }
-/** Authored timelines expose semantic markers and deterministic socket sampling.
- * The host owns the implementation; the engine never imports an editor runtime. */
-export interface AuthoredCharacterRig extends CharacterRig {
-  readonly authored: true;
-  readonly continuousThrow?: boolean;
-  applyBlend?(
-    from: string,
-    fromProgress: number,
-    to: string,
-    toProgress: number,
-    weight: number,
-  ): void;
-  duration(clip: string): number;
-  marker(clip: string, name: string): number;
-  sampleSocket(name: SocketName, clip: string, progress: number): XY;
-  releaseMotion?(clip: string): ReleaseFrame;
+/** Recorded/live cornhole performance rig: semantic actions only. It draws
+ * itself at the court lane depth (feet, shadow, sockets), so hosts never
+ * scale its root by it again. */
+export interface PerformanceRig extends RigBase {
+  readonly kind: 'performance';
+  readonly backend: string;
+  readonly performance: CharacterPerformanceController;
+  readonly heldObjectLayer: Phaser.GameObjects.Container;
+  socketTransform(name: SocketName): XY & { angle: number };
+  debugInfo(): Record<string, unknown>;
 }
-export function isAuthoredRig(rig: CharacterRig): rig is AuthoredCharacterRig {
-  return rig.authored === true;
+/** Side-view motion rig: animates and places itself from the simulated body. */
+export interface MotionRig extends RigBase {
+  readonly kind: 'motion';
+  readonly backend: string;
+  drive(frame: RigDriveFrame): void;
+  /** Horizontal draw width during a view turn (1 = open, 0 = edge-on). */
+  setViewWidth(width: number): void;
+  socketTransform(name: SocketName): XY & { angle: number };
+  debugInfo(): Record<string, unknown>;
+}
+export type PuppetRig = PaperRig | FrameRig;
+export type CharacterRig = PuppetRig | PerformanceRig | MotionRig;
+/** The throwing hand in rig-local space with its angle (0 for puppet rigs). */
+export function rigHand(rig: CharacterRig): XY & { angle: number } {
+  return rig.kind === 'performance' || rig.kind === 'motion'
+    ? rig.socketTransform('throwingHand')
+    : { ...rig.socket('throwingHand'), angle: 0 };
 }
 /** Per-game injection avoids global rig registrations leaking between Lab runs. */
 export interface CharacterRigProvider {

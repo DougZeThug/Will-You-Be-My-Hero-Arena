@@ -48,7 +48,7 @@ export interface PresentationPlayer {
   /** The card's character, e.g. DAN. */
   name: string;
   /** The club member who played the card, shown only when it is someone else. */
-  owner?: string;
+  owner?: string | undefined;
   score: number;
   active?: boolean;
   status?: string;
@@ -64,9 +64,9 @@ export interface PresentationState {
   time: number;
   protectedPoints?: { x: number; y: number; radius: number }[];
   players: PresentationPlayer[];
-  action?: { label: string; value: number; target?: number; window?: number };
+  action?: { label: string; value: number; target?: number; window?: number } | undefined;
   /** The stamped FINAL banner ("DOUG WINS"), `age` seconds after it lands. */
-  banner?: { text: string; sub?: string; age: number };
+  banner?: { text: string; sub?: string | undefined; age: number } | undefined;
   /** Reduced motion: stamps appear without the scale-in. */
   reduced?: boolean;
 }

@@ -14,10 +14,10 @@ cannot ask the user questions: put open questions in your report for the Lead.
 
 First read `AGENTS.md`. Then locate the real implementation; do not assume:
 - Cornhole: `lib/arena/engine/events/cornhole/` (`CornholePhysics.ts`,
-  `ReleasedBagPhysics.ts`, `lab/human-motion/events/ScreenBagDynamics.ts`, `CornholeBoard.ts`),
+  `ReleasedBagPhysics.ts`, `CornholeBoard.ts`),
   `lib/arena/engine/events/precision/` (`PrecisionPhysics.ts`, live Play), and
   `lib/arena/simulation.ts` for recorded Watch outcomes.
-- Basketball: `lab/human-motion/BasketballFlight.ts` and `simulation.ts`.
+- Basketball: `simulation.ts`.
 - Football, beer pong: `simulation.ts` and equipment/object code. They are
   Watch-only recordings with their own paths and must not be migrated
   incidentally.
@@ -36,7 +36,7 @@ Authoritative contact scoring; deterministic seeds; versioned historical
 recordings must keep replaying identically (a rules change needs a new version,
 not an edit); the projectile stays attached to the evaluated hand until the
 semantic release marker; lane depth scales release velocity uniformly;
-presentation-only trajectories (`ScreenBagDynamics`) must agree with the
+presentation-only trajectories must agree with the
 authoritative result at the landing/contact moment; a change to
 contract-exported data regenerates goldens in the same change.
 

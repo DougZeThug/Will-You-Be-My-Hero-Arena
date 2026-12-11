@@ -63,7 +63,7 @@ export class NativeFactory extends db.BaseFactory {
       new NativeArmature(scene),
     );
   }
-  protected _isSupportMesh() {
+  protected override _isSupportMesh() {
     return true;
   }
   protected _buildTextureAtlasData(

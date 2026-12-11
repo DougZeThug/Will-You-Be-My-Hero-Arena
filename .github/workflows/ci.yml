@@ -38,6 +38,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Typecheck
         run: pnpm typecheck
+      - name: Lint (errors block; size budgets report as warnings)
+        run: pnpm lint
       - name: Simulation, animation and observability tests
         run: pnpm test
 

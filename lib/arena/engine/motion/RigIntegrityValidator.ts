@@ -4,8 +4,8 @@ export interface LimbObservation {
   setupLength: number;
   scaleX: number;
   scaleY: number;
-  width?: number;
-  setupWidth?: number;
+  width?: number | undefined;
+  setupWidth?: number | undefined;
 }
 /** Pure development diagnostics. It reports deformation; it never rescales bones to conceal it. */
 export class RigIntegrityValidator {

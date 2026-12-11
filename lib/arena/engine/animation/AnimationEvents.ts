@@ -18,7 +18,7 @@ export type GameplayMarkerName =
 export interface ClipMarker {
   name: GameplayMarkerName;
   at: number;
-  data?: string;
+  data?: string | undefined;
 }
 export class ActionTimeline {
   time = 0;

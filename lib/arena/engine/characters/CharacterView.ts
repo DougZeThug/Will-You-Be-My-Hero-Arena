@@ -15,6 +15,18 @@ export function chooseView(c: { substate: string }): CharacterView {
   return c.substate === 'ready' || c.substate === 'finished' ? 'front' : 'side';
 }
 
+/** Seconds for a facing change (a cross-up) drawn as a quick paper flip. */
+export const FLIP_SECONDS = 0.1;
+
+/** Signed draw width of a facing flip from `from` to `to` that started at
+ * `at`: it eases through edge-on to the new side, never quite zero. */
+export function flipFacing(from: number, to: number, at: number, time: number) {
+  const u = clamp01((time - at) / FLIP_SECONDS);
+  if (u >= 1) return to;
+  const f = from + (to - from) * smoothstep(u);
+  return Math.sign(f || to) * Math.max(0.04, Math.abs(f));
+}
+
 /** Seconds for a turn between views: a paper-flip through edge-on. */
 export const VIEW_TURN_SECONDS = 0.22;
 

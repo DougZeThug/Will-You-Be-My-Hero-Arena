@@ -145,8 +145,8 @@ const ranked = {
   policy: { ...state.policy },
 };
 const first = await repo.commit(ranked),
-  second = await repo.commit(ranked),
-  parallel = await Promise.all([repo.commit(ranked), repo.commit(ranked)]);
+  second = await repo.commit(ranked);
+await Promise.all([repo.commit(ranked), repo.commit(ranked)]);
 check(() => assert.equal(second.existing, true));
 check(() => assert.deepEqual(first.recording, second.recording));
 check(() =>
@@ -1021,20 +1021,16 @@ await (
 ).testEngine({ check, setup, m, s, a });
 await (
   await import('./sport-mechanics-tests.mjs')
-).testSportMechanics({ check, setup, m, s, a });
+).testSportMechanics({ check, m, a });
 await (
   await import('./watch-lane-depth-tests.mjs')
 ).testWatchLaneDepth({ check, m, s, a });
 await (await import('./observability-tests.mjs')).testObservability({ check });
-await (await import('./anatomy-tests.mjs')).testAnatomy({ check });
 await (await import('./human-motion-tests.mjs')).testHumanMotion({ check });
 await (await import('./organic-motion-tests.mjs')).testOrganicMotion({ check });
 await (
   await import('./reference-throw-tests.mjs')
 ).testReferenceThrow({ check });
-await (
-  await import('./performance-timeline-tests.mjs')
-).testPerformanceTimeline({ check });
 await (
   await import('./cornhole-presentation-timing-tests.mjs')
 ).testCornholePresentationTiming({ check, setup, s });

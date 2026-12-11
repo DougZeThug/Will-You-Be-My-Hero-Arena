@@ -1,3 +1,4 @@
+import { loadRigProvider } from '../components/arena/rig-provider';
 import type * as Phaser from 'phaser';
 import { ArenaGame } from '../lib/arena/engine/core/ArenaGame';
 import { LiveArenaGame } from '../lib/arena/engine/core/LiveArenaGame';
@@ -10,23 +11,18 @@ import type { PadSnapshot } from '../lib/arena/engine/input/GamepadDevice';
 import { GamepadDevice } from '../lib/arena/engine/input/GamepadDevice';
 import { KeyboardDevice } from '../lib/arena/engine/input/KeyboardDevice';
 import { keyboardLayoutOf } from '../lib/arena/engine/input/InputBindings';
-import { characterTimeline } from './character-timeline';
 import {
   SCENARIOS,
   resolveScenario,
   createRecording,
   liveConfig,
-  characterCheckpoints,
-  clipCatalog,
   type Scenario,
   type ScenarioOptions,
   type Checkpoint,
 } from './scenarios';
-import { createCharacterStage } from './CharacterStage';
-import type { RigQAOptions } from './rig-qa';
 
 const INTENTS = new Set(
-  'move aim look primaryAction secondaryAction tertiaryAction specialAction modifierLeft modifierRight charge release jump dodge block interact sprint brake accelerate celebrate taunt pause up down left right'.split(
+  'move aim primaryAction secondaryAction tertiaryAction specialAction modifierLeft modifierRight charge release celebrate pause up down left right'.split(
     ' ',
   ),
 );
@@ -35,23 +31,22 @@ export class LabRuntime {
   ready = false;
   private status: 'loading' | 'ready' | 'error' = 'loading';
   private errors: string[] = [];
-  private scenario = resolveScenario('cornhole-recorded');
-  private recorded?: ArenaGame;
-  private live?: LiveArenaGame;
-  private actor?: ReturnType<typeof createCharacterStage>;
-  private record?: ReturnType<typeof createRecording>;
-  private clock?: PlaybackClock;
-  private telemetry?: FrameTelemetry;
+  private scenario = resolveScenario('cornhole-performance');
+  private recorded?: ArenaGame | undefined;
+  private live?: LiveArenaGame | undefined;
+  private record?: ReturnType<typeof createRecording> | undefined;
+  private clock?: PlaybackClock | undefined;
+  private telemetry?: FrameTelemetry | undefined;
   private checkpoints: Checkpoint[] = [];
   private mode: 'manual' | 'realtime' = 'manual';
   private timestamp = 0;
   private chain: Promise<unknown> = Promise.resolve();
-  private virtualPad?: PadSnapshot | null;
-  private originalPadDescriptor?: PropertyDescriptor;
+  private virtualPad?: PadSnapshot | null | undefined;
+  private originalPadDescriptor?: PropertyDescriptor | undefined;
   private padOverride = false;
   constructor(private host: HTMLElement) {}
   private get game(): Phaser.Game | undefined {
-    return this.recorded?.game ?? this.live?.game ?? this.actor?.game;
+    return this.recorded?.game ?? this.live?.game;
   }
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
     const next = this.chain.then(operation);
@@ -62,71 +57,49 @@ export class LabRuntime {
     return structuredClone({
       scenarios: SCENARIOS,
       characters: ['dan', 'doug'],
-      animations: clipCatalog(),
     });
   }
   getPerformance() {
     return this.telemetry?.snapshot() ?? null;
   }
   getState() {
-    const rigQA = this.actor?.scene.inspector?.snapshot() ?? null;
     const live = this.live?.session.debugSnapshot();
     const scene = this.recorded?.game.scene.getScene('Arena') as
       | ArenaScene
       | undefined;
     const rendered = scene?.debugSnapshot();
-    const time =
-      live?.time ?? this.clock?.time ?? this.actor?.scene.seconds ?? 0;
+    const time = live?.time ?? this.clock?.time ?? 0;
     const recorded = this.record
       ? matchState(this.record.recording, time)
       : undefined;
     const first = recorded?.current;
-    const event = rigQA?.sourceFit
-      ? {
-          phase: 'source-review',
-          scores: [],
-          complete: false,
-          animation: null,
-          timeline: null,
-        }
-      : (live ??
-        (recorded
-          ? {
-              phase: recorded.phase,
-              scores: recorded.scores,
-              complete: recorded.complete,
-              finalScores: this.record!.recording.scores,
-              recordingHash: this.record!.recordingHash,
-              rulesVersion: this.record!.recording.rulesVersion,
-              duration: this.record!.recording.duration,
-              current: first
-                ? {
-                    id: first.id,
-                    actor: first.actor,
-                    contact: first.contact,
-                    start: first.start,
-                    releaseAt: first.releaseAt,
-                    contactAt: first.contactAt,
-                    scoreAt: first.scoreAt,
-                    end: first.end,
-                    scoreAfter: first.scoreAfter,
-                  }
-                : null,
-              projectile: rendered?.projectiles,
-            }
-          : {
-              phase: 'inspection',
-              scores: [],
-              complete: false,
-              animation: this.scenario.animation,
-              timeline:
-                this.scenario.kind === 'character'
-                  ? characterTimeline(
-                      this.scenario.character!,
-                      this.scenario.animation!,
-                    )
-                  : null,
-            }));
+    const event =
+      live ??
+      (recorded
+        ? {
+            phase: recorded.phase,
+            scores: recorded.scores,
+            complete: recorded.complete,
+            finalScores: this.record!.recording.scores,
+            recordingHash: this.record!.recordingHash,
+            rulesVersion: this.record!.recording.rulesVersion,
+            duration: this.record!.recording.duration,
+            current: first
+              ? {
+                  id: first.id,
+                  actor: first.actor,
+                  contact: first.contact,
+                  start: first.start,
+                  releaseAt: first.releaseAt,
+                  contactAt: first.contactAt,
+                  scoreAt: first.scoreAt,
+                  end: first.end,
+                  scoreAfter: first.scoreAfter,
+                }
+              : null,
+            projectile: rendered?.projectiles,
+          }
+        : { phase: 'inspection', scores: [], complete: false });
     return structuredClone({
       apiVersion: this.version,
       ready: this.ready,
@@ -142,17 +115,11 @@ export class LabRuntime {
       clockMode: this.mode,
       checkpoints: this.checkpoints,
       event,
-      characters:
-        live?.characters ??
-        rendered?.characters ??
-        (this.actor?.scene.character
-          ? [this.actor.scene.inspector!.visibleCharacterSnapshot()]
-          : []),
+      characters: live?.characters ?? rendered?.characters ?? [],
       inputs: live?.inputs ?? [],
       controllers: live?.controllers ?? [],
       markers: live?.markers ?? [],
       rendering: rendered ?? null,
-      rigQA,
       syntheticGamepad: this.padOverride,
       performance: this.getPerformance(),
     });
@@ -164,19 +131,6 @@ export class LabRuntime {
       if (options.checkpoint) await this.seek(options.checkpoint);
     });
   }
-  setRigQA(options: Partial<RigQAOptions>) {
-    return this.enqueue(async () => {
-      this.requireReady();
-      const inspector = this.actor?.scene.inspector;
-      if (!inspector)
-        throw Error('Rig QA is available in character inspection scenarios.');
-      inspector.set(options);
-      if (options.view === 'source-fit') this.freeze();
-      this.actor!.scene.renderAt(this.actor!.scene.seconds);
-      await this.render(0);
-      this.updateURL();
-    });
-  }
   private disposeGame() {
     const game = this.game;
     if (!game) return;
@@ -186,12 +140,10 @@ export class LabRuntime {
     this.clock?.stop();
     this.recorded?.destroy();
     this.live?.destroy();
-    this.actor?.destroy();
     // Phaser defers destruction to the next step, including when its RAF is stopped.
     game.step(this.timestamp, 0);
     this.recorded = undefined;
     this.live = undefined;
-    this.actor = undefined;
     this.clock = undefined;
     this.record = undefined;
   }
@@ -205,22 +157,11 @@ export class LabRuntime {
     this.timestamp = 0;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const characterRigs =
-        scenario.id === 'cornhole-performance' ||
-        (scenario.kind === 'live' && scenario.sport === 'cornhole')
-          ? await (
-              await import('./performance/provider')
-            ).performanceMatchProvider()
-          : scenario.id === 'cornhole-recorded'
-            ? await (
-                await import('./loongbones/arena/provider')
-              ).weightedMatchProvider()
-            : scenario.kind === 'live' &&
-                (scenario.sport === 'running' || scenario.sport === 'fighting')
-              ? await (
-                  await import('./human-motion/provider')
-                ).sideMotionProvider(scenario.sport)
-              : undefined;
+      // The same rig choice as the player app (Watch and Play).
+      const characterRigs = await loadRigProvider({
+        mode: scenario.kind === 'live' ? 'live' : 'watch',
+        sport: scenario.sport,
+      });
       await new Promise<void>((resolve, reject) => {
         timeout = setTimeout(
           () =>
@@ -238,7 +179,6 @@ export class LabRuntime {
           this.game?.loop.stop();
           if (this.clock) this.clock.paused = true;
           if (this.live) this.live.session.paused = true;
-          if (this.actor) this.actor.scene.playing = false;
           this.mode = 'manual';
           this.telemetry?.setMode('manual');
           this.ready = false;
@@ -266,7 +206,7 @@ export class LabRuntime {
             onReady: ready,
             onError: fail,
           });
-        } else if (scenario.kind === 'live') {
+        } else {
           this.checkpoints = [
             { name: 'intro', time: 0 },
             { name: 'ready', time: 1.6 },
@@ -290,16 +230,12 @@ export class LabRuntime {
             onError: fail,
             onSnapshot: () => {},
           });
-        } else {
-          this.checkpoints = characterCheckpoints(scenario);
-          this.actor = createCharacterStage(this.host, scenario, ready, fail);
         }
       });
       this.game!.loop.stop();
       this.telemetry = new FrameTelemetry(this.game!);
       this.telemetry.setMode('manual');
       this.clock?.seek(0);
-      this.actor?.scene.renderAt(0);
       await this.render(0);
       this.ready = true;
       this.status = 'ready';
@@ -318,12 +254,6 @@ export class LabRuntime {
       scenario: this.scenario.id,
       seed: this.scenario.seed,
     });
-    if (this.scenario.character)
-      query.set('character', this.scenario.character);
-    if (this.scenario.animation)
-      query.set('animation', this.scenario.animation);
-    const view = this.actor?.scene.inspector?.snapshot().options.view;
-    if (view && view !== 'current') query.set('rigView', view);
     if (checkpoint) query.set('checkpoint', checkpoint);
     history.replaceState(null, '', '?' + query);
   }
@@ -339,7 +269,6 @@ export class LabRuntime {
     this.mode = 'manual';
     this.game!.loop.stop();
     if (this.clock) this.clock.paused = true;
-    if (this.actor) this.actor.scene.playing = false;
     if (this.live) this.live.session.paused = true;
     this.telemetry?.setMode('manual');
   }
@@ -348,14 +277,9 @@ export class LabRuntime {
   }
   private startRealtime() {
     this.requireReady();
-    if (this.actor?.scene.inspector?.snapshot().sourceFit)
-      throw Error(
-        'The revised source fit is static. Select Current artwork / evaluated rig to inspect existing animations.',
-      );
     this.game!.loop.stop();
     this.mode = 'realtime';
     if (this.clock) this.clock.paused = false;
-    if (this.actor) this.actor.scene.playing = true;
     if (this.live) this.live.session.paused = false;
     this.telemetry?.setMode('realtime');
     this.host.focus({ preventScroll: true });
@@ -399,8 +323,6 @@ export class LabRuntime {
   private async advance(frames: number) {
     for (let i = 0; i < frames; i++) {
       if (this.clock) this.clock.seek(this.clock.time + 1 / 60);
-      if (this.actor)
-        this.actor.scene.renderAt(this.actor.scene.seconds + 1 / 60);
       if (this.live) this.live.session.paused = false;
       await this.render(1000 / 60);
       if (this.live) this.live.session.paused = true;
@@ -445,7 +367,6 @@ export class LabRuntime {
       await this.render(0);
     } else {
       this.clock?.seek(checkpoint.time);
-      this.actor?.scene.renderAt(checkpoint.time);
       await this.render(0);
     }
     this.updateURL(name);
@@ -465,7 +386,7 @@ export class LabRuntime {
       throw Error('Choose a human-controlled participant in a live scenario.');
     if (!INTENTS.has(intent)) throw Error('Unknown semantic input.');
     const finite = (n: number) => Number.isFinite(n) && Math.abs(n) <= 1;
-    const vector = ['move', 'aim', 'look'].includes(intent);
+    const vector = ['move', 'aim'].includes(intent);
     if (
       vector
         ? typeof value !== 'object' ||

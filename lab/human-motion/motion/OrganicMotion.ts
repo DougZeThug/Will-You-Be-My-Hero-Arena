@@ -92,7 +92,7 @@ function driveAt(s: OrganicState, t: number) {
 /** Bounded performance over authored motion. No limb lengths, skin weights or game results change. */
 export class OrganicMotion {
   private channels = new Map<string, DampedMotion>();
-  private previousState?: OrganicState;
+  private previousState?: OrganicState | undefined;
   private gaze = new DampedMotion();
   private impact = new DampedMotion();
   private balance?: BalanceState;
@@ -125,7 +125,7 @@ export class OrganicMotion {
     return this.channels.get(name)!.update(target, dt, settle, damping);
   }
   update(input: {
-    state?: OrganicState;
+    state?: OrganicState | undefined;
     pose: MotionPose;
     dt: number;
     time: number;
@@ -135,8 +135,6 @@ export class OrganicMotion {
     acceleration: Vec2;
     /** World-to-character horizontal projection. Balance observations remain world-space. */
     facing?: number;
-    aim: Vec2;
-    target?: Vec2;
     recoverySeconds: number;
   }) {
     const { dt, state, pose, time } = input,
@@ -248,19 +246,8 @@ export class OrganicMotion {
     out.pelvis.y += breath * 0.65 * quiet;
     out.pelvis.x += drift * (1.5 - p.postureStability) * quiet;
     out.hand_R.rotation += Math.sin(time * 1.1 + p.phase) * 0.006 * quiet;
-    // Target tracking competes with body stabilization; never instant-lock a head to an aim axis.
-    const target = input.target ?? {
-      x: pose.joints.head.x + 550,
-      y: pose.joints.head.y + input.aim.y * 100,
-    };
-    this.gazeTarget = clamp(
-      Math.atan2(
-        target.y - pose.joints.head.y,
-        Math.max(80, Math.abs(target.x - pose.joints.head.x)),
-      ) * 0.12,
-      -this.profile.gazeLimit,
-      this.profile.gazeLimit,
-    );
+    // Play has no aim target: gaze settles level, bounded by the profile.
+    this.gazeTarget = 0;
     const bodyPitch =
       out.pelvis.rotation +
       out.spine_lower.rotation +
@@ -276,24 +263,6 @@ export class OrganicMotion {
     out.chest.rotation += impulse * 0.22;
     out.head.rotation -= impulse * 0.1;
     if (input.grounded) out.pelvis.y += Math.abs(impulse) * 28;
-    // Reach adaptation is angular and bounded; no mesh scaling or limb stretching.
-    if (
-      state &&
-      ['underhand', 'overhead', 'strike'].includes(technique ?? '')
-    ) {
-      const shoulder = pose.joints.rightShoulder;
-      const targetPitch = input.target
-        ? Math.atan2(
-            input.target.y - shoulder.y,
-            Math.max(80, Math.abs(input.target.x - shoulder.x)),
-          )
-        : 0;
-      out.clavicle_L.rotation +=
-        clamp(input.aim.y * 0.018 + targetPitch * 0.035, -0.025, 0.025) *
-        Math.min(1, Math.abs(raw));
-      out.spine_mid.rotation +=
-        clamp(input.aim.x * 0.012, -0.012, 0.012) * Math.min(1, Math.abs(raw));
-    }
     this.previousState = state && { ...state };
     this.output = out;
     return out;

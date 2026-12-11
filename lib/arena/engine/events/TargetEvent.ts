@@ -8,12 +8,10 @@ import {
 } from '../../equipment-layout';
 import type { DirectedAction } from '../core/BattlePlan';
 export class TargetEvent implements ArenaEvent {
-  private recording?: Recording;
   constructor(readonly sport: Exclude<Sport, 'cornhole'>) {}
   initialize(recording: Recording) {
     if (recording.setup.sport !== this.sport)
       throw Error('Event adapter does not match the recording.');
-    this.recording = recording;
   }
   performAction(
     a: Attempt,
@@ -42,7 +40,5 @@ export class TargetEvent implements ArenaEvent {
   persistentObjects() {
     return [];
   }
-  finish() {
-    this.recording = undefined;
-  }
+  finish() {}
 }

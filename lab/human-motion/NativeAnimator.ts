@@ -8,7 +8,7 @@ import { dragonBones as db } from '../loongbones/vendor/dragonBones';
 import type { WeightedRigDefinition } from '../loongbones/arena/RigDefinition';
 import type { buildMotionLibrary } from './authoring';
 import { prepareArmature, type NativeAnimatorOptions } from './ArmaturePreparation';
-import { setConstraintWeight, setSlotAlpha, slotAlpha } from './NativeBridge';
+import { setSlotAlpha, slotAlpha } from './NativeBridge';
 import {
   SIDE_RIG_BONES,
   validateHumanRig,
@@ -22,7 +22,7 @@ import {
 } from './motion/OrganicMotion';
 import { motionProfiles } from '../../lib/arena/engine/motion/MotionProfiles';
 import { InertialPose } from './InertialPose';
-import { anatomy, scaleToReference } from '../loongbones/side-rig/anatomy';
+import { anatomy } from '../loongbones/side-rig/anatomy';
 import {
   contactRoll,
   rolledAnkle,
@@ -33,7 +33,6 @@ import {
   handAtlas,
   newHandSlots,
 } from './HandAttachments';
-import { chestContactWeight } from '../../lib/arena/engine/motion/ContactEnvelope';
 import { assertInterchangeBudget } from '../loongbones/side-rig/limits';
 import { NativeRigIntegrity } from './NativeRigIntegrity';
 import { DirectionalSkin } from './DirectionalSkin';
@@ -79,8 +78,6 @@ export class NativeAnimator {
     { ankle: Vec2; anchor: Vec2; region: string; angle: number; pivot: Vec2 }
   >();
   private footVectors: Record<string, { heel: Vec2; toe: Vec2 }> = {};
-  private handInfluence = 0;
-  twoHandError = 0;
   nativeEvents: { name: string; clip: string }[] = [];
   starts = 0;
   ticks = 0;
@@ -191,20 +188,6 @@ export class NativeAnimator {
       y: motor.position.y + (this.groundOffset(side) ?? -14) + 14,
     };
   }
-  anchors() {
-    const hand = this.hand(),
-      left = this.joint('leftHand');
-    const depth = scaleToReference(this.definition.scale, this.definition.id);
-    return {
-      rightHand: hand,
-      leftHand: { ...left, angle: 0 },
-      twoHandGrip: {
-        x: hand.x + 5 * depth,
-        y: hand.y - 12 * depth,
-        angle: hand.angle,
-      },
-    };
-  }
   private offsetTarget(name: string, world: Vec2, influence = 1) {
     const b = this.actor.armature.getBone(name)!;
     const origin = b.origin!;
@@ -219,9 +202,6 @@ export class NativeAnimator {
         b.animationPose.y) *
       influence;
     b.invalidUpdate();
-  }
-  private constraintWeight(name: string, weight: number) {
-    setConstraintWeight(this.actor.armature, name, weight);
   }
   private releaseExposure() {
     // Pinned native color timeline can remain just below an integer frame at
@@ -242,8 +222,6 @@ export class NativeAnimator {
     events: MotionEvent[],
     time: number,
     active: ReturnType<MotionPlanner['graph']['active']>,
-    aim: Vec2,
-    target: Vec2 | undefined,
   ) {
     if (this.organicEnabled) {
       for (const e of events)
@@ -262,8 +240,6 @@ export class NativeAnimator {
         velocity: motor.velocity,
         acceleration: motor.acceleration,
         facing: Math.sign(this.actor.scaleX),
-        aim,
-        target,
         recoverySeconds: planner.recovery.seconds,
       });
       this.inertia.apply(
@@ -358,7 +334,6 @@ export class NativeAnimator {
   /** Pin supported feet to their world contact and let released feet decay. */
   private applyFootLocks(
     planner: MotionPlanner,
-    motor: CharacterMotor,
     dt: number,
     gait: ReturnType<MotionPlanner['graph']['get']>,
   ) {
@@ -426,14 +401,8 @@ export class NativeAnimator {
     events: MotionEvent[],
     time: number,
     {
-      aim,
-      twoHand = false,
-      target,
       landingCompression = 0,
     }: {
-      aim: Vec2;
-      twoHand?: boolean;
-      target?: Vec2;
       landingCompression?: number;
     },
   ) {
@@ -501,8 +470,6 @@ export class NativeAnimator {
       b.offset.identity();
       b.invalidUpdate();
     }
-    this.constraintWeight('equipment_hand', 0);
-    this.constraintWeight('chest_hand', 0);
     this.factory.runtime.advanceTime(dt);
     this.ticks++;
     const gait = planner.graph.get('base');
@@ -540,7 +507,7 @@ export class NativeAnimator {
       chest.invalidUpdate();
       this.actor.armature.advanceTime(0);
     }
-    this.applyOrganic(planner, motor, dt, events, time, active, aim, target);
+    this.applyOrganic(planner, motor, dt, events, time, active);
     if (!this.groundOffsets.size) {
       this.groundScale = this.definition.scale;
       for (const side of ['right', 'left'])
@@ -550,7 +517,7 @@ export class NativeAnimator {
         );
     }
     this.captureContacts(planner, motor, events);
-    this.applyFootLocks(planner, motor, dt, gait);
+    this.applyFootLocks(planner, dt, gait);
     // Preserve foot targets when a run settles into a taller standing pose.
     // Lower the pelvis within the real leg reach instead of stretching shins
     // or silently moving the planted ankle. Release this correction gradually.
@@ -579,54 +546,6 @@ export class NativeAnimator {
       (this.supportLowering + landingCompression) / this.definition.scale;
     pelvis.invalidUpdate();
     this.actor.armature.advanceTime(0);
-    this.handInfluence +=
-      (Number(twoHand) - this.handInfluence) * (1 - Math.exp(-dt / 0.07));
-    if (this.handInfluence > 0.005) {
-      const hand = this.anchors().twoHandGrip,
-        depth = scaleToReference(this.definition.scale, this.definition.id),
-        desired = { x: hand.x - 16 * depth, y: hand.y + 5 * depth },
-        palm = this.joint('leftHand'),
-        wrist = this.joint('leftWrist');
-      let target = {
-        x: desired.x - (palm.x - wrist.x),
-        y: desired.y - (palm.y - wrist.y),
-      };
-      this.constraintWeight('equipment_hand', this.handInfluence);
-      for (let i = 0; i < 4; i++) {
-        this.offsetTarget('equipment_target', target);
-        this.actor.armature.advanceTime(0);
-        const p = this.joint('leftHand');
-        target = {
-          x: target.x + (desired.x - p.x) * 0.75,
-          y: target.y + (desired.y - p.y) * 0.75,
-        };
-      }
-      const p = this.joint('leftHand');
-      this.twoHandError = Math.hypot(p.x - desired.x, p.y - desired.y);
-    }
-    const gesture = planner.graph.get('reaction');
-    if (gesture?.clip.id === 'gesture.chestTap') {
-      const influence = chestContactWeight(gesture.time);
-      if (influence > 0) {
-        const contact = this.joint('chest_contact');
-        this.constraintWeight('chest_hand', influence);
-        const wrist = this.joint('rightWrist');
-        let palm = this.actor.socket('hand_L', 20, 0);
-        let desired = {
-          x: contact.x - palm.x + wrist.x,
-          y: contact.y - palm.y + wrist.y,
-        };
-        for (let i = 0; i < 4; i++) {
-          this.offsetTarget('chest_target', desired);
-          this.actor.armature.advanceTime(0);
-          palm = this.actor.socket('hand_L', 20, 0);
-          desired = {
-            x: desired.x + (contact.x - palm.x) * 0.7,
-            y: desired.y + (contact.y - palm.y) * 0.7,
-          };
-        }
-      }
-    }
     if (events.some((e) => e.name === 'equipmentRelease'))
       this.releaseExposure();
     applyHandExposure(
@@ -634,7 +553,6 @@ export class NativeAnimator {
       planner.graph.get('reaction') ??
         planner.graph.get('action') ??
         planner.graph.get('base'),
-      twoHand && !events.some((e) => e.name === 'equipmentRelease'),
     );
     this.tint();
     this.directional?.apply(this.actor, motor.facing);
@@ -713,9 +631,6 @@ export class NativeAnimator {
         time: s.state.currentTime,
         weight: s.state.weight,
       })),
-      twoHandConstraint: 'pinned-native-IK',
-      twoHandError: this.twoHandError,
-      handInfluence: this.handInfluence,
       supportLowering: this.supportLowering,
       handExposure: Object.fromEntries(
         ['grip', 'open', 'relaxed', ...newHandSlots, 'farHand'].map((name) => [

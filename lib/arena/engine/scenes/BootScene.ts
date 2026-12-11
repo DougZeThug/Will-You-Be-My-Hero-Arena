@@ -8,10 +8,10 @@ import {
   type LoadedCharacter,
 } from './CharacterAssetLoader';
 export interface BootSpec {
-  characterRigs?: { preload(scene: Phaser.Scene): void };
+  characterRigs?: { preload(scene: Phaser.Scene): void } | undefined;
   loadError(key: string): string;
   onError(message: string): void;
-  characters: { cardId: string; asset?: AssetManifest }[];
+  characters: { cardId: string; asset?: AssetManifest | undefined }[];
 }
 /** Loads the arena and character assets, then starts `nextKey` with them. */
 export abstract class CharacterBootScene extends Phaser.Scene {

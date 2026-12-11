@@ -126,7 +126,7 @@ export class LiveArenaScene extends Phaser.Scene {
     rendered.setVisible(true);
     rendered.update(o);
   }
-  update(_time: number, delta: number) {
+  override update(_time: number, delta: number) {
     if (!this.cameraRig) return;
     this.session.advance(delta / 1000);
     const view = this.session.event.view(),

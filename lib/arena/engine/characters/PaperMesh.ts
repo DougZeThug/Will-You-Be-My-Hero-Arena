@@ -11,6 +11,6 @@ export class PaperMesh extends Phaser.GameObjects.Mesh {
   this.faces=[];for(let i=0;i<indices.length;i+=3)this.faces.push(new Phaser.Geom.Mesh.Face(this.vertices[indices[i]],this.vertices[indices[i+1]],this.vertices[indices[i+2]]));
   scene.add.existing(this);
  }
- preUpdate(){} // Vertices are sampled once by CharacterController at game time.
+ override preUpdate(){} // Vertices are sampled once by CharacterController at game time.
  point(i:number,x:number,y:number){const v=this.vertices[i];v.vx=x;v.vy=y;v.vz=0;}
 }

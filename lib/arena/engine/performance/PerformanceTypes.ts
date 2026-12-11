@@ -40,7 +40,7 @@ export interface PerformanceEvent {
   time: number;
   state: PerformanceState;
   detail?: string;
-  objectId?: string;
+  objectId?: string | undefined;
   release?: ReleaseKinematics;
 }
 export interface PerformanceProfile {
@@ -70,11 +70,11 @@ export interface PerformanceObservation {
   elapsed: number;
   attemptId?: string;
   targetActor?: number;
-  target?: Vec2;
+  target?: Vec2 | undefined;
 }
 export interface PerformanceRequest {
-  objectId?: string;
-  target?: Vec2;
+  objectId?: string | undefined;
+  target?: Vec2 | undefined;
   priority?: number;
   queue?: boolean;
   onComplete?: (outcome: 'completed' | 'cancelled') => void;

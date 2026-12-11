@@ -4,7 +4,6 @@ import path from 'node:path';
 import { openScenario, snapshot, checkpoint, artifact, step } from './helpers';
 
 const recorded = [
-  'cornhole-recorded',
   'basketball-recorded',
   'football-recorded',
   'beer-pong-recorded',
@@ -38,26 +37,6 @@ for (const id of recorded) {
     const repeat = await snapshot(page);
     expect(repeat.event.recordingHash).toBe(hash);
     expect(repeat.event.finalScores).toEqual(final.event.finalScores);
-    expect(failures).toEqual([]);
-  });
-}
-
-for (const id of ['character-doug', 'character-dan']) {
-  test(`${id}: clip selection, deterministic pose and screenshot`, async ({
-    page,
-  }, info) => {
-    const failures = await openScenario(page, id);
-    await checkpoint(page, 'gesture');
-    const first = await snapshot(page);
-    expect(first.scenario.kind).toBe('character');
-    expect(first.characters.length).toBeGreaterThan(0);
-    expect(first.scenario.animation).toBeTruthy();
-    await artifact(page, info, id + '-gesture');
-    await checkpoint(page, 'recovery');
-    await checkpoint(page, 'gesture');
-    const again = await snapshot(page);
-    expect(again.time).toBeCloseTo(first.time, 7);
-    expect(again.characters).toEqual(first.characters);
     expect(failures).toEqual([]);
   });
 }
@@ -127,15 +106,14 @@ test('running-live: Dan and Doug run in profile on the side-view motion rig', as
 test('scenario lifecycle: one canvas, detached snapshots and no save writes', async ({
   page,
 }, info) => {
-  const failures = await openScenario(page, 'cornhole-recorded');
+  const failures = await openScenario(page, 'cornhole-performance');
   const before = await page.evaluate(() => JSON.stringify(localStorage));
   const initialCounters = (await snapshot(page)).performance.counters;
   for (const id of [
     'running-live',
-    'character-dan',
     'beer-pong-recorded',
     'fighting-live',
-    'cornhole-recorded',
+    'cornhole-performance',
   ]) {
     await page.evaluate(
       (scenario) => window.__HERO_ARENA__.loadScenario(scenario),
@@ -151,7 +129,7 @@ test('scenario lifecycle: one canvas, detached snapshots and no save writes', as
     state.characters.length = 0;
     return window.__HERO_ARENA__.getState();
   });
-  expect(detached.scenario.id).toBe('cornhole-recorded');
+  expect(detached.scenario.id).toBe('cornhole-performance');
   expect(detached.characters).toHaveLength(2);
   expect(detached.performance.counters.textures).toBe(initialCounters.textures);
   expect(detached.performance.counters.objects).toBeLessThanOrEqual(
@@ -186,19 +164,16 @@ test('live performance publishes finite frame timing and render counters', async
 });
 
 test('@visual fixed-clock approved reference images', async ({ page }) => {
-  // Six separately loaded scenarios, each waiting for a stable canvas capture.
+  // Three separately loaded scenarios, each waiting for a stable canvas capture.
   test.setTimeout(180_000);
   test.skip(
     process.env.ARENA_VISUAL_BASELINES !== '1',
     'Run test:browser:visual for reviewed, environment-specific pixel baselines.',
   );
   for (const [id, point] of [
-    ['cornhole-recorded', 'release'],
     ['basketball-recorded', 'flight'],
     ['football-recorded', 'landing'],
     ['beer-pong-recorded', 'result'],
-    ['character-dan', 'gesture'],
-    ['character-doug', 'gesture'],
   ]) {
     await openScenario(page, id);
     await checkpoint(page, point);

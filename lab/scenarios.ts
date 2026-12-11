@@ -2,30 +2,20 @@ import { DEFAULT_POLICY, type Sport } from '../lib/arena/model';
 import { manifest } from '../lib/arena/assets';
 import { RULES_VERSION, simulate, hash } from '../lib/arena/simulation';
 import { attemptBeats, completionTime } from '../lib/arena/match-timeline';
-import {
-  animation,
-  visibleAnimations,
-} from '../lib/arena/engine/animation/AnimationRegistry';
 import { bindingsFor } from '../lib/arena/engine/input/InputBindings';
 import type { LiveConfig } from '../lib/arena/engine/core/LiveTypes';
-import { characterTimeline } from './character-timeline';
-import { timeCornholeFixture } from './loongbones/cornhole-motion/timing';
 
 export interface Scenario {
   id: string;
   version: number;
   label: string;
   description: string;
-  kind: 'recorded' | 'live' | 'character';
+  kind: 'recorded' | 'live';
   sport: Sport | 'running' | 'fighting';
   seed: string;
-  character?: string;
-  animation?: string;
 }
 export interface ScenarioOptions {
   seed?: string;
-  character?: string;
-  animation?: string;
   checkpoint?: string;
 }
 export interface Checkpoint {
@@ -51,26 +41,11 @@ const define = (
 });
 export const SCENARIOS: readonly Scenario[] = [
   define(
-    'cornhole-recorded',
-    'Cornhole · earlier weighted-rig comparison',
-    'recorded',
-    'cornhole',
-    'Preserved side-view weighted-rig comparison. This is not the character-performance provider installed in normal recorded-cornhole Watch.',
-  ),
-  define(
     'cornhole-performance',
     'Cornhole · current Watch performance',
     'recorded',
     'cornhole',
     'Current recorded-cornhole Watch path in ArenaScene: shared performance provider, controller, native adapter, side-view-v3 assets, and immutable recorded timing.',
-    { seed: 'arena-lab:cornhole-recorded:v1' },
-  ),
-  define(
-    'cornhole-paper-reference',
-    'Cornhole · legacy paper reference',
-    'recorded',
-    'cornhole',
-    'Explicit comparison with the legacy connected-paper renderer. This is not the character-performance provider installed in normal recorded-cornhole Watch.',
     { seed: 'arena-lab:cornhole-recorded:v1' },
   ),
   define(
@@ -93,22 +68,6 @@ export const SCENARIOS: readonly Scenario[] = [
     'recorded',
     'pong',
     'Existing recorded ball flight, cup contact and score reveal.',
-  ),
-  define(
-    'character-doug',
-    'Doug · legacy paper animation',
-    'character',
-    'cornhole',
-    'One actual connected paper rig. Sample a registered clip at an exact time.',
-    { character: 'doug', animation: 'chest_tap' },
-  ),
-  define(
-    'character-dan',
-    'Dan · legacy paper animation',
-    'character',
-    'cornhole',
-    'One actual connected paper rig. Compare anatomy, grounding and recovery.',
-    { character: 'dan', animation: 'quiet_reset' },
   ),
   define(
     'keyboard-cornhole',
@@ -148,25 +107,10 @@ export function resolveScenario(
   const seed = options.seed ?? found.seed;
   if (typeof seed !== 'string' || !seed.trim() || seed.length > 120)
     throw Error('Seed must contain 1–120 characters.');
-  const result = { ...found, seed };
-  if (options.character !== undefined) {
-    if (
-      result.kind !== 'character' ||
-      !['dan', 'doug'].includes(options.character)
-    )
-      throw Error('Character inspection supports Dan or Doug.');
-    result.character = options.character;
-  }
-  if (options.animation !== undefined) {
-    if (result.kind !== 'character')
-      throw Error('Animation overrides belong to character scenarios.');
-    animation(options.animation);
-    result.animation = options.animation;
-  }
-  return result;
+  return { ...found, seed };
 }
 export function createRecording(s: Scenario) {
-  let recording = simulate({
+  const recording = simulate({
     id: `lab:${s.id}:${s.seed}`,
     seed: s.seed,
     sport: s.sport as Sport,
@@ -196,7 +140,6 @@ export function createRecording(s: Scenario) {
       manifest('card-doug', 'doug', 'human'),
     ],
   });
-  if (s.id === 'cornhole-recorded') recording = timeCornholeFixture(recording);
   const first = recording.attempts[0],
     beats = attemptBeats(first);
   const doug = recording.attempts.find((a) => a.actor === 1)!;
@@ -212,7 +155,7 @@ export function createRecording(s: Scenario) {
       { name: 'landing', time: first.contactAt },
       { name: 'result', time: beats.result + 1 / 60 },
       { name: 'recovery', time: beats.reset },
-      ...(s.id === 'cornhole-recorded' || s.id === 'cornhole-performance'
+      ...(s.id === 'cornhole-performance'
         ? [
             {
               name: 'doug-anticipation',
@@ -243,14 +186,3 @@ export function liveConfig(s: Scenario): LiveConfig {
     ],
   };
 }
-export function characterCheckpoints(s: Scenario): Checkpoint[] {
-  return characterTimeline(s.character!, s.animation!).checkpoints;
-}
-export const clipCatalog = () =>
-  visibleAnimations().map((c) => ({
-    id: c.id,
-    category: c.category,
-    duration: c.duration,
-    tags: [...c.tags],
-    markers: c.markers.map((m) => ({ ...m })),
-  }));

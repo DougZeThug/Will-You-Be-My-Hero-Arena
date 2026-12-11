@@ -5,9 +5,9 @@ import {handFrame} from '../../hand-geometry';
 import {skinVertex} from '../../skin-geometry';
 import {JoinedSurface} from './JoinedSurface';
 import {PaperMesh} from './PaperMesh';
-import type {CharacterRig,SocketName} from './CharacterRig';
-export class PaperCharacterRig implements CharacterRig {
- readonly family='paper' as const;
+import type {PaperRig,SocketName} from './CharacterRig';
+export class PaperCharacterRig implements PaperRig {
+ readonly kind='paper';
  readonly root:Phaser.GameObjects.Container;readonly shadow:Phaser.GameObjects.Graphics;
  private joined:JoinedSurface;private upper:PaperMesh;private head:Phaser.GameObjects.Image;
  private legs:PaperMesh[];private joints:ReturnType<typeof puppetJoints>;private pose:PuppetPose={...REST};

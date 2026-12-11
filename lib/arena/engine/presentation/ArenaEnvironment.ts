@@ -47,7 +47,7 @@ export class ArenaEnvironment {
   constructor(
     private scene: Phaser.Scene,
     event: ArenaEventStyle,
-    private height = STAGE_HEIGHT,
+    height = STAGE_HEIGHT,
     private width = STAGE_WIDTH,
   ) {
     this.decor = scene.add.container(0, 0).setDepth(4);
