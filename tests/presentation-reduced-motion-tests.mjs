@@ -145,19 +145,20 @@ export const Geom = {
     return { add, _calls: calls };
   };
 
-  // A puppet-only rig: no `drive` (so `update()` takes the `puppet()` path),
-  // no `performance` (so the squash gate `rig.performance` is falsy and the
+  // A paper puppet rig (so `update()` takes the `puppet()` path and the
   // `this.reduced` gate is the only thing that can neutralise `q`). This is
   // the path every installed card takes in Play except Dan/Doug.
   const stubPuppetRig = (root) => ({
+    kind: 'paper',
     root,
     apply() {},
+    hideShadow() {},
     socket: () => ({ x: 0, y: 0 }),
     destroy() {},
   });
 
-  // A side-view motion rig (the Dan/Doug running/fighting path). `drive` is
-  // truthy so `update()` also drives the front companion puppet via
+  // A side-view motion rig (the Dan/Doug running/fighting path), so
+  // `update()` also drives the front companion puppet via
   // `puppet(this.front, ...)`. The `drive` no-op records the squash it was
   // passed so the drive-path gating can be regression-tested.
   const stubDriveRig = (root) => {
@@ -167,6 +168,8 @@ export const Geom = {
       viewWidth: undefined,
     };
     return {
+      kind: 'motion',
+      backend: 'stub-motion',
       root,
       drive: (frame) => {
         calls.squash = frame.squash;
@@ -175,8 +178,9 @@ export const Geom = {
       setViewWidth: (w) => {
         calls.viewWidth = w;
       },
-      apply() {},
       socket: () => ({ x: 0, y: 0 }),
+      socketTransform: () => ({ x: 0, y: 0, angle: 0 }),
+      debugInfo: () => ({}),
       destroy() {},
       _calls: calls,
     };
@@ -420,7 +424,7 @@ export const Geom = {
   }
 
   // --- 5. No regression for the performance rig (cornhole). ---------------
-  // `this.rig.performance` is truthy for the cornhole performance rig; the
+  // The cornhole performance rig (`kind: 'performance'`); the
   // squash gate already short-circuited to `{x:1,y:1}` for it (the rig has its
   // own animation), regardless of reduced motion. The fix must not change that.
   for (const reduced of [false, true]) {
@@ -431,7 +435,12 @@ export const Geom = {
       loaded,
       makeCharacter({ land: 5 }),
       0,
-      provider({ ...stubPuppetRig(root), performance: { runtime: {} } }),
+      provider({
+        ...stubPuppetRig(root),
+        kind: 'performance',
+        backend: 'stub-performance',
+        performance: { runtime: {} },
+      }),
       reduced,
     );
     pres.update(peakTime(5), 1, 0);

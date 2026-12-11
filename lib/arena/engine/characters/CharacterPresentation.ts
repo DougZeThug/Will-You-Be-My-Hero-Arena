@@ -2,8 +2,13 @@ import * as Phaser from 'phaser';
 import type { ArenaCharacter } from './ArenaCharacter';
 import type { LoadedCharacter } from '../scenes/CharacterAssetLoader';
 import { createCharacterRig } from './createCharacterRig';
-import type { CharacterRig } from './CharacterRig';
-import type { CharacterRigProvider } from './CharacterRig';
+import {
+  rigHand,
+  type CharacterRig,
+  type CharacterRigProvider,
+  type MotionRig,
+  type PuppetRig,
+} from './CharacterRig';
 import { clamp, clamp01, smoothstep } from '../../math';
 import { mixPuppet } from '../../puppet-motion';
 import { squashOffset, squashScale } from '../motion/SquashStretch';
@@ -47,7 +52,7 @@ export class CharacterPresentation {
   private shownAt?: number;
   private driven = false;
   /** The front-view puppet beside a side-view rig (camera-facing beats). */
-  private front?: CharacterRig;
+  private front?: PuppetRig;
   private view?: CharacterView;
   private viewFrom = 0;
   private viewAt = -Infinity;
@@ -65,7 +70,7 @@ export class CharacterPresentation {
         lane: index,
         scale: character.body.scale,
       }) ?? createCharacterRig(scene, loaded);
-    if (this.rig.performance) {
+    if (this.rig.kind === 'performance') {
       this.setReduced(this.reduced);
       character.setPresentedHand(() => this.hand());
       character.attach({
@@ -75,13 +80,13 @@ export class CharacterPresentation {
         cleanup: () => character.setPresentedHand(),
       });
     }
-    if (this.rig.drive) {
+    if (this.rig.kind === 'motion') {
       this.front = createCharacterRig(scene, loaded);
-      this.front.hideShadow?.();
+      if (this.front.kind === 'paper') this.front.hideShadow();
     }
-    this.rig.hideShadow?.();
+    if (this.rig.kind === 'paper') this.rig.hideShadow();
     this.shadow = scene.add.ellipse(0, 0, 80, 10, 0x201a13, 0.26);
-    this.shadow.setVisible(!this.rig.performance);
+    this.shadow.setVisible(this.rig.kind !== 'performance');
     this.glow = scene.add.graphics();
     this.card = scene.add.container(0, 0, [
       this.glow,
@@ -93,7 +98,8 @@ export class CharacterPresentation {
   }
   setReduced(reduced: boolean) {
     this.reduced = reduced;
-    this.rig.performance?.runtime.setReducedMotion?.(reduced);
+    if (this.rig.kind === 'performance')
+      this.rig.performance.runtime.setReducedMotion?.(reduced);
   }
   /** Cartoon beats from the simulation: stretch on takeoff, squash on
    * landing, recoil on a hit. Evaluated from the beat times, so it is
@@ -138,10 +144,10 @@ export class CharacterPresentation {
   update(time: number, alpha = 1, hold = 0) {
     const clock = presentedTime(this.shownAt, time, alpha, hold);
     this.shownAt = clock.time;
-    if (!this.rig.drive)
+    if (this.rig.kind !== 'motion')
       return this.puppet(this.rig, time, alpha, hold, clock.time);
     const widths = viewWidths(this.frontness(clock.time));
-    this.drive(time, alpha, widths.side, hold, clock);
+    this.drive(this.rig, time, alpha, widths.side, hold, clock);
     if (this.front)
       this.puppet(this.front, time, alpha, hold, clock.time, widths.front);
   }
@@ -166,7 +172,7 @@ export class CharacterPresentation {
   /** The front-view cut-out puppet, drawn `width` wide (1 = fully open, 0 =
    * edge-on during a view turn). */
   private puppet(
-    rig: CharacterRig,
+    rig: Exclude<CharacterRig, MotionRig>,
     time: number,
     alpha: number,
     hold: number,
@@ -179,37 +185,32 @@ export class CharacterPresentation {
       ease = smoothstep(u),
       offset = (1 - ease) * -55,
       lift = Math.sin(ease * Math.PI) * 26,
+      performance = rig.kind === 'performance',
       q =
-        this.rig.performance || this.reduced
+        performance || this.reduced
           ? { x: 1, y: 1 }
           : this.squash(shown),
-      facing = this.rig.performance ? b.facing : this.turn(b.facing, shown),
+      facing = performance ? b.facing : this.turn(b.facing, shown),
       shiver = hold > 0 && c.beats.hit === time ? (hold % 2 ? 3 : -3) : 0;
     rig.root
       .setPosition(b.x + offset + shiver, b.y - b.z - lift)
       .setScale(
-        (rig.performance ? 1 : b.scale) *
+        (performance ? 1 : b.scale) *
           (0.45 + 0.55 * ease) *
           facing *
           q.x *
           Math.max(0.001, width),
-        (rig.performance ? 1 : b.scale) * (0.45 + 0.55 * ease) * q.y,
+        (performance ? 1 : b.scale) * (0.45 + 0.55 * ease) * q.y,
       )
       .setDepth(b.y + 20)
       .setAlpha(clamp(u * 4))
       .setVisible(width > 0.01);
     if (width <= 0.01) return;
-    const clip =
-      c.animation.timeline.clip || c.animation.locomotion || c.animation.idle;
-    if (!rig.performance)
+    if (rig.kind !== 'performance')
       rig.apply(
         alpha < 1 && c.previous
           ? mixPuppet(c.previous.pose, c.animation.pose, alpha)
           : c.animation.pose,
-        clip,
-        c.animation.timeline.clip
-          ? c.animation.timeline.progress
-          : (time / 2) % 1,
       );
     // Alongside a side-view rig, drive() owns the shadow and card.
     if (rig !== this.rig) return;
@@ -237,6 +238,7 @@ export class CharacterPresentation {
    * still (dt 0) through a hit-stop at any refresh rate; its first drive
    * steps once so the rig is placed before it is drawn. */
   private drive(
+    rig: MotionRig,
     time: number,
     alpha: number,
     width: number,
@@ -248,8 +250,8 @@ export class CharacterPresentation {
       p = c.previous?.body ?? c.body,
       shown = clock.time,
       shiver = hold > 0 && c.beats.hit === time ? (hold % 2 ? 3 : -3) : 0;
-    this.rig.setViewWidth?.(width);
-    this.rig.drive!({
+    rig.setViewWidth(width);
+    rig.drive({
       x: b.x + shiver,
       y: b.y,
       z: b.z,
@@ -292,8 +294,8 @@ export class CharacterPresentation {
    * (It used to play the whole pre-release take at ~3x, then snap to 1x.)
    */
   private updatePerformance(dt: number) {
+    if (this.rig.kind !== 'performance') return;
     const performance = this.rig.performance;
-    if (!performance) return;
     const c = this.character,
       timeline = c.animation.timeline;
     const underhand = performance.runtime.clips.get(
@@ -406,21 +408,22 @@ export class CharacterPresentation {
       });
   }
   get backend() {
-    return (
-      this.rig.backend ?? (this.rig.family === 'paper' ? 'paper' : 'frames')
-    );
+    return this.rig.kind === 'paper' || this.rig.kind === 'frames'
+      ? this.rig.kind
+      : this.rig.backend;
   }
   debugInfo() {
-    return this.rig.debugInfo?.();
+    return this.rig.kind === 'performance' || this.rig.kind === 'motion'
+      ? this.rig.debugInfo()
+      : undefined;
   }
   get heldObjectLayer() {
-    return this.rig.heldObjectLayer;
+    return this.rig.kind === 'performance'
+      ? this.rig.heldObjectLayer
+      : undefined;
   }
   hand() {
-    const local = this.rig.socketTransform?.('throwingHand') ?? {
-      ...this.rig.socket('throwingHand'),
-      angle: 0,
-    };
+    const local = rigHand(this.rig);
     const matrix = this.rig.root.getWorldTransformMatrix();
     const world = matrix.transformPoint(local.x, local.y);
     return { x: world.x, y: world.y, angle: local.angle };

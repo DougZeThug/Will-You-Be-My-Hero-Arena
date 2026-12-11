@@ -1,3 +1,4 @@
+import type { CharacterPerformanceController } from '../performance/CharacterPerformanceController';
 import { laneZ } from '../../board-geometry';
 import {
   cardById,
@@ -36,9 +37,9 @@ export class PreviewDirector implements RenderDirector {
   character(c: CharacterController, i: number, time: number, _: SceneFrame) {
     const ctx = this.ctx,
       p = ctx.options();
-    if (c.rig.performance) {
+    if (c.rig.kind === 'performance') {
       ctx.cards[i].settle();
-      this.renderPerformanceIdle(c, time);
+      this.renderPerformanceIdle(c.rig.performance, time);
       return;
     }
     if (p.previewAnimation) {
@@ -81,8 +82,10 @@ export class PreviewDirector implements RenderDirector {
     }
   }
   finish() {}
-  private renderPerformanceIdle(c: CharacterController, time: number) {
-    const controller = c.rig.performance!;
+  private renderPerformanceIdle(
+    controller: CharacterPerformanceController,
+    time: number,
+  ) {
     controller.observe({ mode: 'rest', elapsed: time });
     while (controller.time + 1e-9 < time)
       controller.advance(Math.min(30, time - controller.time));

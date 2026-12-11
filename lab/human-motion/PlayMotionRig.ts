@@ -11,7 +11,7 @@ import { CharacterMotor } from '../../lib/arena/engine/movement/CharacterMotor';
 import type { MotionEvent } from '../../lib/arena/engine/motion/MotionTypes';
 import { motionProfiles } from '../../lib/arena/engine/motion/MotionProfiles';
 import type {
-  CharacterRig,
+  MotionRig,
   RigDriveFrame,
   SocketName,
 } from '../../lib/arena/engine/characters/CharacterRig';
@@ -65,7 +65,8 @@ const COMBAT: Record<string, string> = {
   'combat.heavyHit': 'hit',
   'combat.defeat': 'failure',
 };
-export class PlayMotionRig implements CharacterRig {
+export class PlayMotionRig implements MotionRig {
+  readonly kind = 'motion';
   readonly root: Phaser.GameObjects.Container;
   readonly backend = 'loongbones-side-motion';
   private animator?: NativeAnimator;
@@ -301,9 +302,6 @@ export class PlayMotionRig implements CharacterRig {
       Math.max(0.001, this.width);
     this.animator.actor.scaleY = this.actorScale * this.squash.y;
     this.animator.actor.setVisible(this.width > 0.01);
-  }
-  apply() {
-    throw Error('The side-view motion rig is driven by the simulated body');
   }
   socket(name: SocketName) {
     return this.animator

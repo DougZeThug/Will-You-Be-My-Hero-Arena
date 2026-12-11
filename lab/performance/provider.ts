@@ -62,14 +62,11 @@ export async function performanceMatchProvider(): Promise<CharacterRigProvider> 
       );
       const performance = new CharacterPerformanceController(runtime, profile);
       return {
+        kind: 'performance',
         root: runtime.root,
         backend: 'loongbones-performance',
-        laneDepthApplied: true,
         performance,
         heldObjectLayer: runtime.heldObjectLayer,
-        apply() {
-          throw Error('Performance rig requires semantic action playback');
-        },
         socket(name) {
           const q = runtime.inspect().joints[SIDE_RIG_SOCKETS[name]];
           return runtime.root.getWorldTransformMatrix().applyInverse(q.x, q.y);

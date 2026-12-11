@@ -1,12 +1,12 @@
 import * as Phaser from 'phaser';
 import type {AssetManifest,Attempt,MotionPersonality} from '../../model';
 import type {PuppetPose} from '../../puppet-motion';
-import type {CharacterRig,SocketName} from './CharacterRig';
+import type {FrameRig,SocketName} from './CharacterRig';
 import {project} from '../../simulation';
 import {throwMotion,motionSocket,stillPose,type PaperMotion} from '../../pose-motion';
 /** Compatibility for already installed pose packs that predate mesh rigs. */
-export class FrameCharacterRig implements CharacterRig {
- readonly family='frames' as const;readonly sockets:readonly SocketName[]=['throwingHand'];
+export class FrameCharacterRig implements FrameRig {
+ readonly kind='frames';
  readonly root:Phaser.GameObjects.Container;private image:Phaser.GameObjects.Image;private second:Phaser.GameObjects.Image;private motion:PaperMotion=stillPose();
  constructor(scene:Phaser.Scene,private asset:AssetManifest,private key:string){
   this.root=scene.add.container(0,0);const f=asset.frames!.ready,s=asset.frameScale??.53;

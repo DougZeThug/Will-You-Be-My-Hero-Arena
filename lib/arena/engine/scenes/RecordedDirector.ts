@@ -1,3 +1,4 @@
+import type { PerformanceRig } from '../characters/CharacterRig';
 import type { Recording } from '../../model';
 import { completionTime } from '../../match-timeline';
 import type { BattleDirector } from '../core/BattleDirector';
@@ -44,11 +45,11 @@ export class RecordedDirector implements RenderDirector {
       p = ctx.options(),
       rec = p.recording!,
       plan = this.battle.plan;
-    if (p.sport === 'cornhole' && c.rig.performance) {
+    if (p.sport === 'cornhole' && c.rig.kind === 'performance') {
       if (time < rec.introDuration) {
         ctx.enter(c, time, c.personality, rec.introDuration, p.reduced);
       } else ctx.cards[i].settle(0, time - rec.introDuration, p.reduced);
-      this.renderPerformance(c, rec, time);
+      this.renderPerformance(c, c.rig, rec, time);
       return;
     }
     if (time < rec.introDuration) {
@@ -148,7 +149,7 @@ export class RecordedDirector implements RenderDirector {
     if (
       active &&
       time >= active.releaseAt &&
-      !ctx.characters[active.actor].rig.performance
+      ctx.characters[active.actor].rig.kind !== 'performance'
     ) {
       const frame = ctx
         .event()
@@ -172,14 +173,15 @@ export class RecordedDirector implements RenderDirector {
   }
   private renderPerformance(
     c: CharacterController,
+    rig: PerformanceRig,
     rec: Recording,
     time: number,
   ) {
     const ctx = this.ctx,
-      controller = c.rig.performance!,
+      controller = rig.performance,
       lead = CornholePerformancePlayback.releaseLead(controller);
-    const opponent = ctx.characters.find((other) => other.actor !== c.actor)
-      ?.rig.performance;
+    const other = ctx.characters.find((o) => o.actor !== c.actor)?.rig,
+      opponent = other?.kind === 'performance' ? other.performance : undefined;
     const opponentLead = opponent
       ? CornholePerformancePlayback.releaseLead(opponent)
       : lead;
@@ -225,8 +227,8 @@ export class RecordedDirector implements RenderDirector {
           hand.y,
           hand.angle,
           hand.scale,
-          c.rig.root.depth - 0.01,
-          c.rig.heldObjectLayer,
+          rig.root.depth - 0.01,
+          rig.heldObjectLayer,
           hand.flatten,
         );
     else if (take.frame) {
@@ -234,7 +236,7 @@ export class RecordedDirector implements RenderDirector {
       // (contactAt); the landing puff marks the first impact at its touch.
       ctx.showReleasedBag(rec, attempt, time, take.frame, {
         depthed: true,
-        layer: c.rig.heldObjectLayer,
+        layer: rig.heldObjectLayer,
         hand: controller.runtime.attachment('rightHand'),
         touch: take.frame.kinematics?.touch,
         landAt: firstImpactTime(attempt, take.shot),
