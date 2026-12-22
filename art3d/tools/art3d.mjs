@@ -22,6 +22,11 @@ const HELP = `pnpm art3d <command>
   render <model>             One transparent picture: --view, --frame, --clip
   animate <model>            Transparent frames, contact sheet and MP4: --clip, --frames 0-80,
                              --step 2, --view
+  throw [--blend <file>] [--replace]
+                             Build the neutral body, shared skeleton and underhand throw;
+                             the default file is art3d/shared/rig.blend
+  motion <file.blend>        Measure a throw against the motion gate: feet, knees, order of
+                             force, release, bag and recovery: --clip
   compare <a.png> <b.png>    Difference numbers and a heat map: --limit
   export <file.blend> --out <character folder> [--name <name>]
                              model/<name>.glb and clips.json for Godot, checked by importing
@@ -38,7 +43,7 @@ const OPTIONS = {
   out: text(), name: text(), blend: text(), clip: text(), frame: text(), frames: text(),
   view: text('front'), look: text('source'), engine: text('cycles'), size: text('512'), samples: text('16'), step: text('1'),
   height: text('1.727'), influences: text('4'), limit: text('0.02'), timeout: text('1800'),
-  fit: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, quick: { type: 'boolean', default: false },
+  fit: { type: 'boolean', default: false }, replace: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, quick: { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
 };
 const VIEWS = ['front', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right'];
@@ -101,7 +106,21 @@ function compareJob([first, second], options) {
   };
 }
 
+const SHARED = path.join(REPO, 'art3d/shared');
+
+function throwJob(options) {
+  requireFile(path.join(SHARED, 'source/cc0_body_male.blend'));
+  return {
+    ...shared(options), tool: 'throw', folder: slashes(SHARED), blend: slashes(options.blend ?? path.join(SHARED, 'rig.blend')),
+    replace: options.replace, fault: options.fault ?? false, out: options.out ?? reviewFolder('throw', 'rig'),
+  };
+}
+
+const motionJob = (input, options) => ({ ...shared(options), tool: 'motion', input: requireFile(input, ['.blend']), clip: options.clip ?? null, out: options.out ?? reviewFolder('motion', input) });
+
 const COMMANDS = {
+  throw: (_, options) => runBlender(throwJob(options)),
+  motion: ([input], options) => runBlender(motionJob(input, options)),
   mannequin: (_, options) => runBlender({ ...shared(options), tool: 'mannequin', broken: options.broken ?? false, out: options.out ?? path.join(REPO, 'work/qa/art3d/mannequin') }),
   inspect: ([input], options) => runBlender(modelJob('inspect', input, options)),
   import: ([input], options) => runBlender(modelJob('import', input, options)),
@@ -153,8 +172,16 @@ function summariseModel({ placement, meshes, skeletons, animation }) {
   for (const clip of animation.actions) console.log(`clip ${clip.name}: frames ${clip.frames.join('-')}, ${clip.seconds} s`);
 }
 
+function summariseMotion({ feet_mm: feet, knees, reverses, peak_speed_frame: peaks, release }) {
+  console.log(`planted feet: worst slide ${Math.max(...Object.values(feet).map(({ slide }) => slide))} mm`);
+  console.log(`knees: ${Object.entries(knees).map(([side, { bend_degrees: bend }]) => `${side} ${bend.join('-')} degrees`).join(', ')}`);
+  console.log(`hips reverse on frame ${reverses.hips}, hand on ${reverses.hand}; fastest: ${Object.entries(peaks).map(([part, frame]) => `${part} ${frame}`).join(', ')}`);
+  console.log(`release: ${release.speed_m_s} m/s, ${release.upward_degrees} degrees up, would carry ${release.carries_m} m`);
+}
+
 function summarise(report) {
-  const { model, difference, round_trip: back, outputs } = report;
+  const { model, motion, difference, round_trip: back, outputs } = report;
+  if (motion) summariseMotion(motion);
   if (model) summariseModel(model);
   if (difference) console.log(`difference: rms ${difference.rms}, changed pixels ${(difference.changed_pixels * 100).toFixed(1)}%`);
   if (back) console.log(`re-imported: ${back.triangles} triangles, worst joint error ${((back.worst_joint_error_m ?? 0) * 1000).toFixed(4)} mm`);

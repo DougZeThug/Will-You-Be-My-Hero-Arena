@@ -163,6 +163,21 @@ function build(call) {
   return 'rigged .blend, .glb and .fbx, and an unrigged .glb';
 }
 
+/** The shared rig rebuilds from source, passes its own motion checks and exports. The checks
+ * must also fail a throw with a sliding foot and late hips. */
+function sharedThrow(call) {
+  const file = at('throw/rig.blend');
+  clean(call('throw', [], { blend: file, out: at('throw') }));
+  refuses('blend-exists', () => call('throw', [], { blend: file, out: at('throw/again') }));
+  const { release } = clean(call('motion', [file], { out: at('throw/motion') })).motion;
+  const { round_trip: back } = clean(call('export', [file], { out: at('throw/export'), name: 'neutral' }));
+  const faulty = at('throw/fault/rig.blend');
+  call('throw', [], { blend: faulty, fault: true, out: at('throw/fault') });
+  const found = codes(call('motion', [faulty], { out: at('throw/fault/motion') }));
+  expect(found.includes('foot-slides') && found.includes('hips-late'), `planted faults not reported, only: ${found.join(', ')}`);
+  return `release at ${release.speed_m_s} m/s, re-imported within ${(back.worst_joint_error_m * 1000).toFixed(3)} mm; two planted faults caught`;
+}
+
 const STEPS = [
   { name: 'build the mannequin', run: build },
   { name: 'inspect three formats', run: inspectAll },
@@ -171,6 +186,7 @@ const STEPS = [
   { name: 'animation and video', run: motion },
   { name: 'export for Godot', run: exportModel },
   { name: 'motion in Godot', run: godotMotion },
+  { name: 'shared rig and throw', run: sharedThrow },
   { name: 'report a broken model', run: broken },
   { name: 'refuse bad inputs', run: badInputs },
 ];

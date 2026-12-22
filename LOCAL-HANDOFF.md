@@ -15,7 +15,11 @@ desktop can answer. The pipeline itself is described in [`art3d/README.md`](art3
 - Also tried by hand on five public sample characters (Khronos and three.js, including a Mixamo
   FBX). They are not in the repository.
 
-No Meshy account, key or credit was used, and no character work has started.
+- The first throw (M1): a neutral 5'8" body on the shared skeleton, with every measured check
+  passing. `pnpm art3d throw` builds it as `art3d/shared/rig.blend`, which you can open in Blender
+  and play. It waits for your judgement.
+
+No Meshy account, key or credit was used, and no model of Dan or Doug has been made.
 
 ## Set up the desktop
 
@@ -82,6 +86,5 @@ first to avoid that. Skip its Godot connector: it adds files to the `godot/` pro
 
 ## Next step
 
-M1 in the [roadmap](art3d/README.md#roadmap): Doug's cornhole throw on a plain, neutral body. It needs
-no Meshy, no credits and no graphics card, so it can start in the cloud. The mannequin here is a
-test dummy, not that body.
+Your verdict on the M1 throw against the current one ([roadmap](art3d/README.md#roadmap)). If it
+passes, M2 is the first Meshy model of Doug, which needs your identity rulings and a credit budget.

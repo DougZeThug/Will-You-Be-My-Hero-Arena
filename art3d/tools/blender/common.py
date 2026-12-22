@@ -38,7 +38,7 @@ class Report:
 
 
 MODULES = {"mannequin": "mannequin", "inspect": "model", "import": "model", "compare": "pictures", "export": "export",
-           "render": "render", "turnaround": "render", "animate": "render"}
+           "throw": "underhand", "motion": "gate", "render": "render", "turnaround": "render", "animate": "render"}
 
 
 def run(import_module):

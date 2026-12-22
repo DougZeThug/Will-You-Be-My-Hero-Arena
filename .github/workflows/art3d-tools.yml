@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/art3d-tools.yml'
       - 'art3d/tools/**'
+      - 'art3d/shared/**'
       - 'godot/probes/gltf3d_probe.*'
 
 concurrency:
@@ -28,6 +29,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch the one large file the self-test reads
+        run: git lfs pull --include "art3d/shared/source/**"
       - uses: actions/setup-node@v4
         with:
           node-version: 24

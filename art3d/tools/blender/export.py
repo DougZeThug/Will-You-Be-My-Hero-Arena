@@ -20,6 +20,8 @@ WORST_M, WORST_TURN = 0.0001, 0.0005  # Turn is the distance between unit axes: 
 
 def work(job, report):
     common.load(job["input"])
+    for prop in [item for item in bpy.data.objects if item.name.startswith("preview_")]:
+        bpy.data.objects.remove(prop)  # A bag to judge a throw by belongs to the game, not the body.
     items, rigs = common.require_meshes(), common.armatures()
     if len(rigs) > 1:
         raise common.ToolError("several-skeletons", f"The file has {len(rigs)} skeletons.", "Keep one: the characters share a single skeleton.")
