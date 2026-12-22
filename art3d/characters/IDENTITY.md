@@ -24,6 +24,9 @@ Both: 5'8", adult proportions, illustrated rather than realistic.
 
 ## Rulings needed from the owner
 
+Asked 2026-12-22; the owner is not ready to settle these. The recommendations are not rulings:
+do not generate a likeness on them. M1 does not need them.
+
 | Question | References say | Recommendation |
 |---|---|---|
 | Dan's facial hair | Card: short full beard. Side view: heavy moustache and stubble. | The card |

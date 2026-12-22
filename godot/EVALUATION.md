@@ -98,8 +98,8 @@ to both routes, plus:
   Godot throw on **at least 6 of 8** keyframes and normal-speed clips in a same-machine
   side-by-side; time to complete the five canned tweaks is **at most 50%** of the
   recorded Phaser baseline, or the owner chooses the Godot editor loop in a 1-hour
-  session; cumulative effort **at most 40 agent-days**. PASS unlocks Gate 2 planning
-  only, not the migration.
+  session; cumulative effort **at most 40 agent-days**, sprites and
+  live 3D together. PASS unlocks Gate 2 planning only, not the migration.
 - **PARTIAL**: art gate passes, but preference or authoring-speed is missed. Keep the
   art and contract, do not expand Godot, decide again after one more iteration.
 - **FAIL**: see kill criteria. `godot/` is frozen or deleted; Phaser continues.
@@ -140,6 +140,7 @@ at M5.
 | 2026-09-29 | prototype | Exploratory animation and camera prototype, not a gate: Skeleton2D skinned mesh vs Scalable Vector Shapes vs SpriteFrames hybrid on one Doug (scripted placeholder art), plus a Phantom Camera spike. Skinned joints were smoother than SVS at the elbow, shoulder and knee; SVS cost about 28× more script time per pose; Phantom's camera is history-dependent. No adoption decision. See [`PROTOTYPES.md`](PROTOTYPES.md). |
 | 2026-10-06 | charter | Pre-approval amendments, before any Godot art or slice result exists: first board impact and touch point added to slice parity (the visible impact is up to 0.28 s before `contactAt`); a per-frame hand-swap check at release and play-size, in-court, side-by-side likeness and style sign-off added to art acceptance. Found by a multi-agent audit. |
 | 2026-12-22 | charter | Pre-approval amendments for the owner's move to 3D-authored characters, again before any real character art or slice result exists. Replaced: the measured zero-failure `rig_qa` mask gate by judged renders (a real loosening; the mask gate assumes unforeshortened limbs and one ground line, so it would fail correct 3D poses); 2 paint-overs per part sheet by 3 cleanup rounds per character; the 1 px hand-drawing swap by a 1 mm bag-to-palm limit; K2 on hidden parts by K2 on motion and model rounds; tweak 4. Dropped: the 4-influence limit. Added: the roadmap motion, model and look gates, and real-GPU numbers before the route choice. Step numbers became roadmap milestones. Unchanged: slice parity, K1, K3, K4, owner sign-offs and the wording of Gate 1, whose art gate is amended as above. Open: whether the 40 agent-day cap covers two delivery routes. |
+| 2026-12-22 | charter | Owner confirmed that the 40 agent-day cap covers testing both delivery routes. The number is unchanged. This is not approval of the charter. |
 
 ### Harness calibration during Step 1 (disclosed)
 

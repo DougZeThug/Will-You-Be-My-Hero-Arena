@@ -158,11 +158,11 @@ character or a second sport before the gate passes. "Owner" means Doug approves.
 |---|---|---|---|
 | **M0** | This preparation | Done 2026-12-22 | |
 | **M1 Motion** | Doug's cornhole throw on a **neutral 5'8" body** with the shared rig | Motion gate below, and the owner clearly prefers it to the current throw at normal speed. If three rounds fail, try motion capture before going on. | Nothing |
-| **M2 Model** | Meshy pilot for Doug, then cleanup, topology, skinning to the M1 rig | Every item in IDENTITY.md present; shoulder, hem, knee and chin heights within 3% of stature; five separate fingers; the 18 poses show no collapse, tearing or clipping at court size | Owner rulings, consent, Meshy account and credits |
+| **M2 Model** | Meshy pilot for Doug, then cleanup, topology, skinning to the M1 rig | Every item in IDENTITY.md present; shoulder, hem, knee and chin heights within 3% of stature; five separate fingers; the 18 poses show no collapse, tearing or clipping at court size | Owner's identity rulings, paid Meshy account and credit budget |
 | **M3 Look** | Doug standing, in Blender and in Godot | Owner names him without a label and accepts him beside the card and the current rig at court size, in both renderers | Owner |
 | **M4 Performance** | The M1 throw on Doug, bag in hand | Motion gate again, now with cloth, fingers and bag | |
 | **M5 Route** | Time the five canned tweaks on the Phaser build first. Then the recording export, and the M4 throw through both routes in the Godot court | Slice checks in [`godot/EVALUATION.md`](../godot/EVALUATION.md); the owner picks the route, recorded there | A machine with a real GPU |
-| **M6 Reuse** | Dan on the same skeleton and scripts | Dan reaches M4 quality with no change to the shared skeleton, then Gate 1 in `godot/EVALUATION.md`. Other sports wait for Gate 2. | Dan's consent |
+| **M6 Reuse** | Dan on the same skeleton and scripts | Dan reaches M4 quality with no change to the shared skeleton, then Gate 1 in `godot/EVALUATION.md`. Other sports wait for Gate 2. | |
 
 ### Motion gate
 
@@ -208,12 +208,15 @@ paying for texture. Its auto-rig and stock motions may help a test but are never
 rig or the shipped motion. Free-plan output is CC BY 4.0, which lets anyone reuse the
 likeness, so use a paid plan and confirm the current terms first.
 
-## Open owner decisions
+## Owner decisions
 
-Needed before M2; M1 can start without them.
+Answered by the owner on 2026-12-22:
 
-1. **Consent:** do Dan and Doug both agree to their likeness going to Meshy, and to textured
-   3D models of them in a public repository? If not, sources go to a private one.
-2. **Meshy plan** and a credit budget for the pilot.
-3. **Identity rulings** listed in [`characters/IDENTITY.md`](characters/IDENTITY.md).
-4. **Effort cap:** the Godot charter allows 40 agent-days. Does that cover both routes?
+- **Consent:** Dan and Doug both agree to their likeness going to Meshy, and to textured 3D
+  models of them in this public repository. Each upload still needs its own request.
+- **Meshy:** the owner will use a paid plan. No credit budget is set yet, so state the cost
+  and get a yes before each generation.
+- **Effort cap:** the Godot charter's 40 agent-days cover both routes together.
+
+Still open, needed before M2 but not for M1: the identity rulings in
+[`characters/IDENTITY.md`](characters/IDENTITY.md), and the credit budget.
