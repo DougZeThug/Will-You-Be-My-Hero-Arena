@@ -16,8 +16,7 @@ desktop can answer. The pipeline itself is described in [`art3d/README.md`](art3
   FBX). They are not in the repository.
 
 - The first throw (M1): a neutral 5'8" body on the shared skeleton, with every measured check
-  passing. `pnpm art3d throw` builds it as `art3d/shared/rig.blend`, which you can open in Blender
-  and play. It waits for your judgement.
+  passing. You approved it on 2026-12-22. Open `art3d/shared/rig.blend` in Blender to play it.
 
 No Meshy account, key or credit was used, and no model of Dan or Doug has been made.
 
@@ -86,5 +85,6 @@ first to avoid that. Skip its Godot connector: it adds files to the `godot/` pro
 
 ## Next step
 
-Your verdict on the M1 throw against the current one ([roadmap](art3d/README.md#roadmap)). If it
-passes, M2 is the first Meshy model of Doug, which needs your identity rulings and a credit budget.
+M2 in the [roadmap](art3d/README.md#roadmap), the first Meshy model of Doug. It needs your answers in
+[`IDENTITY.md`](art3d/characters/IDENTITY.md), Meshy connected as above, and a credit budget. One
+model costs 20 credits without texture and 30 with (Meshy's price list, read 2026-12-22).

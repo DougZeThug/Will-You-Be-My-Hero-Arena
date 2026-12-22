@@ -15,7 +15,7 @@ and the illustrated sports-card look, (3) convincing anatomy and equipment conta
 (4) reuse across characters and sports, (5) automated, reproducible production, (6) little
 manual work. When two conflict, the lower number wins.
 
-**Status: M1 is built and waits for the owner's judgement.** No character model exists yet. See the
+**Status: M1 passed on 2026-12-22; M2 waits for the owner.** No character model exists yet. See the
 [roadmap](#roadmap). The Phaser build and all its 2D rigs stay as they are.
 
 ## Where things live
@@ -160,7 +160,7 @@ character or a second sport before the gate passes. "Owner" means Doug approves.
 | | Work | Passes when | Needs from outside |
 |---|---|---|---|
 | **M0** | This preparation | Done 2026-12-22 | |
-| **M1 Motion** (round 1 built 2026-12-22, owner to judge) | Doug's cornhole throw on a **neutral 5'8" body** with the shared rig | Motion gate below, and the owner clearly prefers it to the current throw at normal speed. If three rounds fail, try motion capture before going on. | Nothing |
+| **M1 Motion** (passed 2026-12-22 in round 1: the owner chose "Yes, clearly better") | Doug's cornhole throw on a **neutral 5'8" body** with the shared rig | Motion gate below, and the owner clearly prefers it to the current throw at normal speed. If three rounds fail, try motion capture before going on. | Nothing |
 | **M2 Model** | Meshy pilot for Doug, then cleanup, topology, skinning to the M1 rig | Every item in IDENTITY.md present; shoulder, hem, knee and chin heights within 3% of stature; five separate fingers; the 18 poses show no collapse, tearing or clipping at court size | Owner's identity rulings, paid Meshy account and credit budget |
 | **M3 Look** | Doug standing, in Blender and in Godot | Owner names him without a label and accepts him beside the card and the current rig at court size, in both renderers | Owner |
 | **M4 Performance** | The M1 throw on Doug, bag in hand | Motion gate again, now with cloth, fingers and bag | |
@@ -217,8 +217,8 @@ pnpm art3d export <file.blend> --out godot/assets/characters/doug
   compares shape and motion before replacing the previous export.
 - **The throw is a table of keys** in `tools/blender/underhand.py`, and the body and skeleton are
   built by `tools/blender/neutral.py` from a CC0 mesh. Change those and run `throw --replace`;
-  edits made by hand in `rig.blend` are lost by a rebuild. The file is not committed until the
-  gate passes. Objects named `preview_*`, such as the bag, are never exported.
+  edits made by hand in `rig.blend` are lost by a rebuild. Update its hash in
+  `shared/PROVENANCE.json` when you commit it. Objects named `preview_*`, such as the bag, are never exported.
 - `motion` checks planted feet, knees, the order of force, release, bag and recovery. Passing
   says nothing about whether the throw looks good.
 - Previews use Cycles on the CPU, so they need no display and look the same everywhere. They
