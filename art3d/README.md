@@ -15,7 +15,7 @@ and the illustrated sports-card look, (3) convincing anatomy and equipment conta
 (4) reuse across characters and sports, (5) automated, reproducible production, (6) little
 manual work. When two conflict, the lower number wins.
 
-**Status: prepared, no character work started.** The next step is M1 in the
+**Status: M1 passed on 2026-12-22; M2 waits for the owner.** No character model exists yet. See the
 [roadmap](#roadmap). The Phaser build and all its 2D rigs stay as they are.
 
 ## Where things live
@@ -89,10 +89,13 @@ bones, twist bones, extra sockets, locomotion metadata) is decided with the firs
 | Equipment | Held at `palm.R` / `palm.L` until the release marker, then flown by game code. |
 | Squash and stretch | Applied by the presentation at the actor root, never baked. |
 
-Animate at **60 fps** with markers on whole frames. glTF drops Blender's timeline markers
+Animate at **60 fps** with markers on whole frames. glTF drops Blender's markers
 (measured), so the export script writes them to `clips.json` as seconds, together with
 duration and the palm transform per frame. Set Godot's import `animation/fps` to 60; its
-default of 30 would resample the motion.
+default of 30 would resample the motion. Turn off `animation/remove_immutable_tracks` too: it
+drops tracks that equal the rest pose, and those bones then keep the last clip's pose
+(measured: a hand half a metre off). In Blender, give every action a fake user (the shield
+icon), or a clip that is not in use is lost when the file is saved.
 
 Reuse the existing vocabulary: clip names from
 [`ClipNames.ts`](../lib/arena/engine/performance/ClipNames.ts), marker names from the
@@ -157,7 +160,7 @@ character or a second sport before the gate passes. "Owner" means Doug approves.
 | | Work | Passes when | Needs from outside |
 |---|---|---|---|
 | **M0** | This preparation | Done 2026-12-22 | |
-| **M1 Motion** | Doug's cornhole throw on a **neutral 5'8" body** with the shared rig | Motion gate below, and the owner clearly prefers it to the current throw at normal speed. If three rounds fail, try motion capture before going on. | Nothing |
+| **M1 Motion** (passed 2026-12-22 in round 1: the owner chose "Yes, clearly better") | Doug's cornhole throw on a **neutral 5'8" body** with the shared rig | Motion gate below, and the owner clearly prefers it to the current throw at normal speed. If three rounds fail, try motion capture before going on. | Nothing |
 | **M2 Model** | Meshy pilot for Doug, then cleanup, topology, skinning to the M1 rig | Every item in IDENTITY.md present; shoulder, hem, knee and chin heights within 3% of stature; five separate fingers; the 18 poses show no collapse, tearing or clipping at court size | Owner's identity rulings, paid Meshy account and credit budget |
 | **M3 Look** | Doug standing, in Blender and in Godot | Owner names him without a label and accepts him beside the card and the current rig at court size, in both renderers | Owner |
 | **M4 Performance** | The M1 throw on Doug, bag in hand | Motion gate again, now with cloth, fingers and bag | |
@@ -184,21 +187,58 @@ knee pops, and no two body parts start or stop on the same frame by accident.
 
 ## Tools
 
+One command, the same on Windows and Linux. Windows needs only Node; Linux also `curl`,
+`tar`, `unzip` and, without a display, `xvfb-run`, which cloud sessions have:
+
 ```sh
-bash art3d/tools/bootstrap.sh    # Blender 5.2.6 LTS, SHA-256 checked, outside the repo
-bash godot/tools/bootstrap.sh    # Godot 4.7.2
-bash art3d/tools/probe.sh        # synthetic arm through both routes; proves the toolchain
+pnpm art3d setup                  # pinned Blender 5.2.6 LTS and Godot 4.7.2 into ~/.cache, checksums verified
+pnpm art3d verify                 # runs every tool on a temporary mannequin and checks the results, about 40 s
+pnpm art3d help                   # all commands and options
+
+pnpm art3d inspect <model>        # size, facing, mesh, material, texture, bone and skin-weight problems, each with a fix
+pnpm art3d import <model> --blend art3d/characters/doug/doug.blend --fit
+pnpm art3d turnaround <model>     # eight transparent views and a contact sheet
+pnpm art3d animate <file> --view right --step 2     # transparent frames, contact sheet and MP4
+pnpm art3d render <file> --frame 80 --look silhouette
+pnpm art3d throw                  # rebuild art3d/shared/rig.blend: neutral body, shared skeleton, the throw
+pnpm art3d motion <file.blend>    # the motion gate's numbers
+pnpm art3d compare <a.png> <b.png>
+pnpm art3d export <file.blend> --out godot/assets/characters/doug
 ```
 
-- Modelling, rigging, export and Cycles run with `blender -b`. EEVEE needs `blender_ui`
-  from `art3d/tools/env.sh` (Xvfb), and takes about 5 s per 512 px frame here.
-- Drive Blender with Python scripts committed under `art3d/tools/`, so that every export can
-  be rebuilt. Add a script when a real asset needs it, not before.
+- Every command leaves `report.json` (problems have a code, a message and a fix) and
+  `blender.log` in `work/qa/art3d/<command>/<file>/`. Exit status 0 is done, 1 means it found
+  problems, 2 means it could not run. **Open the contact sheet**; a clean report is not a
+  good-looking model.
+- `import` never replaces an existing `.blend`. `--fit` scales an unrigged mesh to 5'8" and
+  stands it on the ground. FBX motion at another rate is retimed to 60 fps.
+- `export` bakes IK, writes `clips.json` from the action's **pose markers** (not timeline
+  markers), applies modifiers, and refuses a model with errors. It imports its own result and
+  compares shape and motion before replacing the previous export.
+- **The throw is a table of keys** in `tools/blender/underhand.py`, and the body and skeleton are
+  built by `tools/blender/neutral.py` from a CC0 mesh. Change those and run `throw --replace`;
+  edits made by hand in `rig.blend` are lost by a rebuild. Update its hash in
+  `shared/PROVENANCE.json` when you commit it. Objects named `preview_*`, such as the bag, are never exported.
+- `motion` checks planted feet, knees, the order of force, release, bag and recovery. Passing
+  says nothing about whether the throw looks good.
+- Previews use Cycles on the CPU, so they need no display and look the same everywhere. They
+  judge shape, skinning and motion, never the final look. `--engine eevee` is there for looks
+  that need Shader-to-RGB.
+- Text, contact sheets, comparison and video use what ships inside Blender. Do not add
+  FFmpeg, ImageMagick or Python packages for them.
+- To use another Blender or Godot on one computer, set `BLENDER_BIN` / `GODOT_BIN`, or write
+  `art3d/tools/local.json` (ignored by Git): `{ "blender": "D:/Apps/Blender 5.2/blender.exe" }`.
+- New Blender work is a Python module in `art3d/tools/blender/`, so that every export can be
+  rebuilt. Add one when a real asset needs it, not before, and give it a step in
+  `lib/verify.mjs`. CI runs the self-test on Windows and Linux without the two graphics steps.
 - Measured facts are in [`godot/PROBES.md`](../godot/PROBES.md). Current official docs:
   [Blender glTF](https://docs.blender.org/manual/en/5.2/addons/import_export/scene_gltf2.html),
   [Godot 3D import](https://docs.godotengine.org/en/4.7/tutorials/assets_pipeline/importing_3d_scenes/index.html),
   [Meshy multi-image](https://docs.meshy.ai/en/api/v2/multi-image-to-3d). Check them before
   relying on a flag or a model name.
+
+Setting up a desktop computer, and what still needs checking there:
+[`LOCAL-HANDOFF.md`](../LOCAL-HANDOFF.md).
 
 ### Meshy rules
 

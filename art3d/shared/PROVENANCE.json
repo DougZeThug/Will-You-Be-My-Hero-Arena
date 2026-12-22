@@ -1,0 +1,47 @@
+{
+  "schema": "arena-provenance-3d-v1",
+  "character": "shared",
+  "files": [
+    {
+      "path": "art3d/shared/source/cc0_body_male.blend",
+      "sha256": "25436ab8ef43d4f4f73a551559f72ca17a0ff95bd950f8a30194387bf7175c56",
+      "label": "derived",
+      "tool": "Blender 5.2.6 LTS",
+      "date": "2026-12-22",
+      "settings": {},
+      "licence": "CC0 1.0, as marked on the asset inside the bundle and on blender.org",
+      "inputs": [
+        {
+          "path": "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+          "sha256": "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515",
+          "object": "Body Male - Realistic, by Dan Ulrich for Blender Studio"
+        }
+      ],
+      "changes": "Only the body mesh, moved to the origin; sculpt levels, eyes and sculpt masks removed. No point was moved. Not a likeness of anyone in this project."
+    },
+    {
+      "path": "art3d/shared/rig.blend",
+      "sha256": "f65f0c20d5a660e81d441db0a0803b849e74d127ccc3b4a35f9b2869cf36fc06",
+      "label": "derived",
+      "tool": "Blender 5.2.6 LTS, pnpm art3d throw",
+      "date": "2026-12-22",
+      "settings": {},
+      "licence": "Body CC0 1.0; skeleton and motion authored for this project",
+      "inputs": [
+        {
+          "path": "art3d/shared/source/cc0_body_male.blend",
+          "sha256": "25436ab8ef43d4f4f73a551559f72ca17a0ff95bd950f8a30194387bf7175c56"
+        },
+        {
+          "path": "art3d/tools/blender/neutral.py",
+          "sha256": "b9f0a16163f1e75974daa55611aff3bd9656078fa01c376afcf3b5e50c4c62ee"
+        },
+        {
+          "path": "art3d/tools/blender/underhand.py",
+          "sha256": "cc27f9c4a930e6ae4f543891c79e9cd1dfd39d68dda9747431e2d8f1dd6f305c"
+        }
+      ],
+      "changes": "Scaled to 1.727 m, plain clothes made from the body's own surface, automatic skin weights, authored throw. Timing and staging follow motion-reference/cornhole; not motion capture and not measured motion."
+    }
+  ]
+}

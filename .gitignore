@@ -55,3 +55,6 @@ __pycache__/
 # Historical raw browser dump (36 MB); concise reviewed evidence stays tracked.
 /docs/review/loongbones-proof/browser-results.json
 
+
+# 3D pipeline: tool paths for one computer only (art3d/README.md)
+/art3d/tools/local.json

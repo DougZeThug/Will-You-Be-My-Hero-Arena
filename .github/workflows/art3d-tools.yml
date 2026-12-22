@@ -1,0 +1,53 @@
+name: 3D character tools
+
+# The 3D pipeline is developed in a Linux container and used on a Windows desktop, so its
+# self-test runs on both. Runners have no graphics card: --quick leaves out the two steps that
+# need one (the Godot picture and EEVEE), which the README lists for a local check.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/art3d-tools.yml'
+      - 'art3d/tools/**'
+      - 'art3d/shared/**'
+      - 'godot/probes/gltf3d_probe.*'
+
+concurrency:
+  group: art3d-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Self-test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the one large file the self-test reads
+        run: git lfs pull --include "art3d/shared/source/**"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/arena-blender
+            ~/.cache/arena-godot
+          key: art3d-${{ runner.os }}-${{ hashFiles('art3d/tools/lib/toolchain.mjs') }}
+      - name: Install the pinned Blender and Godot
+        run: node art3d/tools/art3d.mjs setup
+      - name: Run every tool on the test mannequin
+        run: node art3d/tools/art3d.mjs verify --quick
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: art3d-${{ matrix.os }}-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: work/qa/art3d/verify/
