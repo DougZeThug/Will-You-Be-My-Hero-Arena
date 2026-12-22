@@ -1,4 +1,8 @@
-# Animation roadmap
+# Animation roadmap (2D rigs)
+
+> **Superseded for new work (2026-12-22).** Characters and motion are now authored in 3D:
+> see [`art3d/README.md`](../art3d/README.md) and its roadmap. This page still describes
+> what the shipped Phaser build does; do not start the items under "Next".
 
 Where character motion stands and what is next. The target style is between
 NBA Jam and a Saturday-morning cartoon, leaning cartoon, on top of real sport
@@ -30,7 +34,7 @@ overlap springs, squash and stretch, cartoon impact effects, camera punch and
 shake, Play hit-stop, paper-flip turns, foreshortened front-view knees and
 elbows.
 
-## Next
+## Next (not planned any more, kept as a record)
 
 1. **Watch basketball, football and beer pong in profile.** The biggest
    remaining realism gap: a throw across the court drawn on a figure facing

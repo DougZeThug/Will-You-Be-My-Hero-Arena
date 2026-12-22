@@ -26,6 +26,8 @@ Specifically look for:
   the wrong animation surface (legacy previews, cornhole-recorded, Human
   Motion V2/V3), protected art, determinism, versioned recordings, baselines
   updated to silence a failure, Lab globals leaking to production
+- 3D character work (art3d/README.md): skipping a milestone gate, favouring one
+  delivery route before the owner decides, tooling no asset needs yet
 - two agents or steps that would edit overlapping files
 
 For each major claim: state the strongest alternative explanation and what

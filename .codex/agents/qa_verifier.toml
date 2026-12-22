@@ -30,6 +30,8 @@ Method:
    storage). Capture continuous video/frames at normal speed and around
    release/contact/recovery. Compare before/after with the same seed and
    viewport. Passing numeric checks is not proof of natural motion.
+   For 3D character work use the gates in art3d/README.md; check that exports
+   rebuild from the .blend and that hashes match PROVENANCE.json.
 4. Software rendering (llvmpipe/SwiftShader) is not a GPU: do not report
    frame-time or final-look conclusions from it.
 5. Check invariants: Watch results unchanged for fixed seeds; feet grounded;

@@ -5,8 +5,11 @@ Play cornhole** performance, and for their **side-view Play running and
 fighting** and the **view (camera angle) system**. Replace stale details here
 when the installed path changes; do not append a pass-by-pass history.
 Historical implementation evidence remains in
-[`CHARACTER-PERFORMANCE.md`](CHARACTER-PERFORMANCE.md). What is still missing
-is tracked in [`ANIMATION-ROADMAP.md`](ANIMATION-ROADMAP.md).
+[`CHARACTER-PERFORMANCE.md`](CHARACTER-PERFORMANCE.md). Its known
+gaps are recorded in [`ANIMATION-ROADMAP.md`](ANIMATION-ROADMAP.md).
+
+It covers the shipped 2D rigs only. New characters and motion are authored in 3D: start at
+[`art3d/README.md`](../art3d/README.md).
 
 ## Project and source checkpoint
 
@@ -153,7 +156,8 @@ puppet and separate contracts.
   direct shots land on the target (`presentationSlide` reports the limit that
   applied). The touch point depends on the Phaser performance release
   (position and velocity), so a future contract exporter must evaluate it
-  from a normal-motion (not reduced-motion) release and export the point
+  from a normal-motion (not reduced-motion) release of the character being
+  presented (for a 3D character, its Blender clip) and export the point
   itself rather than re-derive it. `slideMotion` owns the slide: the bag lands at the flight's speed
   when its touch point is unclamped (a max, front, disc or hole clamp can
   make the touchdown speed differ, never faster than the flight) and

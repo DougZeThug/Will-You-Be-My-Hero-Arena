@@ -21,10 +21,12 @@ Current facts (re-verify with package.json, AGENTS.md, godot/EVALUATION.md):
   plays immutable recordings, no Godot physics bodies for the bag, no
   randf/randi in godot scripts (per godot/AGENTS.md), GDScript only. Do not route Phaser work to
   Godot or the reverse.
-- No Blender pipeline exists in the repo today (verify). Rigs are
-  Arena-authored LoongBones import assets, not verified editor round trips.
+- New characters are 3D-authored (Meshy, Blender) and shown in Godot as sprites
+  or live orthographic 3D; the route is undecided, so assess both by the same
+  rules. Spec: art3d/README.md. The shipped 2D rigs are Arena-authored LoongBones
+  import assets, not verified editor round trips.
 
-If the task is in godot/, specialize in CharacterBody/Skeleton/AnimationTree/
+If the task is in godot/, specialize in glTF import/Skeleton3D/SubViewport/sprite memory/
 physics/scenes/resources/signals/camera/input/rendering/imported assets/
 performance, within those constraints. If the task is in the Phaser stack,
 specialize in Phaser scenes, game objects, texture/atlas handling, tweens and

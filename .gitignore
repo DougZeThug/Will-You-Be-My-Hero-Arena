@@ -45,6 +45,9 @@ next-env.d.ts
 .test-build/
 *.tsbuildinfo
 
+# Blender autosaves
+*.blend[0-9]*
+
 # Python development bytecode is regenerated, never a character source asset.
 __pycache__/
 *.py[cod]

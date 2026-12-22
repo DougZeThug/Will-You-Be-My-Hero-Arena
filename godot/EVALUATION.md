@@ -13,7 +13,8 @@ The owner's aim is a **Steam/desktop** game whose player animation is clean, aft
 long run of limb, sleeve, shoulder and release problems on the web stack. The
 experiment asks one thing:
 
-> With characters, equipment and court **regenerated for Godot**, can a Godot client
+> With characters, equipment and court **regenerated for Godot** (characters authored in
+> 3D since 2026-12-22, see [`../art3d/README.md`](../art3d/README.md)), can a Godot client
 > play the existing Watch recordings with clean, grounded, seek-safe character
 > animation, and is authoring that animation materially faster than on the frozen
 > Phaser build?
@@ -24,8 +25,8 @@ separate the two. It also says nothing about the web build.
 ## Decisions already made (owner)
 
 - Primary target is Steam/desktop; Godot work lives in `godot/` in this repository.
-- Regenerate characters, equipment and court; characters via AI image generation plus
-  cleanup. Original collectible cards, likenesses and the approved printed-sunset
+- Regenerate characters, equipment and court; characters via Meshy AI and Blender, shown
+  as pre-rendered sprites or live orthographic 3D (undecided until roadmap M5). Original collectible cards, likenesses and the approved printed-sunset
   direction are the references; the art request is explicit (see root `AGENTS.md`).
 - The Phaser build is frozen at commit `095da1c`, tag `phaser-legacy-095da1c` (bug fixes
   only), and is the oracle for recordings, scoring, timing and world constants.
@@ -57,26 +58,23 @@ Xvfb + Mesa llvmpipe all verified working from a cold container.
 
 ## Registered thresholds
 
-### Art acceptance (Step 2 Doug pilot, Step 5 Dan)
-Measured by the mask-based rig-QA gate (`godot/art/`, defined in Step 1) over the fixed
-pose battery, for both characters:
+### Art acceptance (roadmap M2-M4 for Doug, M6 for Dan)
+The model, look and motion gates in [`../art3d/README.md`](../art3d/README.md#roadmap) apply
+to both routes, plus:
 
-- **Zero** gate failures across the whole battery (connected coverage, enclosed
-  see-through area, joint overlap, hand-over-sleeve, hem/thigh follow, far-arm reach,
-  planted-foot drift, hand-to-bag distance before release).
-- At most **2 manual paint-over repairs** per character part sheet.
+- **Zero** visible tears, limb collapse or clothing clipping at court size over the 18
+  named poses, judged from rendered frames.
+- At most **3 cleanup rounds** per character after its Meshy model is chosen.
 - Owner signs off likeness **and the printed-sunset style** on 3 stills per character,
   each rendered at play size on the current court beside the legacy side-v3 rig at the
   same camera and scale, plus the continuous frames from 10 before to 20 after the
   release marker at normal speed.
-- **Hand swap at release**, checked on every frame from 10 before to 20 after the release
-  marker: the palm socket moves at most **1 px** relative to the evaluated hand bone
-  across the grip-to-open drawing swap, no frame shows both hand drawings, and no frame
-  shows the hand detached from the forearm.
-- At most **4 skin influences per vertex** (Godot's hard limit, see PROBES.md).
-- 8-bit alpha, colour bled into transparent texels.
+- **Hand at release**, checked on every frame from 10 before to 20 after the release
+  marker: the bag stays within **1 mm** of its palm position until the marker, fingers
+  never pass through it visibly, the hand opens without a pop and never detaches.
+- 8-bit alpha, colour bled into transparent texels (sprites, and 3D composited over 2D).
 
-### Slice parity and invariants (Steps 4 and 5)
+### Slice parity and invariants (roadmap M5 and M6)
 - Release happens on the contract's release marker; the bag is attached to the
   evaluated hand socket until then. Event order identical to the recording.
 - Event times within **1/60 s** of the recording's `releaseAt`, `contactAt`, `scoreAt`,
@@ -95,13 +93,13 @@ pose battery, for both characters:
 - Both characters 5′8″; lane depth applied uniformly to rig, feet, sockets, shadow and
   release velocity. Supporting feet never slide or sink.
 
-### Gate 1 (Step 6)
+### Gate 1 (after Dan passes in roadmap M6)
 - **PASS** needs all of: the art gate clean for both characters; the owner prefers the
   Godot throw on **at least 6 of 8** keyframes and normal-speed clips in a same-machine
   side-by-side; time to complete the five canned tweaks is **at most 50%** of the
   recorded Phaser baseline, or the owner chooses the Godot editor loop in a 1-hour
-  session; cumulative effort **at most 40 agent-days**. PASS unlocks Gate 2 planning
-  only, not the migration.
+  session; cumulative effort **at most 40 agent-days**, sprites and
+  live 3D together. PASS unlocks Gate 2 planning only, not the migration.
 - **PARTIAL**: art gate passes, but preference or authoring-speed is missed. Keep the
   art and contract, do not expand Godot, decide again after one more iteration.
 - **FAIL**: see kill criteria. `godot/` is frozen or deleted; Phaser continues.
@@ -110,26 +108,28 @@ pose battery, for both characters:
 
 - **K1** the toolchain cannot be driven or reviewed by an agent in this environment
   (cleared for Step 0, see PROBES.md; re-open if the environment changes).
-- **K2** after **3 generation rounds** the gate still fails on hidden-part completion
-  (far arm, hem, wrist chain). Fallback is human paint-over or commissioned parts,
-  the owner's decision.
+- **K2** after **3 rounds** the neutral-body throw (M1) is still not preferred to the
+  current one, or after **3 Meshy generations** no model passes the identity check (M2).
+  Fallbacks are motion capture, or a commissioned model or animator: the owner's decision.
 - **K3** the contract export cannot be made byte-idempotent.
 - **K4** Godot cannot honour the seek-safe, pure-function clock.
 
 ## Five canned tweaks (authoring-speed test)
 
 1. Release two frames earlier. 2. Pelvis compression of 10 px at the plant.
-3. Grip registration shift of 3 px. 4. Far-arm forward-swing gap fix.
+3. Grip registration shift of 3 px. 4. Deeper free-arm counter-swing.
 5. Bag-follow camera move.
 
 Each is timed from instruction to reviewed contact sheet. **Open item:** the Phaser-side
 baseline timings are not recorded yet. They must be measured (with the repo's own review
-tooling and Chromium) before Step 4 starts, and added here before Godot timings exist.
+tooling and Chromium) before roadmap M5 starts, and added here before Godot timings exist.
 
 ## Not covered by this experiment
 
 Play (live input), the other sports, the React UI and installer, accessibility on
-desktop, Steam integration, export builds, real-GPU performance. Gate 2 covers them.
+desktop, Steam integration, export builds. Gate 2 covers them. The slice is **Watch
+cornhole only**. Real-GPU memory and frame time are needed earlier, for the route choice
+at M5.
 
 ## Result log
 
@@ -139,6 +139,8 @@ desktop, Steam integration, export builds, real-GPU performance. Gate 2 covers t
 | 2026-09-29 | 1 | Art spec, 18-pose battery and rig-QA gate written. Clean test puppet passes all 18 poses; six injected defects each fail on the intended metric (`tools/rig_qa_selftest.sh`). |
 | 2026-09-29 | prototype | Exploratory animation and camera prototype, not a gate: Skeleton2D skinned mesh vs Scalable Vector Shapes vs SpriteFrames hybrid on one Doug (scripted placeholder art), plus a Phantom Camera spike. Skinned joints were smoother than SVS at the elbow, shoulder and knee; SVS cost about 28× more script time per pose; Phantom's camera is history-dependent. No adoption decision. See [`PROTOTYPES.md`](PROTOTYPES.md). |
 | 2026-10-06 | charter | Pre-approval amendments, before any Godot art or slice result exists: first board impact and touch point added to slice parity (the visible impact is up to 0.28 s before `contactAt`); a per-frame hand-swap check at release and play-size, in-court, side-by-side likeness and style sign-off added to art acceptance. Found by a multi-agent audit. |
+| 2026-12-22 | charter | Pre-approval amendments for the owner's move to 3D-authored characters, again before any real character art or slice result exists. Replaced: the measured zero-failure `rig_qa` mask gate by judged renders (a real loosening; the mask gate assumes unforeshortened limbs and one ground line, so it would fail correct 3D poses); 2 paint-overs per part sheet by 3 cleanup rounds per character; the 1 px hand-drawing swap by a 1 mm bag-to-palm limit; K2 on hidden parts by K2 on motion and model rounds; tweak 4. Dropped: the 4-influence limit. Added: the roadmap motion, model and look gates, and real-GPU numbers before the route choice. Step numbers became roadmap milestones. Unchanged: slice parity, K1, K3, K4, owner sign-offs and the wording of Gate 1, whose art gate is amended as above. Open: whether the 40 agent-day cap covers two delivery routes. |
+| 2026-12-22 | charter | Owner confirmed that the 40 agent-day cap covers testing both delivery routes. The number is unchanged. This is not approval of the charter. |
 
 ### Harness calibration during Step 1 (disclosed)
 

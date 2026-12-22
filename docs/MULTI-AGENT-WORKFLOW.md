@@ -65,6 +65,7 @@ Typical routing:
 | Problem | Investigate with |
 |---|---|
 | Throw/arm/shoulder/foot motion | `character_animation` (+ `art_director` if it is about look) |
+| 3D character work (`art3d/`) | `character_animation` for rig, deformation and motion; `art_director` for model likeness and look; `engine_specialist` for export and Godot |
 | Bag/ball flight, bounce, scoring feel | `sports_physics` (+ `gameplay_architect` if input mapping or rules change) |
 | New sport or shared rules/state | `gameplay_architect` (+ `engine_specialist` for runtime seams) |
 | Stutter, load time, camera, render glitch | `engine_specialist` |

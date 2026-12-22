@@ -57,4 +57,8 @@ Useful request:
 | AGENTS, repository skills, current guides | Local environment files and credentials |
 | Concise reviewed evidence in `docs/review/` | Large scratch exports already reproducible from scenarios |
 
+Large binaries for the 3D character pipeline use Git LFS, limited to `art3d/` and
+`godot/assets/characters/`. Rules, quota and how to fetch pointers are in
+[`art3d/README.md`](../art3d/README.md#git-and-large-files). Everything else stays in plain Git.
+
 Existing tests intentionally regenerate selected reports/import examples under `docs/`. Inspect those diffs and retain useful current evidence; do not stage every generated file automatically.

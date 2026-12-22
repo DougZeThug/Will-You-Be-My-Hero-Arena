@@ -20,12 +20,12 @@ them with the Agent tool using `subagent_type` set to the agent name.
 | Agent | Tools | Owns | Use when |
 |---|---|---|---|
 | `gameplay-architect` | read-only | event framework, state, scoring, input, controllers, AI, extensibility, progression | new sport, rules/state/score/input bugs, Watch-vs-Play seams |
-| `animation-specialist` | read-only | throws, locomotion, phases, IK, rig, hand-object contact | motion looks wrong: shoulder, arm, feet, release, follow-through |
+| `animation-specialist` | read-only | throws, locomotion, phases, IK, rig, skin deformation, hand-object contact (2D and 3D) | motion looks wrong: shoulder, arm, feet, release, follow-through |
 | `engine-specialist` | read-only | Phaser/React/Vite runtime, rendering, camera, performance, Lab, `godot/` | stutter, load, render/camera bugs, Godot questions |
 | `sports-physics-specialist` | read-only | bag/ball flight, bounce, slide, hole, spin, input -> result | flight or landing feels wrong, aiming too hard/easy |
 | `art-director` | read-only | cohesion, silhouette, lighting, camera, effects, HUD, readability | "doesn't look like the game", feedback and polish |
 | `skeptic` | read-only | falsify diagnoses and plans; final diff review | after specialists report; before and after risky changes |
-| `implementer` | **edits files** | executes the one approved plan | only after the plan is set |
+| `implementer` | **edits files** | executes the one approved plan, Blender work in `art3d/` included | only after the plan is set |
 | `qa-verifier` | runs checks; writes `work/qa/` only | PASS / PARTIAL / FAIL against acceptance criteria | after the implementer finishes |
 
 The six reviewers have `Read`, `Grep`, `Glob` only (no shell, no edits). They

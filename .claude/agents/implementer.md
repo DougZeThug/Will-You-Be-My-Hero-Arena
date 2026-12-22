@@ -31,12 +31,16 @@ proves the plan impossible, and then say so.
   globals.
 - **Put the fix in the layer the defect belongs to.** Source asset / rig /
   animation-data defects are fixed in the asset, profile or take data; runtime
-  behavior defects in the engine code. Blender: the repo has no Blender
-  pipeline today (no `.blend` files); use it only if the plan explicitly
-  provides one and it is installed, and never claim an editor round trip.
+  behavior defects in the engine code. Never claim an editor round trip.
   Original art and exports stay byte-preserved; derived fixes must be labelled
   derived with provenance.
-- Route animation work correctly (`docs/ANIMATION-HANDOFF.md`): recorded
+- **3D characters:** follow `art3d/README.md`. Install Blender with
+  `art3d/tools/bootstrap.sh` and drive it with committed Python scripts, so every
+  export can be rebuilt. Render and look at your own result from front, side and
+  back, and at normal speed for motion, before handing over. Fix the `.blend`, never
+  an export. Keep `PROVENANCE.json` current. Never call Meshy or spend credits
+  unless the plan quotes the owner's request.
+- Route shipped 2D animation work correctly (`docs/ANIMATION-HANDOFF.md`): recorded
   cornhole -> `lib/arena/engine/performance/` + `lab/performance/`; Play
   running/fighting -> `lab/human-motion/PlayMotionRig.ts`; view selection ->
   `lib/arena/engine/characters/CharacterView.ts`. Do not touch legacy previews,

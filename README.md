@@ -16,6 +16,8 @@ Open **Watch** for the existing automatic cornhole, football, beer pong and bask
 
 ## Add a character
 
+This is the shipped web build's 2D cut-out workflow. Future characters are authored in 3D: see [art3d/README.md](art3d/README.md).
+
 Upload the card in Codex and say **“Make this card an arena character.”** The saved `arena-card-to-character` workflow creates the articulated parts, custom motion tracks, six compatibility poses and one portable `.arena-character.json` pack. In the game, choose **The collection → Install character → Install & preview**. The installer creates the roster entry and saves the artwork in this browser. Keep the pack as a portable backup. See `docs/ADDING-CHARACTERS.md`.
 
 ## Run
@@ -59,7 +61,7 @@ The suite passes well over 100,000 checks (the exact count is in `work/qa/test-r
 - `docs/DESIGN.md`: implemented art direction and critique.
 - `docs/REVIEW-STATUS.md`: observed verification and remaining scope.
 
-Dan and Doug are animated on side-view LoongBones bone rigs for cornhole (Watch and Play) and for Play running and fighting, and on a front-view articulated cut-out puppet for the other Watch sports and camera-facing moments; each character is drawn from the angle that faces the camera, with a quick paper-flip turn between views. Motion is fixed-step interpolated with continuous curves, overlap and squash-and-stretch in a cartoon style over real sport mechanics. No paid animation runtime is required. See `docs/ANIMATION-HANDOFF.md` for the current runtime, `docs/ANIMATION-ROADMAP.md` for what is next and `docs/ANIMATION-TIMELINE.md` for match timing. Generated assets and original card references are included.
+Dan and Doug are animated on side-view LoongBones bone rigs for cornhole (Watch and Play) and for Play running and fighting, and on a front-view articulated cut-out puppet for the other Watch sports and camera-facing moments; each character is drawn from the angle that faces the camera, with a quick paper-flip turn between views. Motion is fixed-step interpolated with continuous curves, overlap and squash-and-stretch in a cartoon style over real sport mechanics. No paid animation runtime is required. See `docs/ANIMATION-HANDOFF.md` for the current runtime, `art3d/README.md` for what is next (3D-authored characters that keep this look) and `docs/ANIMATION-TIMELINE.md` for match timing. Generated assets and original card references are included.
 
 Dan is the quiet operator; Doug is the lock-in showman. Each has a distinct portal entrance, idle, wind-up, celebration, frustration and victory treatment. The collection previews these motions, and future character packs can carry their own profile. See `docs/CHARACTER-PERSONALITIES.md`.
 

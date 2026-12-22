@@ -4,6 +4,9 @@
 2026-09-29 from `scenes/prototypes/`. Nothing here changes `main_scene`, the frozen Phaser
 build or the TypeScript simulation. The owner decides what, if anything, is adopted.
 
+> **Since 2026-12-22** characters are authored in 3D ([`../art3d/README.md`](../art3d/README.md)),
+> so the character-rig recommendation below no longer applies. The camera findings do.
+
 ## What was compared
 
 One Doug, one throw, one clock, three rigs. All three read the same art

@@ -1,6 +1,11 @@
 # Rig-ready art specification (characters)
 
-**Status: DRAFT, awaiting owner approval; no generation starts before approval.**
+> **Superseded on 2026-12-22, kept as a record.** Characters are now authored in 3D; follow
+> [`../../art3d/README.md`](../../art3d/README.md). Do not generate the layered 2D parts
+> described here. Still in use: the 720 px reference height, equal 5'8" stature, 8-bit alpha
+> with bled colour, and [`pose_battery.json`](pose_battery.json) as a deformation test list.
+
+**Status when superseded: draft. Only scripted placeholder art was ever made from it.**
 Derived from `docs/CHARACTER-RIG-ROOT-CAUSE.md`, the documented defects behind commits
 `87c120a`, `7bffac1`, `5ae4c66`, `d786fa0`, and the measured Godot limits in
 [`../PROBES.md`](../PROBES.md). Applies to Dan and Doug first; equipment and court have
