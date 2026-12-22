@@ -32,6 +32,9 @@ what is claimed; do not take a specialist's citation on trust.
   V2/V3), protected or byte-preserved art, determinism, versioned recordings,
   baselines or tests changed to silence a failure, Lab globals leaking into
   production, Godot/Phaser boundary crossings
+- 3D character work (`art3d/README.md`): starting a later milestone before its gate
+  passed, favouring sprites or live 3D before the owner's decision, tooling with no
+  asset that needs it, spending credits or publishing a likeness without a request
 - two agents or steps that would edit overlapping files
 
 For each major claim state the strongest alternative explanation and what

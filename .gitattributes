@@ -14,3 +14,23 @@
 /contract/** -text whitespace=cr-at-eol
 /docs/showcase-recording.json -text whitespace=cr-at-eol
 *.sh text eol=lf
+
+# 3D character pipeline (art3d/README.md): Git LFS for new binary sources and exports only.
+# Existing binaries stay in plain Git. Keep these after the rules above so they win.
+/art3d/**/*.blend filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.glb filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.png filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.webp filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.exr filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.bvh filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.npz filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+/art3d/**/*.zip filter=lfs diff=lfs merge=lfs -text
+/godot/assets/characters/**/*.glb filter=lfs diff=lfs merge=lfs -text
+/godot/assets/characters/**/*.png filter=lfs diff=lfs merge=lfs -text
+/godot/assets/characters/**/*.webp filter=lfs diff=lfs merge=lfs -text
+/godot/assets/characters/**/*.exr filter=lfs diff=lfs merge=lfs -text
+/godot/assets/characters/**/*.ktx2 filter=lfs diff=lfs merge=lfs -text
+/godot/assets/characters/**/*.res filter=lfs diff=lfs merge=lfs -text

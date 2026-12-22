@@ -1,5 +1,9 @@
 # Printed backyard sports
 
+This look also governs 3D-authored characters: they must read as the same printed
+illustration ([`art3d/README.md`](../art3d/README.md#look)). "Flat" and "paper" below
+describe the appearance, not the production method.
+
 The latest user direction replaces the earlier blacklight clubhouse with the supplied sports-card style across the figures, court and interface. The visual language is adult-proportioned illustrated people as physical paper cutouts: black ink, cream outlines, halftone print, orange and mustard yellow, and small teal accents.
 
 Dan retains his tousled brown hair, stubble, pizza tee, black shorts and sandals. Doug retains his ginger beard, backwards blue/red cap, white sunglasses, pizza tee, speckled overshirt and sneakers. Their exact original collectible cards remain the selection artwork. The revised review pair is these two people.

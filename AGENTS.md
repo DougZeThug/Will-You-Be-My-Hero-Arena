@@ -8,6 +8,23 @@ imports before editing; preserve unrelated local work. Follow
 [`docs/AI-DEVELOPMENT-WORKFLOW.md`](docs/AI-DEVELOPMENT-WORKFLOW.md) for Lab and
 test usage.
 
+## Character direction: 3D-authored, 2D-looking (owner, 2026-12-22)
+
+New characters and character motion are authored in 3D (Meshy AI, then Blender) and
+presented in Godot **as the existing illustrated 2D sports-card look**. Read
+[`art3d/README.md`](art3d/README.md) before any new character, rig, animation or
+character-rendering work: it holds the spec, paths, provenance, roadmap and gates.
+
+- Fluid, believable human movement comes first, then identity and look.
+- Pre-rendered sprites and live orthographic 3D are both open. Do not commit to one, or
+  build for only one, before the owner decides at milestone M5.
+- Do not start new hand-built 2D skeletal rigs, cut-out parts or LoongBones/Spine work for
+  future characters. The 2D rigs described below stay as shipped: maintain them, do not
+  delete, extend or migrate them.
+- The TypeScript simulation, recordings and scoring do not change for this.
+- Spending Meshy or other external credits, uploading a person's likeness and publishing
+  new likeness assets each need the owner's explicit request.
+
 ## Route work to the current runtime
 
 For recorded-cornhole character performance, start with
@@ -17,8 +34,8 @@ is `components/arena/ArenaStage.tsx`; rig selection goes through
 dynamically injects, for cornhole, `lab/performance/provider.ts`, which composes
 `CharacterPerformanceController` with `lab/performance/LoongBonesAdapter.ts`
 and the side-view-v3 assets. The matching review surfaces are `/performance/`
-and the `cornhole-performance` Lab scenario. Use these paths for routine Dan or
-Doug recorded-cornhole animation work.
+and the `cornhole-performance` Lab scenario. Use these paths for defect fixes to
+the shipped rig only; better or new motion belongs in `art3d/`.
 
 Play **running and fighting** for Dan and Doug run on the side-view rig
 through `lab/human-motion/provider.ts` → `PlayMotionRig` (the Human Motion
@@ -34,8 +51,7 @@ Do **not** route that work to:
   `/human-motion/` research page: removed in the December 2026 simplification
   pass (see git history). Play tuning belongs in `PlayMotionRig`.
 - other recorded Watch sports: separate providers/contracts that must not be
-  migrated incidentally (planned next in
-  [`docs/ANIMATION-ROADMAP.md`](docs/ANIMATION-ROADMAP.md)).
+  migrated incidentally.
 
 Historical constraints, asset provenance, and completed-pass evidence remain
 in [`docs/CHARACTER-PERFORMANCE.md`](docs/CHARACTER-PERFORMANCE.md) and its
@@ -54,8 +70,8 @@ that changes contract-exported data regenerates the goldens in the same change.
 - Work under `godot/` follows `godot/AGENTS.md`. The TypeScript simulation stays
   authoritative; Godot never re-implements it without a recorded Gate 2 decision.
 - **Explicit art request (owner):** characters, equipment and court are being
-  *regenerated for Godot*, characters by AI image generation plus cleanup. That
-  authorises new art under `godot/assets/` only, with `PROVENANCE.json`. Everything
+  *regenerated for Godot*, characters through the 3D pipeline in `art3d/`. That authorises
+  new art under `art3d/` and `godot/assets/` only, with `PROVENANCE.json`. Everything
   else in "Art, motion, and provenance invariants" below still holds for the legacy
   build: original cards, source files, exports and hashes stay byte-preserved, and the
   approved printed-sunset direction and both characters' likenesses are the references.
@@ -173,6 +189,7 @@ intentional evidence under `docs/review/`.
 | Shared geometry and math | `lib/arena/board-geometry.ts`, `lib/arena/math.ts` |
 | Rig-shared Lab code, Play motion planner | `lab/rig-shared/`, `lab/human-motion/motion/` |
 | Lab scenarios | `lab/scenarios.ts`, `lab/LabRuntime.ts` |
+| 3D character pipeline (spec, sources, Blender tools) | `art3d/`; exports in `godot/assets/characters/` |
 | Tests | `tests/`, `tests/browser/`; test, engine and live reports go to ignored `work/qa/` |
 | Scripts | `scripts/README.md` (index), `pnpm check:scripts` |
 | Repeatable workflows | `.agents/skills/` |

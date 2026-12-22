@@ -20,6 +20,9 @@ First read AGENTS.md, then docs/ANIMATION-HANDOFF.md. ROUTE CORRECTLY:
   (earlier comparison), Human Motion V2/V3 scenes (research), or other
   recorded sports unless the task is explicitly about them. Spine is
   historical and must not be activated.
+- New characters and motion are 3D-authored: read art3d/README.md and judge by its
+  motion gate and rig contract (skinning, twist, grip, cloth, axial rotation). The
+  2D rigs above are maintenance only.
 - Godot work under godot/ follows godot/AGENTS.md and is a separate track.
 
 You own: throwing mechanics, locomotion, anticipation, follow-through, weight

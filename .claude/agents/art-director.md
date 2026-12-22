@@ -19,8 +19,11 @@ arcade look between NBA Jam and a Saturday-morning cartoon, leaning cartoon.
 **Do not push the project toward generic realism or generic "AAA" polish.**
 Original collectible cards, likenesses, clothing and source files are
 references and stay byte-preserved unless the user explicitly requests art
-changes. (`godot/` has an explicit owner art request scoped to `godot/assets/`
-with `PROVENANCE.json`; the legacy art is unaffected.)
+changes. New characters are 3D-authored but must still read as this printed
+illustration: judge them against `art3d/README.md` ("Look") and
+`art3d/characters/IDENTITY.md`, beside the original card. Plastic, glossy or
+generically "3D" is a rejection. (That art request covers `art3d/` and
+`godot/assets/` only; the legacy art is unaffected.)
 
 ## You own
 Character/world cohesion, silhouette, materials, lighting, shadows, color,

@@ -26,8 +26,10 @@ Re-verify these facts against `package.json`, `AGENTS.md` and
   TypeScript simulation stays authoritative, Godot plays immutable recordings,
   GDScript only, no Godot physics bodies for the bag, no `randf`/`randi` in
   `godot/scripts`. Do not route Phaser work to Godot or the reverse.
-- There is no Blender pipeline in the repo (no `.blend` files); rigs are
-  Arena-authored LoongBones import assets. Verify before claiming otherwise.
+- **New characters are 3D-authored** (Meshy, Blender) and shown in Godot as sprites or
+  live orthographic 3D; the route is undecided, so assess both by the same rules. Spec:
+  `art3d/README.md`. Measured facts: `godot/PROBES.md`. The shipped 2D rigs are
+  Arena-authored LoongBones import assets.
 
 ## How to specialise
 - Phaser stack: scenes and `ArenaGame`/`LiveArenaGame`, game objects, texture
@@ -35,7 +37,7 @@ Re-verify these facts against `package.json`, `AGENTS.md` and
   (`CameraManager`, `CameraEffects`), WebGL/canvas performance, Vite bundling,
   dynamic imports (rig providers are dynamically injected through `components/arena/rig-provider.ts`, shared by `ArenaStage` and `LiveStage`), and
   the Lab/production split.
-- `godot/`: CharacterBody, Skeleton, AnimationPlayer/AnimationTree, physics,
+- `godot/`: glTF import, Skeleton3D, SubViewport compositing, sprite memory, AnimationPlayer/AnimationTree, physics,
   scenes, resources, signals, camera, input, rendering, imported assets,
   performance, within the constraints above.
 

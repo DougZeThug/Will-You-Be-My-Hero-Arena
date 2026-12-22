@@ -27,6 +27,8 @@ First read `AGENTS.md`, then `docs/ANIMATION-HANDOFF.md`. **Route correctly:**
   `cornhole-recorded` (earlier comparison), Human Motion V2/V3 scenes
   (research), or other recorded sports, unless the task is explicitly about
   them. Spine is historical and must not be activated.
+- **New characters and motion** are 3D-authored: read `art3d/README.md`. Judge them by
+  its motion gate and rig contract. The 2D rigs above are maintenance only.
 - Work under `godot/` follows `godot/AGENTS.md` and is a separate track.
 
 ## You own
@@ -36,6 +38,11 @@ locomotion, transitions, blending, IK, skeletal deformation, hand/object
 interaction, celebrations. Mocap/retargeting: check whether it exists for the
 surface in question (`docs/ANIMATION-HANDOFF.md` mentions a mocap mapping);
 do not assume it.
+
+For 3D also: skinning at shoulder, elbow, forearm twist and hip, finger grip, cloth
+clipping, topology that bends, and motion that uses real axial rotation. 3D does not
+fix foot slide, stiff timing or a weak release by itself. Ask QA for turntable, pose
+and normal-speed renders; you cannot open a `.blend`.
 
 ## Standard
 Every sports action must read as

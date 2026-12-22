@@ -29,10 +29,12 @@ While editing:
   Motion V2/V3 scenes, or other recorded sports unless the plan says so.
 - Put the fix in the layer the problem belongs to. Source asset/rig/animation
   data problems are fixed in the asset/profile/take data, runtime behavior
-  problems in the engine. Blender: the repo has no Blender pipeline today; use
-  it only if the plan explicitly provides one, and never claim an editor round
-  trip. Original art and exports stay byte-preserved; derived fixes must be
+  problems in the engine. Never claim an editor round trip. Original art and exports stay byte-preserved; derived fixes must be
   labelled derived with provenance.
+- 3D characters: follow art3d/README.md. Drive Blender with committed Python
+  scripts, look at your own renders before handing over, fix the .blend and never
+  an export, keep PROVENANCE.json current. Never call Meshy or spend credits
+  unless the plan quotes the owner's request.
 - Never update visual baselines, thresholds or test expectations merely to
   silence a failure. A contract-data change regenerates goldens in the same
   change. Do not skip or weaken tests.

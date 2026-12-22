@@ -10,6 +10,10 @@ imports at the affected entry point before choosing a review scene.
 
 ## Choose the correct surface
 
+- **New characters or new character motion:** 3D-authored. Follow
+  [`art3d/README.md`](../../../art3d/README.md) and its motion gate, not the surfaces
+  below, which are maintenance of the shipped 2D rigs.
+
 - **Recorded cornhole Watch (current Dan/Doug performance):** use the normal
   Watch flow, `/performance/`, and `cornhole-performance`. This path is
   `ArenaStage` → `performanceMatchProvider` →
