@@ -24,6 +24,8 @@ def prepare(job, report):
 def work(job, report):
     scene = bpy.context.scene
     items, rigs = common.require_meshes(), common.armatures()
+    if len(rigs) > 1:
+        checks.report_extra_rigs(rigs, report)
     frames, action = pick_frames(job, rigs)
     low, high = checks.bounds(items, frames[:: max(1, len(frames) // 16)])
     middle = (Vector(low) + Vector(high)) / 2
@@ -45,9 +47,9 @@ def work(job, report):
         report.output(sheet)
     if job["tool"] == "animate":
         movie = f"{job['out']}/preview.mp4"
-        pictures.movie([path for path, _ in made], movie, job["size"], common.scene_fps() / job["step"])
+        pictures.movie([path for path, _ in made], movie, job["size"], job["step"])
         report.output(movie)
-        report.data["video"] = pictures.read_movie(movie)
+        report.data["video"] = pictures.read_movie(movie, common.scene_fps() / job["step"])
 
 
 def pick_frames(job, rigs):

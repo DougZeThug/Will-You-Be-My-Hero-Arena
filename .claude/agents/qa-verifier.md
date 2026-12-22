@@ -45,7 +45,7 @@ Read `AGENTS.md`, then the matching workflow in `.agents/skills/`
    speed and around release/contact/recovery; compare before and after with
    the same seed. Passing numeric checks is not proof of natural motion.
    For 3D character work, use the gates in `art3d/README.md` and
-   `blender_ui`/`godot/tools/capture.sh` for renders. Check that exports rebuild
+   `pnpm art3d` (inspect, turnaround, animate) for evidence. Check that exports rebuild
    from the `.blend` and that hashes match `PROVENANCE.json`.
 4. Software rendering (llvmpipe/SwiftShader) is not a GPU: report no frame-time
    or final-look conclusions from it.

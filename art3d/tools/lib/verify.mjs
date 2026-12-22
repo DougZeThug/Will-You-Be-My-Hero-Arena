@@ -11,6 +11,7 @@ const OUT = path.join(REPO, 'work/qa/art3d/verify');
 const at = (...parts) => path.join(OUT, ...parts);
 const RELEASE = 80;
 const SIZE = '256';
+const POINTER = 'version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n';
 // Every fault that mannequin.py builds into the broken model.
 const FAULTS = ['unapplied-scale', 'height', 'off-ground', 'inside-out', 'mixed-normals', 'loose-vertices', 'unweighted-vertices', 'groups-without-bone', 'missing-texture'];
 
@@ -21,7 +22,8 @@ function expect(truth, message) {
 const codes = (report) => report.problems.map((problem) => problem.code);
 
 function clean(report) {
-  expect(report.problems.length === 0, `unexpected problems: ${codes(report).join(', ')}`);
+  const found = codes({ problems: report.problems.filter(({ severity }) => severity !== 'info') });
+  expect(!found.length, `unexpected problems: ${found.join(', ')}`);
   return report;
 }
 
@@ -37,13 +39,17 @@ function refuses(code, step) {
   expect(found.includes(code), `expected ${code}, got ${found.join(', ') || 'success'}`);
 }
 
+const bodyOf = (meshes) => meshes.find(({ name }) => name === 'mannequin');
+
 function inspectAll(call) {
   const facts = ['blend', 'glb', 'fbx'].map((kind) => clean(call('inspect', [at('model', `mannequin.${kind}`)], { out: at('inspect', kind) })).model);
   for (const { placement, meshes, animation, images } of facts) {
     expect(Math.abs(placement.size_m[2] - 1.727) < 0.002, `height ${placement.size_m[2]}`);
     expect(placement.facing === '-Y', `facing ${placement.facing}`);
-    expect(meshes[0].triangles === facts[0].meshes[0].triangles, 'triangle count changed between formats');
-    expect(animation.actions[0]?.seconds === 2.6, `clip length ${animation.actions[0]?.seconds}`);
+    expect(bodyOf(meshes).triangles === bodyOf(facts[0].meshes).triangles, 'triangle count changed between formats');
+    const throwing = animation.actions.find(({ name }) => name.endsWith('underhand'));
+    expect(throwing?.frames.join() === '0,156', `the throw runs over frames ${throwing?.frames.join('-')}`);
+    expect(animation.actions.length === 2, `${animation.actions.length} clips, expected 2`);
     expect(images[0]?.size[0] === 64, 'the texture was lost');
   }
   return '.blend, .glb and .fbx agree';
@@ -54,13 +60,13 @@ function broken(call) {
   const found = codes(call('inspect', [at('broken/mannequin_broken.blend')], { out: at('broken/inspect') }));
   const missed = FAULTS.filter((code) => !found.includes(code));
   expect(!missed.length, `not reported: ${missed.join(', ')}`);
-  refuses('unweighted-vertices', () => call('export', [at('broken/mannequin_broken.blend')], { out: at('broken/export') }));
-  expect(!existsSync(at('broken/export/mannequin_broken.glb')), 'a broken model was exported');
+  refuses('missing-texture', () => call('export', [at('broken/mannequin_broken.blend')], { out: at('broken/export') }));
+  expect(!existsSync(at('broken/export/model/mannequin_broken.glb')), 'a broken model was exported');
   return `${FAULTS.length} planted faults found, export refused`;
 }
 
 function badInputs(call) {
-  writeFileSync(at('pointer.glb'), 'version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n');
+  writeFileSync(at('pointer.glb'), POINTER);
   writeFileSync(at('garbage.glb'), 'not a model');
   writeFileSync(at('garbage.fbx'), 'not a model');
   refuses('not-found', () => call('inspect', [at('nothing.glb')]));
@@ -78,6 +84,10 @@ function importModel(call) {
   const again = clean(call('inspect', [at('import/dummy.blend')], { out: at('import/inspect') }));
   expect(existsSync(at('import/textures/mannequin_checker.png')), 'the texture was not put beside the working file');
   expect(!again.model.images[0].packed, 'the texture is still inside the .blend');
+  clean(call('import', [at('import/dummy.blend')], { blend: at('import/copy/dummy.blend'), out: at('import/copied') }));
+  expect(existsSync(at('import/copy/textures/mannequin_checker.png')), 'a texture outside the model was left behind');
+  writeFileSync(at('import/copy/textures/mannequin_checker.png'), POINTER);
+  refuses('missing-texture', () => call('inspect', [at('import/copy/dummy.blend')], { out: at('import/pointer') }));
   refuses('height', () => call('inspect', [at('model/mannequin_unrigged.glb')], { out: at('unrigged/before') }));
   const { placement } = call('import', [at('model/mannequin_unrigged.glb')], { fit: true, blend: at('unrigged/work/body.blend'), out: at('unrigged') }).model;
   expect(Math.abs(placement.size_m[2] - 1.727) < 0.001 && Math.abs(placement.lowest_m) < 0.001, '--fit missed the height or the ground');
@@ -95,11 +105,12 @@ function pictures(call) {
 }
 
 function motion(call) {
-  const options = { size: SIZE, step: '4', view: 'right' };
-  const report = clean(call('animate', [at('model/mannequin.blend')], { ...options, out: at('animate') }));
+  const report = clean(call('animate', [at('model/mannequin.blend')], { size: SIZE, step: '4', view: 'right', out: at('animate') }));
   expect(report.outputs.length === 42, `${report.outputs.length} files, expected 40 frames, a sheet and a video`);
   expect(report.video.frames === 40 && report.video.fps === 15, `video has ${report.video.frames} frames at ${report.video.fps} fps`);
-  return '40 frames and an MP4 that Blender reads back';
+  const everyFrame = clean(call('animate', [at('model/mannequin.blend')], { size: '64', frames: '70-90', clip: 'underhand', out: at('animate_60fps') }));
+  expect(everyFrame.video.fps === 60 && everyFrame.video.frames === 21, `video has ${everyFrame.video.frames} frames at ${everyFrame.video.fps} fps`);
+  return 'video plays at normal speed with every frame and with every fourth';
 }
 
 function exportModel(call) {
@@ -107,7 +118,9 @@ function exportModel(call) {
   const { clips } = JSON.parse(readFileSync(at('export/clips.json'), 'utf8'));
   expect(Math.abs(clips.underhand.markers.equipmentRelease - RELEASE / 60) < 1e-5, 'the release marker moved');
   expect(clips.underhand.palms['palm.R'].length === 157, 'the palm track is incomplete');
-  return `re-imported within ${(report.round_trip.worst_joint_error_m * 1000).toFixed(3)} mm`;
+  expect(clips.wave.duration === 0.5 && clips.wave.markers.top === 0.25, 'a clip that starts late was not moved to zero');
+  refuses('export-into-sources', () => call('export', [at('model/mannequin.blend')], { out: path.join(REPO, 'art3d/characters/nobody') }));
+  return `two clips and a mirrored part re-imported within ${(report.round_trip.worst_joint_error_m * 1000).toFixed(3)} mm`;
 }
 
 function runGodot(model, facts, options = []) {
@@ -125,16 +138,16 @@ function godotMotion(call) {
   const shot = clean(call('render', [at('model/mannequin.blend')], { frame: String(RELEASE), look: 'silhouette', size: SIZE, out: at('blender_silhouette') }));
   const facts = { ...JSON.parse(readFileSync(at('check.json'), 'utf8')), framing: shot.framing };
   writeFileSync(at('check.json'), JSON.stringify(facts));
-  const good = runGodot(at('export/mannequin.glb'), at('check.json'), ['--headless']);
+  const good = runGodot(at('export/model/mannequin.glb'), at('check.json'), ['--headless']);
   expect(good.passed, good.lines || 'Godot printed no result; read godot/headless.log');
   facts.clips.underhand.poses['hand.R'][100][0][3] += 0.001;
   writeFileSync(at('check_wrong.json'), JSON.stringify(facts));
-  expect(!runGodot(at('export/mannequin.glb'), at('check_wrong.json'), ['--headless']).passed, 'a 1 mm error went unnoticed');
-  return `${good.lines.split('\n')[0].slice(5)}; a planted 1 mm error is caught`;
+  expect(!runGodot(at('export/model/mannequin.glb'), at('check_wrong.json'), ['--headless']).passed, 'a 1 mm error went unnoticed');
+  return `${good.lines.split('\n')[0].slice(5).trim()}; a planted 1 mm error is caught`;
 }
 
 function godotPicture(call) {
-  const drawn = runGodot(at('export/mannequin.glb'), at('check.json'));
+  const drawn = runGodot(at('export/model/mannequin.glb'), at('check.json'));
   expect(drawn.passed, drawn.lines || 'Godot printed no result; read godot/window.log');
   const report = clean(call('compare', [at('blender_silhouette', `frame_00${RELEASE}.png`), at('godot/godot_silhouette.png')], { out: at('compare/godot'), limit: '0.05' }));
   return `skinned silhouette matches Blender's, rms ${report.difference.rms}`;
@@ -165,7 +178,11 @@ const STEPS = [
 const GRAPHICS = [{ name: 'picture in Godot', run: godotPicture }, { name: 'EEVEE', run: eevee }];
 
 export function verify(call, { quick }) {
-  rmSync(OUT, { recursive: true, force: true });
+  try {
+    rmSync(OUT, { recursive: true, force: true, maxRetries: 3 });
+  } catch (error) {
+    throw new ToolError('folder-in-use', `Cannot clear ${OUT}: ${String(error.message)}`, 'Close any picture or video from it that is still open.');
+  }
   mkdirSync(OUT, { recursive: true });
   let failed = 0;
   for (const { name, run } of quick ? STEPS : [...STEPS, ...GRAPHICS]) {

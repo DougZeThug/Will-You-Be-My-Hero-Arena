@@ -20,7 +20,9 @@ func _ready() -> void:
 		push_error("GLB did not load")
 		get_tree().quit(1)
 		return
-	var figure := document.generate_scene(state, facts.fps)
+	# Keep tracks that equal the rest pose. By default Godot drops them, and those bones would
+	# then keep whatever pose the previous clip left.
+	var figure := document.generate_scene(state, facts.fps, false, false)
 	var view := _ortho_view(figure, facts.framing)
 	var skeleton: Skeleton3D = figure.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = figure.find_children("*", "AnimationPlayer", true, false)[0]

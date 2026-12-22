@@ -96,12 +96,13 @@ def work(job, report):
         report.problem("error", "pictures-differ", f"Difference {facts.rms_error:.4f} is over the limit of {job['limit']}.", f"Look at {job['out']}/compare.png.")
 
 
-def movie(paths, target, size, fps):
+def movie(paths, target, size, step):
     """H.264 at real-time speed, on paper colour. Fewer frames mean a lower rate, never slow motion."""
     if size % 2:
         raise common.ToolError("odd-size", "Video needs an even picture size.", "Use an even --size.")
     if os.path.exists(target):
         os.remove(target)
+    source = bpy.context.scene.render
     scene = bpy.data.scenes.new("movie")
     editor = scene.sequence_editor_create()
     paper = editor.strips.new_effect("paper", "COLOR", 1, 1, length=len(paths))
@@ -113,7 +114,7 @@ def movie(paths, target, size, fps):
     strip.blend_type = "ALPHA_OVER"
     scene.frame_start, scene.frame_end = 1, len(paths)
     render = scene.render
-    render.fps, render.fps_base = round(fps * 1000), 1000
+    render.fps, render.fps_base = source.fps, source.fps_base * step
     render.resolution_x = render.resolution_y = size
     render.resolution_percentage, render.use_sequencer = 100, True
     scene.view_settings.view_transform = "Standard"
@@ -124,9 +125,10 @@ def movie(paths, target, size, fps):
     bpy.ops.render.render(animation=True, scene=scene.name)
 
 
-def read_movie(path):
-    """Decode the file again: a video that cannot be opened must not count as made."""
+def read_movie(path, fps):
+    """Decode the file again: a video that cannot be opened, or plays at the wrong speed, must
+    not count as made."""
     clip = bpy.data.movieclips.load(path)
-    if not clip.frame_duration or not clip.size[0]:
-        raise common.ToolError("bad-video", f"{path} cannot be read back.", "Read blender.log beside the report.")
+    if not clip.frame_duration or abs(clip.fps - fps) > 0.01:
+        raise common.ToolError("bad-video", f"{path} has {clip.frame_duration} frames at {clip.fps:g} fps; {fps:g} fps is right.", "Read blender.log beside the report.")
     return {"frames": clip.frame_duration, "fps": round(clip.fps, 3), "size": list(clip.size)}

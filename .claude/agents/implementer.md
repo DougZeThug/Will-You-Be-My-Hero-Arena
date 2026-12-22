@@ -34,8 +34,8 @@ proves the plan impossible, and then say so.
   behavior defects in the engine code. Never claim an editor round trip.
   Original art and exports stay byte-preserved; derived fixes must be labelled
   derived with provenance.
-- **3D characters:** follow `art3d/README.md`. Install Blender with
-  `art3d/tools/bootstrap.sh` and drive it with committed Python scripts, so every
+- **3D characters:** follow `art3d/README.md`. Use `pnpm art3d`
+  (`setup` first) and drive Blender with committed Python scripts, so every
   export can be rebuilt. Render and look at your own result from front, side and
   back, and at normal speed for motion, before handing over. Fix the `.blend`, never
   an export. Keep `PROVENANCE.json` current. Never call Meshy or spend credits

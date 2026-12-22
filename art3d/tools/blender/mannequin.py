@@ -211,6 +211,36 @@ def animate(rig):
         action.pose_markers.new(name).frame = frame
 
 
+def badge(rig):
+    """A second mesh: half a chest plate, completed by a Mirror modifier."""
+    mesh = bpy.data.meshes.new("badge")
+    mesh.from_pydata([(0, -0.17, 1.27), (0.06, -0.165, 1.29), (0.05, -0.165, 1.36), (0, -0.17, 1.37)], [], [(0, 1, 2, 3)])
+    mesh.uv_layers.new(name="UVMap")
+    mesh.materials.append(bpy.data.materials["face"])
+    plate = bpy.data.objects.new("badge", mesh)
+    bpy.context.scene.collection.objects.link(plate)
+    plate.parent = rig
+    plate.modifiers.new("mirror", "MIRROR")
+    plate.modifiers.new("rig", "ARMATURE").object = rig
+    plate.vertex_groups.new(name="chest").add(range(4), 1, "REPLACE")
+    return plate
+
+
+def wave(rig):
+    """A second clip that starts late and keys only the other arm, so that a pose leaking from
+    one clip into the next would show."""
+    rig.animation_data.action = None
+    for frame, angle in ((10, 0), (25, 80), (40, 0)):
+        for name in ("upper_arm.L", "palm.L"):
+            bone = rig.pose.bones[name]
+            bone.rotation_mode = "XYZ"
+            bone.rotation_euler = (math.radians(angle), 0, 0)
+            bone.keyframe_insert("rotation_euler", frame=frame)
+    rig.animation_data.action.name = "wave"
+    rig.animation_data.action.pose_markers.new("top").frame = 25
+    rig.animation_data.action.use_fake_user = True  # Or Blender drops the idle clip when it saves.
+
+
 def break_it(rig, skin):
     """One fault of each kind that a generated or badly exported model tends to have."""
     mesh = skin.data
@@ -246,8 +276,10 @@ def work(job, report):
     scene.render.fps, scene.frame_start, scene.frame_end = common.FPS, 0, 156
     table = bones()
     rig = build_rig(table)
-    skin = build_skin(rig, table)
+    skin, plate = build_skin(rig, table), badge(rig)
     animate(rig)
+    wave(rig)
+    common.play(rig, bpy.data.actions["underhand"])
     scene.frame_set(0)
     base = f"{job['out']}/mannequin"
     if job["broken"]:
@@ -256,9 +288,10 @@ def work(job, report):
         report.output(f"{base}_broken.blend")
         return
     bpy.ops.wm.save_as_mainfile(filepath=f"{base}.blend")
-    bpy.ops.export_scene.gltf(filepath=f"{base}.glb", export_def_bones=True, export_force_sampling=True)
+    bpy.ops.export_scene.gltf(filepath=f"{base}.glb", export_def_bones=True, export_force_sampling=True, export_apply=True)
     bpy.ops.export_scene.fbx(filepath=f"{base}.fbx", use_armature_deform_only=True, add_leaf_bones=False,
                              path_mode="COPY", embed_textures=True, bake_anim_simplify_factor=0)
+    bpy.data.objects.remove(plate)
     statue(rig, skin)
     bpy.ops.export_scene.gltf(filepath=f"{base}_unrigged.glb", export_animations=False)
     for end in (".blend", ".glb", ".fbx", "_unrigged.glb"):

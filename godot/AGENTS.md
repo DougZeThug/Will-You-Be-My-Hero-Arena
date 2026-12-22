@@ -29,7 +29,7 @@ bash godot/tools/run_tests.sh              # GUT, exit 0 only if every test pass
 bash godot/tools/run_tests.sh --selftest   # proves a failing test yields a non-zero exit
 bash godot/tools/capture.sh res://scenes/smoke/capture_smoke.tscn smoke 120
 bash godot/tools/probe.sh                  # re-run the capability probes in PROBES.md
-bash art3d/tools/probe.sh                  # Blender -> Godot probe (needs art3d/tools/bootstrap.sh)
+pnpm art3d verify                          # Blender -> Godot self-test (run `pnpm art3d setup` first)
 bash godot/tools/rig_qa.sh [--inject <defect>]   # rig-QA gate on the test puppet (art/qa)
 bash godot/tools/rig_qa_selftest.sh        # mutation test: clean passes, each injected defect fails
 ```

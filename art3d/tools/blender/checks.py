@@ -12,6 +12,28 @@ import common
 INFLUENCES, INFLUENCES_MAX = 4, 8
 
 
+def examine(items, rigs, job, report):
+    """Everything `inspect` reports, and what `export` insists on."""
+    if len(rigs) > 1:
+        report_extra_rigs(rigs, report)
+    limit = job.get("influences", INFLUENCES)
+    facts = {"placement": placement(items, rigs, job["height"], report)}
+    facts["meshes"] = [{**geometry(item, report), "skin": skin(item, rigs, limit, report)} for item in items]
+    facts["materials"], facts["images"] = materials(report)
+    facts["skeletons"] = [skeleton(rig, report) for rig in rigs]
+    facts["animation"] = clips(rigs, report)
+    return facts
+
+
+def report_extra_rigs(rigs, report):
+    report.problem("warning", "several-skeletons", f"The file has {len(rigs)} skeletons: {', '.join(rig.name for rig in rigs)}. Only the clips of {rigs[0].name} are used.",
+                   "Keep one skeleton: the characters share a single one.")
+
+
+def shape_modifiers(item):
+    return [mod.name for mod in item.modifiers if mod.type != "ARMATURE" and mod.show_viewport]
+
+
 def world_points(item, evaluated=None):
     source = item.evaluated_get(evaluated) if evaluated else item
     mesh = source.to_mesh() if evaluated else item.data
@@ -59,6 +81,8 @@ def geometry(item, report):
     facts["parts"], facts["inside_out_parts"] = parts(form)
     form.free()
     judge_geometry(facts, report)
+    if shape_modifiers(item):
+        report.problem("info", "live-modifiers", f"{item.name} has live modifiers ({', '.join(shape_modifiers(item))}), which these counts leave out.", "Nothing to do: the export applies them.")
     return facts
 
 
@@ -120,12 +144,19 @@ def images(used, report):
     facts = []
     for image in sorted(found, key=lambda image: image.name):
         path = bpy.path.abspath(image.filepath) if image.filepath else None
-        missing = not image.packed_file and image.source == "FILE" and not (path and os.path.isfile(path))
+        missing = not image.packed_file and image.source == "FILE" and not is_real_file(path)
         facts.append({"name": image.name, "size": list(image.size), "packed": bool(image.packed_file), "missing": missing})
         if missing:
             report.problem("error", "missing-texture", f"Texture '{image.name}' is not in the file or at {path}.",
-                           "Put the image there, or export with textures embedded (.glb always embeds them).")
+                           "Put the image there (if it is a Git LFS pointer, run git lfs pull), or export with textures embedded (.glb always embeds them).")
     return facts
+
+
+def is_real_file(path):
+    if not path or not os.path.isfile(path):
+        return False
+    with open(path, "rb") as file:
+        return not file.read(40).startswith(b"version https://git-lfs")
 
 
 def skeleton(rig, report):
@@ -140,7 +171,7 @@ def skeleton(rig, report):
             "roots": roots, "bone_names": sorted(names)}
 
 
-def skin(item, rigs, report):
+def skin(item, rigs, limit, report):
     """Weights as the game would read them: per vertex, only groups that name a bone."""
     rig = next((mod.object for mod in item.modifiers if mod.type == "ARMATURE" and mod.object), None)
     if not rig:
@@ -157,11 +188,12 @@ def skin(item, rigs, report):
         off += bool(held) and abs(sum(weight for _, weight in held) - 1) > 0.01
     facts = {"skeleton": rig.name, "max_influences": max(counts, default=0), "unweighted_vertices": counts.count(0),
              "unnormalised_vertices": off, "bones_without_skin": sorted(deform - used), "groups_without_bone": stray}
-    judge_skin(item.name, facts, sum(count > INFLUENCES for count in counts), report)
+    judge_skin(item.name, facts, (limit, sum(count > limit for count in counts)), report)
     return facts
 
 
-def judge_skin(name, facts, over, report):
+def judge_skin(name, facts, limited, report):
+    limit, over = limited
     if facts["unweighted_vertices"]:
         report.problem("error", "unweighted-vertices", f"{name}: {facts['unweighted_vertices']} vertices follow no bone and will stay behind.",
                        "Weight Paint > Weights > Assign Automatic from Bones, or delete the vertices if they are stray.")
@@ -172,7 +204,7 @@ def judge_skin(name, facts, over, report):
     if facts["max_influences"] > INFLUENCES_MAX:
         report.problem("error", "too-many-influences", f"{name}: up to {facts['max_influences']} bones pull one vertex; Godot stores at most {INFLUENCES_MAX}.", "Weight Paint > Weights > Limit Total.")
     elif over:
-        report.problem("warning", "over-four-influences", f"{name}: {over} vertices use more than {INFLUENCES} bones, and the export keeps only the strongest {INFLUENCES}.",
+        report.problem("warning", "influences-cut", f"{name}: {over} vertices use more than {limit} bones, and the export keeps only the strongest {limit}.",
                        "Weight Paint > Weights > Limit Total to 4, or export with --influences 8.")
 
 
@@ -220,14 +252,10 @@ def facing(rigs):
 def clips(rigs, report):
     fps = common.scene_fps()
     found = []
-    for action in rig_actions_of(rigs):
+    for action in common.rig_actions(rigs[0] if rigs else None):
         start, end = action.frame_range
         found.append({"name": action.name, "frames": [round(start, 2), round(end, 2)], "seconds": round((end - start) / fps, 4),
                       "markers": {marker.name: marker.frame for marker in action.pose_markers}})
     if found and abs(fps - common.FPS) > 0.01:
         report.problem("warning", "frame-rate", f"The scene runs at {fps:g} fps; the pipeline uses {common.FPS}.", "Set Output > Frame Rate to 60 before animating.")
     return {"fps": fps, "actions": found}
-
-
-def rig_actions_of(rigs):
-    return common.rig_actions(rigs[0]) if rigs else []

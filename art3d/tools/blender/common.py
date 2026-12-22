@@ -95,7 +95,7 @@ def load(path):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.context.scene.render.fps = FPS  # Importers turn seconds into frames at this rate.
         if kind == ".fbx":
-            bpy.ops.wm.fbx_import(filepath=path)
+            bpy.ops.wm.fbx_import(filepath=path, anim_offset=0)  # Its default of 1 shifts every key.
             retime()
         else:
             # The default draws bones with a helper mesh, which would be inspected and rendered.
@@ -142,7 +142,9 @@ def armatures():
 
 
 def play(rig, action):
-    """Make one action the rig's pose source. Actions hold slots since Blender 4.4."""
+    """Make one action the rig's only pose source. Actions hold slots since Blender 4.4."""
+    for bone in rig.pose.bones:  # A bone this clip does not key would keep the last clip's pose.
+        bone.matrix_basis.identity()
     data = rig.animation_data_create()
     data.action = action
     if data.action_slot is None and data.action_suitable_slots:

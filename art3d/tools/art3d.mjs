@@ -23,8 +23,9 @@ const HELP = `pnpm art3d <command>
   animate <model>            Transparent frames, contact sheet and MP4: --clip, --frames 0-80,
                              --step 2, --view
   compare <a.png> <b.png>    Difference numbers and a heat map: --limit
-  export <file.blend> --out <folder> [--name <name>]
-                             .glb and clips.json for Godot, checked by importing them back
+  export <file.blend> --out <character folder> [--name <name>]
+                             model/<name>.glb and clips.json for Godot, checked by importing
+                             them back before they replace an earlier export
 
   Models are .blend, .glb, .gltf or .fbx. Common options: --out <folder>, --size <pixels>,
   --look source|clay|silhouette, --engine cycles|eevee, --samples, --height <metres>,
@@ -82,7 +83,10 @@ function modelJob(tool, input, options) {
 }
 
 function exportJob(input, options) {
-  if (!options.out) throw new ToolError('no-target', 'export needs --out <folder>.', 'For example --out godot/assets/characters/doug/model');
+  if (!options.out) throw new ToolError('no-target', 'export needs --out <folder>.', 'For example --out godot/assets/characters/doug');
+  if (!path.relative(path.join(REPO, 'art3d'), path.resolve(options.out)).startsWith('..')) {
+    throw new ToolError('export-into-sources', 'Exports never go into art3d/, which holds the sources.', 'For example --out godot/assets/characters/doug');
+  }
   return {
     ...shared(options), tool: 'export', input: requireFile(input, ['.blend']), out: options.out, reports: reviewFolder('export', input),
     name: options.name ?? path.parse(input).name, influences: number(options, 'influences'), check: options.check ?? null,
@@ -142,17 +146,21 @@ function print(report) {
   }
 }
 
+function summariseModel({ placement, meshes, skeletons, animation }) {
+  console.log(`size ${placement.size_m.join(' x ')} m, lowest point ${placement.lowest_m} m, faces ${placement.facing}`);
+  for (const mesh of meshes) console.log(`mesh ${mesh.name}: ${mesh.triangles} triangles, ${mesh.materials.length} material(s), up to ${mesh.skin?.max_influences ?? 0} bones per vertex`);
+  for (const rig of skeletons) console.log(`skeleton ${rig.name}: ${rig.bones} bones, root ${rig.roots.join(', ')}`);
+  for (const clip of animation.actions) console.log(`clip ${clip.name}: frames ${clip.frames.join('-')}, ${clip.seconds} s`);
+}
+
 function summarise(report) {
-  const { placement, meshes, skeletons, animation } = report.model ?? {};
-  if (placement) console.log(`size ${placement.size_m.join(' x ')} m, lowest point ${placement.lowest_m} m, faces ${placement.facing}`);
-  for (const mesh of meshes ?? []) console.log(`mesh ${mesh.name}: ${mesh.triangles} triangles, ${mesh.materials.length} material(s), up to ${mesh.skin?.max_influences ?? 0} bones per vertex`);
-  for (const rig of skeletons ?? []) console.log(`skeleton ${rig.name}: ${rig.bones} bones, root ${rig.roots.join(', ')}`);
-  for (const clip of animation?.actions ?? []) console.log(`clip ${clip.name}: frames ${clip.frames.join('-')}, ${clip.seconds} s`);
-  if (report.difference) console.log(`difference: rms ${report.difference.rms}, changed pixels ${(report.difference.changed_pixels * 100).toFixed(1)}%`);
-  if (report.round_trip) console.log(`re-imported: worst joint error ${(report.round_trip.worst_joint_error_m * 1000).toFixed(4)} mm`);
+  const { model, difference, round_trip: back, outputs } = report;
+  if (model) summariseModel(model);
+  if (difference) console.log(`difference: rms ${difference.rms}, changed pixels ${(difference.changed_pixels * 100).toFixed(1)}%`);
+  if (back) console.log(`re-imported: ${back.triangles} triangles, worst joint error ${((back.worst_joint_error_m ?? 0) * 1000).toFixed(4)} mm`);
   print(report);
-  const pictures = report.outputs.filter((file) => !/(frame|view)_\w+\.png$/.test(file) || report.outputs.length === 1);
-  for (const file of pictures) console.log(`wrote ${path.relative(process.cwd(), file)}`);
+  const shown = outputs.filter((file) => !/(frame|view)_\w+\.png$/.test(file) || outputs.length === 1);
+  for (const file of shown) console.log(`wrote ${path.relative(process.cwd(), file)}`);
   console.log(`report ${path.relative(process.cwd(), report.report)}`);
 }
 

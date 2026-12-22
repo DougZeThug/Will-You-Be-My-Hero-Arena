@@ -1,9 +1,10 @@
-"""Export a working .blend for Godot: a .glb with only deform bones and baked motion, and
-clips.json with what glTF drops. It then imports its own result and compares it with the
-source, so that a silent loss is an error here and not a surprise in the engine."""
+"""Export a working .blend for Godot: a .glb with only deform bones, baked motion and applied
+modifiers, and clips.json with what glTF drops. Both are written to a staging folder, imported
+back and compared with the source. Only a result that passes replaces the previous export."""
 
 import json
 import os
+import shutil
 
 import bpy
 from mathutils import Matrix
@@ -14,7 +15,7 @@ import common
 PALMS = ("palm.L", "palm.R")
 # Blender is Z up, glTF and Godot are Y up.
 TO_GLTF = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
-WORST_M = 0.0001
+WORST_M, WORST_TURN = 0.0001, 0.0005  # Turn is the distance between unit axes: 0.03 degrees.
 
 
 def work(job, report):
@@ -25,42 +26,67 @@ def work(job, report):
     if abs(common.scene_fps() - common.FPS) > 0.001:
         raise common.ToolError("frame-rate", "The scene is not at 60 fps.", "Set Output > Frame Rate to 60 and check the timing before exporting.")
     rig = rigs[0] if rigs else None
-    report.data["model"] = {"placement": checks.placement(items, rigs, job["height"], report)}
-    for item in items:
-        checks.skin(item, rigs, report)
-    if any(problem["severity"] == "error" for problem in report.data["problems"]):
+    report.data["model"] = checks.examine(items, rigs, job, report)
+    changing = [item for item in items if checks.shape_modifiers(item)]
+    for item in changing:
+        if item.data.shape_keys:
+            report.problem("error", "modifier-and-shape-keys", f"{item.name} has shape keys and live modifiers ({', '.join(checks.shape_modifiers(item))}); glTF cannot keep both.", "Apply the modifiers, or remove the shape keys.")
+    if failed(report):
         return
-    facts = measure(rig, report)
-    os.makedirs(job["out"], exist_ok=True)
-    base = f"{job['out']}/{job['name']}"
-    write_glb(f"{base}.glb", rig, job["influences"])
-    report.output(f"{base}.glb")
-    with open(f"{job['out']}/clips.json", "w", encoding="utf-8", newline="\n") as file:
+    staging = f"{os.path.dirname(job['report'])}/staging"
+    shutil.rmtree(staging, ignore_errors=True)
+    os.makedirs(staging)
+    facts = {"fps": common.FPS, "body": body(items, rigs), "clips": measure(rig, report)}
+    files = {f"{staging}/{job['name']}.glb": f"{job['out']}/model/{job['name']}.glb", f"{staging}/clips.json": f"{job['out']}/clips.json"}
+    glb, clips = files
+    write_glb(glb, rig, job["influences"], bool(changing))
+    with open(clips, "w", encoding="utf-8", newline="\n") as file:
         json.dump({"schema": "arena-clips-v1", "fps": common.FPS, "space": "glTF: metres, Y up, character faces +Z", "clips": {
             name: {key: clip[key] for key in ("duration", "markers", "palms")} for name, clip in facts["clips"].items()}}, file)
-    report.output(f"{job['out']}/clips.json")
     if job["check"]:
         with open(job["check"], "w", encoding="utf-8") as file:
             json.dump(facts, file)
-    compare_back(f"{base}.glb", facts, report)
+    compare_back(glb, facts, report)
+    if failed(report):
+        return
+    for source, target in files.items():
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(source, target)
+        report.output(target)
 
 
-def write_glb(path, rig, influences):
-    if os.path.exists(path):
-        os.remove(path)
+def failed(report):
+    return any(problem["severity"] == "error" for problem in report.data["problems"])
+
+
+def write_glb(path, rig, influences, apply):
     bpy.ops.export_scene.gltf(
-        filepath=path, export_format="GLB", use_renderable=True, export_yup=True, export_def_bones=True,
+        filepath=path, export_format="GLB", use_renderable=True, export_yup=True, export_def_bones=True, export_apply=apply,
         export_animations=bool(rig), export_animation_mode="ACTIONS", export_force_sampling=True, export_frame_step=1,
         export_anim_slide_to_zero=True, export_influence_nb=influences, export_all_influences=False, export_cameras=False, export_lights=False)
 
 
+def body(items, rigs):
+    """Size and triangle count in the bind pose, with modifiers applied."""
+    for rig in rigs:
+        rig.data.pose_position = "REST"
+    low, high = checks.bounds(items)
+    depsgraph, triangles = bpy.context.evaluated_depsgraph_get(), 0
+    for item in items:
+        shape = item.evaluated_get(depsgraph)
+        mesh = shape.to_mesh()
+        triangles += sum(len(polygon.vertices) - 2 for polygon in mesh.polygons)
+        shape.to_mesh_clear()
+    for rig in rigs:
+        rig.data.pose_position = "POSE"
+    return {"size_m": [round(float(value), 5) for value in high - low], "triangles": triangles}
+
+
 def measure(rig, report):
     """Every deform bone on every frame as Blender evaluates it, IK and constraints included."""
-    facts = {"fps": common.FPS, "height": None, "clips": {}}
-    low, high = checks.bounds(common.meshes(), [bpy.context.scene.frame_current])
-    facts["size"] = [float(value) for value in high - low]
+    clips = {}
     if not rig:
-        return facts
+        return clips
     names = [bone.name for bone in rig.data.bones if bone.use_deform]
     missing = [name for name in PALMS if name not in names]
     if missing:
@@ -73,37 +99,52 @@ def measure(rig, report):
             bpy.context.scene.frame_set(frame)
             for name in names:
                 poses[name].append([list(row) for row in TO_GLTF @ rig.matrix_world @ rig.pose.bones[name].matrix])
-        markers = {marker.name: round((marker.frame - start) / common.FPS, 6) for marker in action.pose_markers}
-        facts["clips"][action.name] = {"duration": round((end - start) / common.FPS, 6), "markers": markers, "poses": poses,
-                                       "palms": {name: poses[name] for name in PALMS if name in poses}}
-    silent = [name for name, clip in facts["clips"].items() if not clip["markers"]]
+        clips[action.name] = {"duration": round((end - start) / common.FPS, 6), "poses": poses,
+                              "markers": {marker.name: round((marker.frame - start) / common.FPS, 6) for marker in action.pose_markers},
+                              "palms": {name: poses[name] for name in PALMS if name in poses}}
+    silent = [name for name, clip in clips.items() if not clip["markers"]]
     if silent:
         report.problem("warning", "no-markers", f"No action markers in: {', '.join(silent)}.", "Dope Sheet > Action Editor: tick Marker > Show Pose Markers, add them and name them as in art3d/README.md. Timeline markers are not exported.")
-    return facts
+    return clips
 
 
 def compare_back(path, facts, report):
-    """Joint positions only: Blender's importer turns bones when it reads glTF. Godot, which
-    does not, is where rotations are checked (`verify`)."""
     common.load(path)
-    rig = next(iter(common.armatures()), None)
-    low, high = checks.bounds(common.meshes(), [0])
-    worst = 0.0
-    if facts["clips"] and not rig:
+    rigs = common.armatures()
+    back = body(common.meshes(), rigs)
+    report.data["round_trip"] = {"clips": list(facts["clips"]), **back}
+    if back["triangles"] != facts["body"]["triangles"] or any(abs(a - b) > 0.0005 for a, b in zip(back["size_m"], facts["body"]["size_m"])):
+        report.problem("error", "shape-changed", f"The body was {facts['body']} and came back as {back}.", "Look for a modifier, instance or hidden object that glTF cannot carry, and apply or remove it.")
+    if facts["clips"] and not rigs:
         raise common.ToolError("skeleton-lost", "The exported file has no skeleton.", "Check that the mesh has an Armature modifier and is parented to the rig.")
+    worst = [0.0, 0.0]
     for name, clip in facts["clips"].items():
-        action = common.choose_action(rig, name)
-        for bone, poses in clip["poses"].items():
-            if bone not in rig.pose.bones:
-                raise common.ToolError("bone-lost", f"Bone '{bone}' is missing from the export.", "Tick Deform on it, and on its parents.")
-        if common.whole_range(action)[1] != len(next(iter(clip["poses"].values()))) - 1:
-            raise common.ToolError("clip-length", f"Clip '{name}' changed length in the export.", "Put its first and last key on whole frames.")
-        for frame in range(0, common.whole_range(action)[1] + 1):
-            bpy.context.scene.frame_set(frame)
-            for bone, poses in clip["poses"].items():
-                back = TO_GLTF @ rig.matrix_world @ rig.pose.bones[bone].head.to_4d()
-                worst = max(worst, max(abs(back[axis] - poses[frame][axis][3]) for axis in range(3)))
-    report.data["round_trip"] = {"worst_joint_error_m": round(worst, 7), "clips": list(facts["clips"]), "size_m": [round(float(v), 4) for v in high - low]}
-    if worst > WORST_M:
-        report.problem("error", "motion-changed", f"A joint moved by {worst * 1000:.2f} mm in the export.", "Look for scaled bones, unapplied transforms or constraints with a target outside the rig.")
+        found = compare_clip(rigs[0], name, clip["poses"])
+        worst = [max(pair) for pair in zip(worst, found)]
+    report.data["round_trip"].update(worst_joint_error_m=round(worst[0], 7), worst_turn_error=round(worst[1], 7))
+    if worst[0] > WORST_M or worst[1] > WORST_TURN:
+        report.problem("error", "motion-changed", f"The export moved a joint by {worst[0] * 1000:.2f} mm or turned one by {worst[1] * 57.3:.2f} degrees.",
+                       "Look for scaled bones, unapplied transforms or constraints with a target outside the rig.")
 
+
+def compare_clip(rig, name, poses):
+    """Largest joint distance, and largest difference in rotation since the first frame. It has
+    to be since the first frame: Blender's importer gives glTF bones other resting axes."""
+    action, last = common.choose_action(rig, name), len(next(iter(poses.values()))) - 1
+    lost = [bone for bone in poses if bone not in rig.pose.bones]
+    if lost:
+        raise common.ToolError("bone-lost", f"Missing from the export: {', '.join(lost)}.", "Tick Deform on them, and on their parents.")
+    if common.whole_range(action) != (0, last):
+        raise common.ToolError("clip-length", f"Clip '{name}' came back as frames {common.whole_range(action)}, not 0 to {last}.", "Put its first and last key on whole frames.")
+    first, distance, turn = {}, 0.0, 0.0
+    for frame in range(last + 1):
+        bpy.context.scene.frame_set(frame)
+        for bone, rows in poses.items():
+            here, there = TO_GLTF @ rig.matrix_world @ rig.pose.bones[bone].matrix, Matrix(rows[frame])
+            distance = max(distance, (here.translation - there.translation).length)
+            turned = [pose.to_3x3().normalized() for pose in (here, there)]
+            if frame == 0:
+                first[bone] = [pose.transposed() for pose in turned]
+            a, b = (pose @ start for pose, start in zip(turned, first[bone]))
+            turn = max(turn, *((a.col[axis] - b.col[axis]).length for axis in range(3)))
+    return distance, turn

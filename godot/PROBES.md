@@ -23,21 +23,22 @@ answer the open questions in the plan. Anything not listed here is still **unver
 ## Blender to Godot (3D characters), 2026-12-22
 
 Blender 5.2.6 LTS and Godot 4.7.2 in the same kind of container (4 CPU cores, no GPU).
-Repeat with `bash art3d/tools/probe.sh`. The subject is a synthetic three-bone arm, so this
-shows the toolchain works and **says nothing about character quality or which route is
-better**; its two images use different materials and are not a
-comparison.
+Repeat with `pnpm art3d verify`. The subject is a crude 19-bone mannequin, so this shows the
+toolchain works and **says nothing about character quality or which route is better**.
 
 | Question | Result | Consequence |
 |---|---|---|
-| Does Blender run here? | Yes. The official build installs with its SHA-256 checked. `blender -b` models, exports glTF and renders Cycles (checked once by hand, not by the script). EEVEE fails there (no `libEGL`) and works in UI mode under Xvfb, about 5 s per 512 px frame at 8 samples. | Use `blender_ui` for EEVEE. Render long clips in ranges. |
-| Does one Blender action survive as a `.glb`? | Yes. On all 61 whole frames, sought in shuffled order, bone positions and rotation changes since the first frame (forearm twist included) matched Blender to the printed precision (1e-6 m, 1e-4 degrees). Halfway between frames the error reached 1.1 mm and 0.17 degrees at a sharp reversal. | Seek-safe. Put release and contact on whole frames. |
-| Are timeline markers exported? | **No.** The imported animation has 0 markers. | Export them to a JSON sidecar. |
-| Do dotted bone names survive? | Yes for `.R`; `.L` was not in the test. | Anatomical naming works end to end. |
+| Does Blender run here? | Yes. `blender -b` models, imports, exports and renders Cycles, about 0.2 s per 256 px frame at 16 samples. EEVEE fails there (no `libEGL`) and works in UI mode under Xvfb. | Cycles for previews. `pnpm art3d` starts Xvfb by itself for EEVEE. |
+| Does one Blender action survive as a `.glb`? | Yes. On every frame of two clips, sought in shuffled order, 19 bones matched Blender within 0.006 mm and 0.0005 degrees, IK-driven legs included. An earlier three-bone probe found up to 1.1 mm and 0.17 degrees **halfway between** frames at a sharp reversal. | Seek-safe. Put release and contact on whole frames. |
+| Does the skinned surface match? | At the release frame, the silhouette in Godot matches Blender's except for edge smoothing (RMS 0.009 at 256 px, 2 influences per vertex). | Skin weights survive. |
+| Do two clips on one skeleton stay apart? | **Only if Godot keeps every track.** By default it drops tracks that equal the rest pose, and a second clip then inherited the first one's arm, 0.5 m off. | Import with `animation/remove_immutable_tracks` off. |
+| Are markers exported? | **No.** | `clips.json` carries them. |
+| Do dotted bone names survive? | Yes, `.L` and `.R`. | Anatomical naming works end to end. |
+| Is the palm in `clips.json` the one Godot shows? | Yes: position and orientation, within the same tolerance. | Equipment can be placed from either. |
 | Can Compatibility draw a 3D character over 2D? | Yes: orthographic `SubViewport`, transparent background, inverted-hull outline. | Live 3D can be tried without changing the renderer. |
 
-Not covered: skinned surface comparison, more than 4 influences, the editor import path
-(its `animation/fps` defaults to 30, so set 60), fingers, cloth, real-GPU cost.
+Not covered: more than 4 influences in Godot, the editor import path (its `animation/fps`
+defaults to 30, so set 60), fingers, cloth, real-GPU cost.
 
 ## Not probed yet
 
